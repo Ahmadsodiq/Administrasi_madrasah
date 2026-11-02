@@ -472,7 +472,14 @@ function Field({
   setForm,
   type = "text",
   required = false,
-}: any) {
+}: {
+  label: string;
+  name: string;
+  form: any;
+  setForm: React.Dispatch<React.SetStateAction<any>>;
+  type?: string;
+  required?: boolean;
+}) {
   return (
     <label>
       {label}
@@ -480,11 +487,11 @@ function Field({
       <input
         type={type}
         required={required}
-        value={form[name]}
+        value={form[name] ?? ""}
         onChange={(e) =>
           setForm({
             ...form,
-            e.target.value,
+            [name]: e.target.value,
           })
         }
       />
