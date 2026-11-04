@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw } from "lucide-react";
+import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw, Upload } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import ImportSiswa from "./ImportSiswa";
 
 const db = supabase();
 
@@ -44,6 +45,7 @@ export default function DataSiswa() {
   const [q, setQ] = useState("");
   const [filterKelas, setFilterKelas] = useState("");
   const [modal, setModal] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<any>(emptyStudent);
   const [busy, setBusy] = useState(false);
@@ -156,10 +158,16 @@ export default function DataSiswa() {
           <h2>Data Siswa</h2>
           <p className="muted">Kelola data induk siswa yang terhubung ke Supabase.</p>
         </div>
-        <button className="primary" onClick={openNew}>
-          <Plus size={18} />
-          Tambah Siswa
-        </button>
+        <div className="rowActions">
+          <button className="secondary" onClick={() => setImportOpen(true)}>
+            <Upload size={18} />
+            Import Excel
+          </button>
+          <button className="primary" onClick={openNew}>
+            <Plus size={18} />
+            Tambah Siswa
+          </button>
+        </div>
       </div>
 
       {msg && (
@@ -178,11 +186,7 @@ export default function DataSiswa() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari siswa..." />
           </div>
 
-          <select
-            className="selectInset"
-            value={filterKelas}
-            onChange={(e) => setFilterKelas(e.target.value)}
-          >
+          <select className="selectInset" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)}>
             <option value="">Semua Kelas</option>
             {kelas.map((k) => (
               <option key={k.id} value={k.id}>
@@ -248,13 +252,18 @@ export default function DataSiswa() {
         </div>
       </div>
 
+      {importOpen && (
+        <ImportSiswa
+          kelas={kelas}
+          existing={rows.map((r) => ({ id: r.id, nis: r.nis, nisn: r.nisn }))}
+          onClose={() => setImportOpen(false)}
+          onDone={load}
+        />
+      )}
+
       {modal && (
         <div className="modalShade" onMouseDown={() => setModal(false)}>
-          <form
-            className="studentModal"
-            onSubmit={save}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
+          <form className="studentModal" onSubmit={save} onMouseDown={(e) => e.stopPropagation()}>
             <div className="modalTitle">
               <div>
                 <p className="eyebrow">FORM SISWA</p>
