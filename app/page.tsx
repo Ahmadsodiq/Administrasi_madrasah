@@ -17,9 +17,9 @@ import {
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import DataSiswa from "../components/DataSiswa";
+import ModulSiswa from "../components/ModulSiswa";
 import ModulBK from "../components/ModulBK";
-import Persuratan from "../components/Persuratan";
+import ModulSurat from "../components/ModulSurat";
 
 const db = supabase();
 
@@ -327,9 +327,9 @@ export default function Page() {
           </div>
         </header>
 
-        {active === "Data Siswa" && <DataSiswa />}
+        {active === "Data Siswa" && <ModulSiswa />}
         {bkViews.includes(active) && <ModulBK view={active} />}
-        {active === "Persuratan" && <Persuratan />}
+        {active === "Persuratan" && <ModulSurat />}
 
         {isDashboard && (
           <>
