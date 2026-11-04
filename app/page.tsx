@@ -18,10 +18,21 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import DataSiswa from "../components/DataSiswa";
+import ModulBK from "../components/ModulBK";
+import Persuratan from "../components/Persuratan";
 
 const db = supabase();
 
 type Profile = { nama_lengkap: string | null; role: string | null };
+
+const bkViews = [
+  "BK",
+  "Absensi Harian",
+  "Pelanggaran",
+  "Layanan BK",
+  "Riwayat Siswa",
+  "Dokumen BK",
+];
 
 const adminNav = [
   ["Dashboard", Home],
@@ -254,6 +265,8 @@ export default function Page() {
   const isBK = profile.role === "bk";
   const nav = isBK ? bkNav : adminNav;
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
+  const known =
+    active === "Data Siswa" || active === "Persuratan" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -315,6 +328,8 @@ export default function Page() {
         </header>
 
         {active === "Data Siswa" && <DataSiswa />}
+        {bkViews.includes(active) && <ModulBK view={active} />}
+        {active === "Persuratan" && <Persuratan />}
 
         {isDashboard && (
           <>
@@ -387,7 +402,7 @@ export default function Page() {
           </>
         )}
 
-        {!isDashboard && active !== "Data Siswa" && (
+        {!isDashboard && !known && (
           <section className="panel">
             <div className="empty">
               <b>{active}</b>
