@@ -1617,4 +1617,57 @@ header h2 {
 
     transition-duration: 0.01ms !important;
   }
+/* Tempel di PALING BAWAH app/styles.css */
+
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #eef1f7;
+  font: inherit;
+  resize: vertical;
+}
+
+.fullSpan { grid-column: 1 / -1; }
+
+.rowActions { display: flex; gap: 6px; align-items: center; }
+
+.subTitle { margin: 22px 0 10px; }
+
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
+.tab {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #eef1f7;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab.on { background: #2b3550; color: #fff; }
+
+.sumRow { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.sumChip {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #eef1f7;
+  font-size: 14px;
+}
+
+.segGroup { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #eef1f7;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg.on.Hadir { background: #d7f5e3; color: #16794a; }
+.seg.on.Izin  { background: #dbeafe; color: #1d4ed8; }
+.seg.on.Sakit { background: #fef3c7; color: #b45309; }
+.seg.on.Alpa  { background: #fee2e2; color: #b91c1c; }
+
 }
