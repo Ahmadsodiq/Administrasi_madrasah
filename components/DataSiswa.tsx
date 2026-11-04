@@ -103,7 +103,12 @@ export default function DataSiswa() {
       return;
     }
 
-    setRows(siswaData || []);
+    const normalized = (siswaData ?? []).map((s: any) => ({
+      ...s,
+      kelas: Array.isArray(s.kelas) ? s.kelas[0] ?? null : s.kelas ?? null,
+    })) as Student[];
+
+    setRows(normalized);
     setKelas(kelasData || []);
   }
 
@@ -327,11 +332,7 @@ export default function DataSiswa() {
                     {s.nisn || "—"}
                   </td>
 
-                  <td>
-                    {(s.kelas as any)
-                      ?.nama_kelas ||
-                      "Belum diatur"}
-                  </td>
+                  <td>{s.kelas?.nama_kelas || "Belum diatur"}</td>
 
                   <td>
                     {s.jenis_kelamin ||
@@ -413,28 +414,45 @@ export default function DataSiswa() {
             </div>
 
             <div className="formGrid">
-              <Field
-                label="Nama Lengkap *"
-                name="nama_lengkap"
-                form={form}
-                setForm={setForm}
-                required
-              />
+  <Field label="Nama Lengkap *" name="nama_lengkap" form={form} setForm={setForm} required />
+  <Field label="NISN" name="nisn" form={form} setForm={setForm} />
+  <Field label="NIS" name="nis" form={form} setForm={setForm} />
+  <Field label="Tempat Lahir" name="tempat_lahir" form={form} setForm={setForm} />
+  <Field label="Tanggal Lahir" name="tanggal_lahir" type="date" form={form} setForm={setForm} />
+  <Field label="Agama" name="agama" form={form} setForm={setForm} />
+  <Field label="No. HP" name="no_hp" form={form} setForm={setForm} />
+  <Field label="Alamat" name="alamat" form={form} setForm={setForm} />
 
-              <Field
-                label="NISN"
-                name="nisn"
-                form={form}
-                setForm={setForm}
-              />
+  <label>Jenis Kelamin
+    <select value={form.jenis_kelamin}
+      onChange={(e) => setForm((f: any) => ({ ...f, jenis_kelamin: e.target.value }))}>
+      <option value="L">Laki-laki</option>
+      <option value="P">Perempuan</option>
+    </select>
+  </label>
 
-              <Field
-                label="NIS"
-                name="nis"
-                form={form}
-                setForm={setForm}
-              />
-            </div>
+  <label>Kelas
+    <select value={form.kelas_id}
+      onChange={(e) =>
+  setForm((f: any) => ({ ...f, [name]: e.target.value }))
+}
+      <option value="">Belum diatur</option>
+      {kelas.map((k) => (
+        <option key={k.id} value={k.id}>{k.nama_kelas}</option>
+      ))}
+    </select>
+  </label>
+
+  <label>Status
+    <select value={form.status_siswa}
+      onChange={(e) => setForm((f: any) => ({ ...f, status_siswa: e.target.value }))}>
+      <option value="Aktif">Aktif</option>
+      <option value="Lulus">Lulus</option>
+      <option value="Pindah">Pindah</option>
+      <option value="Keluar">Keluar</option>
+    </select>
+  </label>
+</div>
 
             <div className="actions">
               <button
