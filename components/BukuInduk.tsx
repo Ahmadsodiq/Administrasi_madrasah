@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, Printer, FileDown, ArrowLeft, Pencil, Save, X, Eye, RefreshCw } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { bukaCetak, esc } from "../lib/cetak";
-import { NAMA_MADRASAH } from "../lib/identitas";
+import { bukaCetak } from "../lib/cetak";
+import { bukuIndukHtml, BI_CSS, BI_PRINT_CSS } from "../lib/bukuIndukLayout";
 
 const db = supabase();
 
@@ -50,47 +50,7 @@ const fmt = (v?: string | null) =>
 const jk = (v?: string | null) => (v === "L" ? "Laki-laki" : v === "P" ? "Perempuan" : v || "");
 
 function cetakInduk(s: Murid, b: any) {
-  const row = (l: string, v: any) => `<tr><td class="l">${esc(l)}</td><td>: ${esc(v || "-")}</td></tr>`;
-  const sec = (t: string, rows: string) =>
-    `<p style="text-align:left;margin-top:14px"><b>${esc(t)}</b></p><table class="data" style="margin-left:0">${rows}</table>`;
-
-  bukaCetak(
-    `Buku Induk - ${s.nama_lengkap}`,
-    `<div class="judul">BUKU INDUK SISWA</div><div class="nomor">${esc(NAMA_MADRASAH)}</div>` +
-      sec(
-        "A. Identitas Siswa",
-        row("Nomor Induk", b?.no_induk) +
-          row("NIS / NISN", `${s.nis || "-"} / ${s.nisn || "-"}`) +
-          row("Nama Lengkap", s.nama_lengkap) +
-          row("Jenis Kelamin", jk(s.jenis_kelamin)) +
-          row("Tempat, Tanggal Lahir", [s.tempat_lahir, fmt(s.tanggal_lahir)].filter(Boolean).join(", ")) +
-          row("Agama", s.agama) +
-          row("Anak ke-", b?.anak_ke) +
-          row("Alamat", s.alamat) +
-          row("No. HP", s.no_hp) +
-          row("Kelas", s.kelas_nama) +
-          row("Status", s.status_siswa)
-      ) +
-      sec(
-        "B. Data Orang Tua / Wali",
-        row("Nama Ayah", b?.nama_ayah) +
-          row("Pekerjaan Ayah", b?.pekerjaan_ayah) +
-          row("Nama Ibu", b?.nama_ibu) +
-          row("Pekerjaan Ibu", b?.pekerjaan_ibu) +
-          row("Nama Wali", b?.nama_wali) +
-          row("Pekerjaan Wali", b?.pekerjaan_wali) +
-          row("No. HP Orang Tua/Wali", b?.no_hp_ortu) +
-          row("Alamat Orang Tua/Wali", b?.alamat_ortu)
-      ) +
-      sec(
-        "C. Riwayat Pendidikan",
-        row("Asal Sekolah", b?.asal_sekolah) +
-          row("Tanggal Masuk", fmt(b?.tanggal_masuk)) +
-          row("Tanggal Lulus / Keluar", fmt(b?.tanggal_keluar)) +
-          row("Alasan Keluar / No. Ijazah", b?.keterangan_keluar)
-      ) +
-      sec("D. Catatan", row("Catatan", b?.catatan))
-  );
+  bukaCetak(`Buku Induk - ${s.nama_lengkap}`, bukuIndukHtml(s, b), BI_PRINT_CSS);
 }
 
 export default function BukuInduk() {
@@ -225,13 +185,6 @@ export default function BukuInduk() {
     XLSX.writeFile(wb, "buku_induk_siswa.xlsx");
   }
 
-  const kv = (label: string, value: any) => (
-    <div className="kv" key={label}>
-      <small>{label}</small>
-      <b>{value || "—"}</b>
-    </div>
-  );
-
   // ---------- Tampilan detail satu siswa ----------
   if (sel) {
     return (
@@ -267,37 +220,10 @@ export default function BukuInduk() {
         )}
 
         <div className="studentPanel">
-          <h3 className="subTitle">Identitas Siswa</h3>
-          <div className="detailGrid">
-            {kv("Nomor Induk", b?.no_induk)}
-            {kv("Jenis Kelamin", jk(sel.jenis_kelamin))}
-            {kv("Tempat, Tanggal Lahir", [sel.tempat_lahir, fmt(sel.tanggal_lahir)].filter(Boolean).join(", "))}
-            {kv("Agama", sel.agama)}
-            {kv("Anak ke-", b?.anak_ke)}
-            {kv("No. HP", sel.no_hp)}
-            {kv("Alamat", sel.alamat)}
-            {kv("Status", sel.status_siswa)}
-          </div>
-
-          <h3 className="subTitle">Orang Tua / Wali</h3>
-          <div className="detailGrid">
-            {kv("Nama Ayah", b?.nama_ayah)}
-            {kv("Pekerjaan Ayah", b?.pekerjaan_ayah)}
-            {kv("Nama Ibu", b?.nama_ibu)}
-            {kv("Pekerjaan Ibu", b?.pekerjaan_ibu)}
-            {kv("Nama Wali", b?.nama_wali)}
-            {kv("Pekerjaan Wali", b?.pekerjaan_wali)}
-            {kv("No. HP Orang Tua/Wali", b?.no_hp_ortu)}
-            {kv("Alamat Orang Tua/Wali", b?.alamat_ortu)}
-          </div>
-
-          <h3 className="subTitle">Riwayat Pendidikan</h3>
-          <div className="detailGrid">
-            {kv("Asal Sekolah", b?.asal_sekolah)}
-            {kv("Tanggal Masuk", fmt(b?.tanggal_masuk))}
-            {kv("Tanggal Lulus / Keluar", fmt(b?.tanggal_keluar))}
-            {kv("Alasan Keluar / No. Ijazah", b?.keterangan_keluar)}
-            {kv("Catatan", b?.catatan)}
+          <p className="muted">Pratinjau format Buku Induk (sama dengan hasil cetak, kertas A4 landscape).</p>
+          <div className="biScroll">
+            <style>{BI_CSS}</style>
+            <div className="biPaper" dangerouslySetInnerHTML={{ __html: bukuIndukHtml(sel, b) }} />
           </div>
         </div>
 
