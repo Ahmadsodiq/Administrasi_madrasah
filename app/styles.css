@@ -1709,3 +1709,17 @@ a.editBtn {
   color: inherit;
 
 }
+
+/* Pratinjau Buku Induk (format mengikuti Excel) */
+.biScroll {
+  overflow-x: auto;
+  margin-top: 10px;
+  padding: 4px;
+}
+.biPaper {
+  min-width: 1100px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+}
