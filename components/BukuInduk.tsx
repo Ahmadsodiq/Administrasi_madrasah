@@ -57,6 +57,8 @@ export default function BukuInduk() {
   const [rows, setRows] = useState<Murid[]>([]);
   const [kelas, setKelas] = useState<{ id: string; nama_kelas: string }[]>([]);
   const [induk, setInduk] = useState<Record<string, any>>({});
+  const [ortu, setOrtu] = useState<Record<string, any>>({});
+  const [extra, setExtra] = useState<Record<string, any>>({});
   const [q, setQ] = useState("");
   const [filterKelas, setFilterKelas] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
@@ -97,6 +99,44 @@ export default function BukuInduk() {
       map[r.siswa_id] = r;
     });
     setInduk(map);
+
+    // Data tambahan dari tabel bawaan (tidak fatal bila gagal / kolom belum ada).
+    const [o, x]: any[] = await Promise.all([
+      db.from("orang_tua_wali").select("*"),
+      db.from("siswa").select("id,anak_ke,jumlah_saudara,sekolah_asal,tanggal_masuk,nomor_ijazah"),
+    ]);
+    const om: Record<string, any> = {};
+    (o.data ?? []).forEach((r: any) => (om[r.siswa_id] = r));
+    setOrtu(om);
+    const xm: Record<string, any> = {};
+    (x.data ?? []).forEach((r: any) => (xm[r.id] = r));
+    setExtra(xm);
+  }
+
+  // Gabungkan: isian buku_induk diutamakan, lalu orang_tua_wali, lalu kolom siswa.
+  function gabung(id: string) {
+    const bi = induk[id] ?? {};
+    const ot = ortu[id] ?? {};
+    const sx = extra[id] ?? {};
+    const pick = (...v: any[]) => v.find((y) => y !== null && y !== undefined && y !== "") ?? null;
+    return {
+      ...bi,
+      anak_ke: pick(bi.anak_ke, sx.anak_ke),
+      jumlah_saudara: pick(sx.jumlah_saudara),
+      asal_sekolah: pick(bi.asal_sekolah, sx.sekolah_asal),
+      tanggal_masuk: pick(bi.tanggal_masuk, sx.tanggal_masuk),
+      nomor_ijazah: pick(sx.nomor_ijazah),
+      nama_ayah: pick(bi.nama_ayah, ot.nama_ayah),
+      pekerjaan_ayah: pick(bi.pekerjaan_ayah, ot.pekerjaan_ayah),
+      pendidikan_ayah: pick(ot.pendidikan_ayah),
+      nama_ibu: pick(bi.nama_ibu, ot.nama_ibu),
+      pekerjaan_ibu: pick(bi.pekerjaan_ibu, ot.pekerjaan_ibu),
+      pendidikan_ibu: pick(ot.pendidikan_ibu),
+      nama_wali: pick(bi.nama_wali, ot.nama_wali),
+      pekerjaan_wali: pick(bi.pekerjaan_wali, ot.pekerjaan_wali),
+      alamat_ortu: pick(bi.alamat_ortu, ot.alamat_orang_tua),
+      alamat_wali: pick(ot.alamat_wali),
+    };
   }
 
   useEffect(() => {
@@ -113,7 +153,7 @@ export default function BukuInduk() {
   }, [rows, q, filterKelas]);
 
   const sel = rows.find((r) => r.id === selId) ?? null;
-  const b = sel ? induk[sel.id] : null;
+  const b = sel ? gabung(sel.id) : null;
 
   function openEdit() {
     const f: Record<string, string> = {};
@@ -354,7 +394,7 @@ export default function BukuInduk() {
                       <button className="editBtn" onClick={() => setSelId(s.id)} title="Lihat">
                         <Eye size={15} />
                       </button>
-                      <button className="editBtn" onClick={() => cetakInduk(s, induk[s.id])} title="Cetak">
+                      <button className="editBtn" onClick={() => cetakInduk(s, gabung(s.id))} title="Cetak">
                         <Printer size={15} />
                       </button>
                     </div>
