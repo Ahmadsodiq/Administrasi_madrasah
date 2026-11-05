@@ -75,19 +75,19 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
         kvRow(2, "Jenis kelamin", val(jk(s.jenis_kelamin))) +
         kvRow(3, "Tempat, tanggal lahir", val([s.tempat_lahir, fmtTgl(s.tanggal_lahir)].filter(Boolean).join(", "))) +
         kvRow(4, "Anak ke", val(b?.anak_ke, 40)) +
-        kvRow(5, "Jumlah saudara", `Kandung ${dots(30)} orang &nbsp; Tiri ${dots(30)} orang`) +
+        kvRow(5, "Jumlah saudara", `Kandung ${b?.jumlah_saudara != null ? esc(b.jumlah_saudara) : dots(30)} orang &nbsp; Tiri ${dots(30)} orang`) +
         kvRow(6, "Alamat", val(s.alamat))
     ) +
     sec("II", "ORANG TUA / WALI") +
     kvTable(
       kvRow(7, "Nama orang tua", `Ayah : ${val(b?.nama_ayah, 80)}<br/>Ibu : ${val(b?.nama_ibu, 80)}`) +
-        kvRow(8, "Pendidikan orang tua", `Ayah : ${dots(80)}<br/>Ibu : ${dots(80)}`) +
+        kvRow(8, "Pendidikan orang tua", `Ayah : ${val(b?.pendidikan_ayah, 80)}<br/>Ibu : ${val(b?.pendidikan_ibu, 80)}`) +
         kvRow(9, "Pekerjaan orang tua", `Ayah : ${val(b?.pekerjaan_ayah, 80)}<br/>Ibu : ${val(b?.pekerjaan_ibu, 80)}`) +
         kvRow(10, "Agama", `Ayah : ${val(s.agama, 60)}<br/>Ibu : ${val(s.agama, 60)}`) +
         kvRow(11, "Alamat orang tua", val(alamatOrtu)) +
         kvRow(12, "Nama wali", val(b?.nama_wali)) +
         kvRow(13, "Pekerjaan wali", val(b?.pekerjaan_wali)) +
-        kvRow(14, "Alamat wali", val(b?.nama_wali ? alamatOrtu : ""))
+        kvRow(14, "Alamat wali", val(b?.alamat_wali || (b?.nama_wali ? alamatOrtu : "")))
     ) +
     sec("III", "MASUK MADRASAH INI") +
     kvTable(
@@ -139,7 +139,7 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
       <tr><td><b>Naik / Tidak Naik, Lulus / Tidak Lulus</b></td>${"<td class='c'>N / TN</td>".repeat(5)}<td class="c">Lulus / Tidak</td></tr>
      </tbody></table>` +
     sec("VII", "STTB / IJAZAH DARI MADRASAH TSANAWIYAH INI") +
-    kvTable(kvRow("23.", "Nomor", dots(150)) + kvRow("24.", "Tanggal", dots(150)) + kvRow("25.", "Tanggal diberikan", dots(150))) +
+    kvTable(kvRow("23.", "Nomor", val(b?.nomor_ijazah, 150)) + kvRow("24.", "Tanggal", dots(150)) + kvRow("25.", "Tanggal diberikan", dots(150))) +
     sec("VIII", "SEKOLAH LANJUTAN") +
     kvTable(kvRow("26.", "Melanjutkan ke", dots(150))) +
     sec("IX", "LAIN-LAIN") +
