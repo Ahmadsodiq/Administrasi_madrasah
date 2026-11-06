@@ -16,7 +16,14 @@ export type FieldDef = {
   full?: boolean;
   // Pilihan diambil dari tabel lain. "fill" mengisi kolom lain dari baris yang dipilih
   // (mis. { poin: "poin" }). Jika tabel kosong/gagal dimuat, isian berubah jadi teks bebas.
-  source?: { table: string; value: string; fill?: Record<string, string>; order?: string };
+  source?: {
+    table: string;
+    value: string;
+    label?: string; // kolom tambahan yang ditampilkan di samping nilai
+    fill?: Record<string, string>;
+    order?: string;
+    filter?: { column: string; values: string[] };
+  };
 };
 
 export type ColumnDef = { key: string; label: string; date?: boolean };
@@ -33,6 +40,8 @@ type Props = {
   fixed?: Record<string, string>;
   addLabel?: string;
   rowAction?: (row: any) => React.ReactNode;
+  // Nomor surat otomatis dari klasifikasi (fungsi ambil_nomor_surat di Supabase).
+  numbering?: { nomorField: string; klasifikasiField: string; dateField: string; jenisField: string };
 };
 
 const today = () => new Date().toLocaleDateString("sv-SE");
@@ -49,11 +58,13 @@ export default function Crud({
   fixed,
   addLabel = "Tambah Data",
   rowAction,
+  numbering,
 }: Props) {
   const hasSiswa = fields.some((f) => f.type === "siswa");
 
   const [rows, setRows] = useState<any[]>([]);
   const [siswa, setSiswa] = useState<{ id: string; nama_lengkap: string }[]>([]);
+  const [autoNomor, setAutoNomor] = useState("");
   const [sources, setSources] = useState<Record<string, any[]>>({});
   const [q, setQ] = useState("");
   const [modal, setModal] = useState(false);
@@ -103,16 +114,50 @@ export default function Crud({
   useEffect(() => {
     fields.forEach((f) => {
       if (!f.source) return;
-      const { table: t, value, order } = f.source;
-      db.from(t)
-        .select("*")
-        .order(order ?? value)
-        .then(({ data, error }: any) => {
+      const { table: t, value, order, filter } = f.source;
+      let qy: any = db.from(t).select("*");
+      if (filter) qy = qy.in(filter.column, filter.values);
+      qy.order(order ?? value).then(({ data, error }: any) => {
           if (!error) setSources((p) => ({ ...p, [f.name]: data ?? [] }));
         });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal]);
+
+  const nk = numbering;
+  const nKls = nk ? form[nk.klasifikasiField] : "";
+  const nTgl = nk ? form[nk.dateField] : "";
+  const nJenis = nk ? form[nk.jenisField] : "";
+
+  // Tampilkan nomor berikutnya (belum dipakai) saat klasifikasi dipilih.
+  useEffect(() => {
+    if (!nk || !modal || editId) return;
+    let batal = false;
+    (async () => {
+      if (nJenis !== "Surat Keluar" || !nKls) {
+        if (autoNomor && form[nk.nomorField] === autoNomor) {
+          setForm((p: any) => ({ ...p, [nk.nomorField]: "" }));
+          setAutoNomor("");
+        }
+        return;
+      }
+      const r: any = await db.rpc("ambil_nomor_surat", {
+        p_klasifikasi: nKls,
+        p_tanggal: nTgl || today(),
+        p_pakai: false,
+      });
+      if (batal || r.error || !r.data) return;
+      setForm((p: any) => {
+        const kosong = !p[nk.nomorField] || p[nk.nomorField] === autoNomor;
+        return kosong ? { ...p, [nk.nomorField]: r.data } : p;
+      });
+      setAutoNomor(r.data);
+    })();
+    return () => {
+      batal = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nKls, nTgl, nJenis, modal, editId]);
 
   function pickSource(f: FieldDef, v: string) {
     const row = sources[f.name]?.find((r) => r[f.source!.value] === v);
@@ -132,6 +177,7 @@ export default function Crud({
   }, [rows, q]);
 
   function openNew() {
+    setAutoNomor("");
     setEditId(null);
     setForm(blank());
     setModal(true);
@@ -163,6 +209,16 @@ export default function Crud({
       else payload[f.name] = v === "" ? null : v;
     });
     Object.assign(payload, fixed ?? {});
+
+    // Nomor otomatis: ambil nomor resmi saat disimpan (atomik, tidak bisa dobel).
+    if (numbering && !editId && autoNomor && form[numbering.nomorField] === autoNomor) {
+      const r: any = await db.rpc("ambil_nomor_surat", {
+        p_klasifikasi: form[numbering.klasifikasiField],
+        p_tanggal: form[numbering.dateField] || today(),
+        p_pakai: true,
+      });
+      if (!r.error && r.data) payload[numbering.nomorField] = r.data;
+    }
 
     const res = editId
       ? await db.from(table).update(payload).eq("id", editId)
@@ -317,6 +373,7 @@ export default function Crud({
                       {sources[f.name].map((r) => (
                         <option key={r.id} value={r[f.source!.value]}>
                           {r[f.source!.value]}
+                          {f.source!.label && r[f.source!.label] ? ` — ${r[f.source!.label]}` : ""}
                         </option>
                       ))}
                     </select>

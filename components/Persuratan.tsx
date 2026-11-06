@@ -9,7 +9,17 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
   const base: FieldDef[] = [
     { name: "jenis", label: "Jenis Surat", type: "select", options: ["Surat Keluar", "Surat Masuk"] },
     { name: "tanggal", label: "Tanggal", type: "date", required: true },
-    { name: "nomor_surat", label: "Nomor Surat" },
+    {
+      name: "klasifikasi",
+      label: "Klasifikasi / Kode Surat",
+      source: {
+        table: "klasifikasi_surat",
+        value: "kode",
+        label: "nama",
+        filter: { column: "kategori", values: kategori ? ["BK", "Semua"] : ["Umum", "Semua"] },
+      },
+    },
+    { name: "nomor_surat", label: "Nomor Surat (otomatis bila klasifikasi dipilih)" },
     { name: "pihak", label: "Asal / Tujuan" },
     { name: "perihal", label: "Perihal", required: true, full: true },
     { name: "isi", label: "Isi Surat", type: "textarea", full: true },
@@ -24,6 +34,7 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
   const columns: ColumnDef[] = [
     { key: "tanggal", label: "Tanggal", date: true },
     { key: "jenis", label: "Jenis" },
+    { key: "klasifikasi", label: "Klasifikasi" },
     { key: "nomor_surat", label: "Nomor" },
     { key: "pihak", label: "Asal / Tujuan" },
     { key: "perihal", label: "Perihal" },
@@ -46,6 +57,7 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
       orderBy="tanggal"
       fixed={kategori ? { kategori } : undefined}
       addLabel="Tambah Surat"
+      numbering={{ nomorField: "nomor_surat", klasifikasiField: "klasifikasi", dateField: "tanggal", jenisField: "jenis" }}
       rowAction={(r) => (
         <>
           {r.jenis === "Surat Keluar" && (

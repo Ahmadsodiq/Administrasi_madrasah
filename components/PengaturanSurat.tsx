@@ -137,11 +137,13 @@ export default function PengaturanSurat() {
           fields={[
             { name: "kode", label: "Kode (mis. 421.2 atau KET)", required: true },
             { name: "nama", label: "Nama Klasifikasi", required: true },
+            { name: "kategori", label: "Dipakai untuk", type: "select", options: ["Umum", "BK", "Semua"] },
             { name: "template_key", label: "Dipakai oleh jenis surat", type: "select", options: ["", ...TEMPLATES.map((t) => t.key)] },
           ]}
           columns={[
             { key: "kode", label: "Kode" },
             { key: "nama", label: "Nama" },
+            { key: "kategori", label: "Untuk" },
             { key: "template_key", label: "Jenis Surat" },
           ]}
         />
