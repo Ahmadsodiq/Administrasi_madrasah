@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw, Upload } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import ImportSiswa from "./ImportSiswa";
+import { fotoSrc } from "../lib/foto";
+import { ORTU_TEXT, SISWA_DATE, SISWA_INT, SISWA_TEXT } from "../lib/siswaLengkap";
 
 const db = supabase();
 
@@ -37,6 +39,31 @@ const emptyStudent = {
   alamat: "",
   status_siswa: "Aktif",
   kelas_id: "",
+  nism: "",
+  anak_ke: "",
+  jumlah_saudara: "",
+  status_dalam_keluarga: "",
+  sekolah_asal: "",
+  alamat_sekolah_asal: "",
+  tanggal_masuk: "",
+  tahun_ijazah_sd: "",
+  nomor_ijazah_sd: "",
+  tanggal_keluar: "",
+  alasan_keluar: "",
+  melanjutkan_ke: "",
+  foto_url: "",
+  nama_ayah: "",
+  pekerjaan_ayah: "",
+  pendidikan_ayah: "",
+  nama_ibu: "",
+  pekerjaan_ibu: "",
+  pendidikan_ibu: "",
+  nama_wali: "",
+  hubungan_wali: "",
+  pekerjaan_wali: "",
+  no_hp_wali: "",
+  alamat_wali: "",
+  alamat_orang_tua: "",
 };
 
 export default function DataSiswa() {
@@ -50,6 +77,7 @@ export default function DataSiswa() {
   const [form, setForm] = useState<any>(emptyStudent);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [foto, setFoto] = useState<Record<string, string>>({});
 
   async function load() {
     setBusy(true);
@@ -78,6 +106,14 @@ export default function DataSiswa() {
 
     setRows(normalized);
     setKelas((kelasData ?? []) as Kelas[]);
+
+    // foto dimuat terpisah agar daftar tetap tampil walau kolom foto_url belum ada
+    const f: any = await db.from("siswa").select("id,foto_url");
+    if (!f.error) {
+      const m: Record<string, string> = {};
+      (f.data ?? []).forEach((r: any) => r.foto_url && (m[r.id] = r.foto_url));
+      setFoto(m);
+    }
   }
 
   useEffect(() => {
@@ -99,9 +135,10 @@ export default function DataSiswa() {
     setModal(true);
   }
 
-  function openEdit(student: Student) {
+  async function openEdit(student: Student) {
     setEditId(student.id);
-    setForm({
+    const base: any = {
+      ...emptyStudent,
       nis: student.nis || "",
       nisn: student.nisn || "",
       nama_lengkap: student.nama_lengkap || "",
@@ -113,8 +150,25 @@ export default function DataSiswa() {
       alamat: student.alamat || "",
       status_siswa: student.status_siswa || "Aktif",
       kelas_id: student.kelas_id || "",
-    });
+    };
+    setForm(base);
     setModal(true);
+
+    // data lengkap (kolom tambahan + orang tua/wali), tidak fatal bila gagal
+    const [s2, o2]: any[] = await Promise.all([
+      db.from("siswa").select("*").eq("id", student.id).maybeSingle(),
+      db.from("orang_tua_wali").select("*").eq("siswa_id", student.id).maybeSingle(),
+    ]);
+    setForm((f: any) => {
+      const n = { ...f };
+      [...SISWA_TEXT, ...SISWA_INT, ...SISWA_DATE].forEach((k) => {
+        if (s2.data?.[k] != null) n[k] = s2.data[k];
+      });
+      ORTU_TEXT.forEach((k) => {
+        if (o2.data?.[k] != null) n[k] = o2.data[k];
+      });
+      return n;
+    });
   }
 
   async function save(e: React.FormEvent<HTMLFormElement>) {
@@ -122,21 +176,25 @@ export default function DataSiswa() {
     setBusy(true);
     setMsg("");
 
-    const payload = {
-      ...form,
-      nis: form.nis || null,
-      nisn: form.nisn || null,
-      kelas_id: form.kelas_id || null,
-      tanggal_lahir: form.tanggal_lahir || null,
-      no_hp: form.no_hp || null,
-      tempat_lahir: form.tempat_lahir || null,
-      agama: form.agama || null,
-      alamat: form.alamat || null,
-    };
+    const siswaPayload: any = {};
+    [...SISWA_TEXT, ...SISWA_DATE].forEach((k) => (siswaPayload[k] = form[k] === "" ? null : form[k]));
+    SISWA_INT.forEach((k) => (siswaPayload[k] = form[k] === "" || form[k] == null ? null : Number(form[k])));
+    siswaPayload.jenis_kelamin = form.jenis_kelamin;
+    siswaPayload.status_siswa = form.status_siswa;
+    siswaPayload.kelas_id = form.kelas_id || null;
 
-    const result = editId
-      ? await db.from("siswa").update(payload).eq("id", editId)
-      : await db.from("siswa").insert(payload);
+    const ortuPayload: any = {};
+    ORTU_TEXT.forEach((k) => (ortuPayload[k] = form[k] === "" ? null : form[k]));
+
+    let result: any;
+    if (editId) {
+      result = await db.from("siswa").update(siswaPayload).eq("id", editId);
+      if (!result.error) result = await db.from("orang_tua_wali").upsert({ siswa_id: editId, ...ortuPayload }, { onConflict: "siswa_id" });
+    } else {
+      result = await db.from("siswa").insert(siswaPayload).select("id").single();
+      if (!result.error)
+        result = await db.from("orang_tua_wali").upsert({ siswa_id: result.data.id, ...ortuPayload }, { onConflict: "siswa_id" });
+    }
 
     setBusy(false);
 
@@ -217,8 +275,13 @@ export default function DataSiswa() {
                 <tr key={s.id}>
                   <td>
                     <div className="studentName">
-                      <span className="avatar">
-                        <UserRound size={17} />
+                      <span className="avatar" style={{ overflow: "hidden" }}>
+                        {foto[s.id] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={fotoSrc(foto[s.id], 80)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} referrerPolicy="no-referrer" />
+                        ) : (
+                          <UserRound size={17} />
+                        )}
                       </span>
                       <div>
                         <b>{s.nama_lengkap}</b>
@@ -322,6 +385,64 @@ export default function DataSiswa() {
                   <option value="Keluar">Keluar</option>
                 </select>
               </label>
+
+              <Field label="NISM" name="nism" form={form} setForm={setForm} />
+              <Field label="Anak Ke-" name="anak_ke" type="number" form={form} setForm={setForm} />
+              <Field label="Jumlah Saudara" name="jumlah_saudara" type="number" form={form} setForm={setForm} />
+              <Field label="Status dalam Keluarga" name="status_dalam_keluarga" form={form} setForm={setForm} />
+            </div>
+
+            <h4 className="subTitle">Asal Sekolah &amp; Ijazah SD/MI</h4>
+            <div className="formGrid">
+              <Field label="Asal Sekolah (SD/MI)" name="sekolah_asal" form={form} setForm={setForm} />
+              <Field label="Alamat Sekolah Asal" name="alamat_sekolah_asal" form={form} setForm={setForm} />
+              <Field label="Tanggal Masuk" name="tanggal_masuk" type="date" form={form} setForm={setForm} />
+              <Field label="Tahun Ijazah" name="tahun_ijazah_sd" form={form} setForm={setForm} />
+              <Field label="No. Ijazah" name="nomor_ijazah_sd" form={form} setForm={setForm} />
+            </div>
+
+            <h4 className="subTitle">Orang Tua / Wali</h4>
+            <div className="formGrid">
+              <Field label="Nama Ayah" name="nama_ayah" form={form} setForm={setForm} />
+              <Field label="Nama Ibu" name="nama_ibu" form={form} setForm={setForm} />
+              <Field label="Pekerjaan Ayah" name="pekerjaan_ayah" form={form} setForm={setForm} />
+              <Field label="Pekerjaan Ibu" name="pekerjaan_ibu" form={form} setForm={setForm} />
+              <Field label="Pendidikan Ayah" name="pendidikan_ayah" form={form} setForm={setForm} />
+              <Field label="Pendidikan Ibu" name="pendidikan_ibu" form={form} setForm={setForm} />
+              <Field label="Alamat Orang Tua (kosong = sama dengan alamat siswa)" name="alamat_orang_tua" form={form} setForm={setForm} />
+              <Field label="Nama Wali" name="nama_wali" form={form} setForm={setForm} />
+              <Field label="Status Wali" name="hubungan_wali" form={form} setForm={setForm} />
+              <Field label="Pekerjaan Wali" name="pekerjaan_wali" form={form} setForm={setForm} />
+              <Field label="Alamat Wali" name="alamat_wali" form={form} setForm={setForm} />
+              <Field label="No. HP Wali" name="no_hp_wali" form={form} setForm={setForm} />
+            </div>
+
+            <h4 className="subTitle">Lulus / Keluar</h4>
+            <div className="formGrid">
+              <Field label="Tanggal Lulus / Keluar" name="tanggal_keluar" type="date" form={form} setForm={setForm} />
+              <Field label="Alasan Keluar" name="alasan_keluar" form={form} setForm={setForm} />
+              <Field label="Melanjutkan ke" name="melanjutkan_ke" form={form} setForm={setForm} />
+            </div>
+
+            <h4 className="subTitle">Foto Siswa</h4>
+            <div className="formGrid">
+              <label className="fullSpan">
+                Link foto (Google Drive: Bagikan → &quot;Siapa saja yang memiliki link&quot; → salin link)
+                <input
+                  value={form.foto_url ?? ""}
+                  onChange={(e) => setForm((f: any) => ({ ...f, foto_url: e.target.value }))}
+                  placeholder="https://drive.google.com/file/d/.../view"
+                />
+              </label>
+              {form.foto_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={fotoSrc(form.foto_url, 200)}
+                  alt="Foto siswa"
+                  referrerPolicy="no-referrer"
+                  style={{ width: 90, height: 120, objectFit: "cover", border: "1px solid #ccc", borderRadius: 6 }}
+                />
+              )}
             </div>
 
             <div className="actions">

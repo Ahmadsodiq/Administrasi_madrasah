@@ -103,7 +103,7 @@ export default function BukuInduk() {
     // Data tambahan dari tabel bawaan (tidak fatal bila gagal / kolom belum ada).
     const [o, x]: any[] = await Promise.all([
       db.from("orang_tua_wali").select("*"),
-      db.from("siswa").select("id,anak_ke,jumlah_saudara,sekolah_asal,tanggal_masuk,nomor_ijazah"),
+      db.from("siswa").select("*"),
     ]);
     const om: Record<string, any> = {};
     (o.data ?? []).forEach((r: any) => (om[r.siswa_id] = r));
@@ -136,6 +136,16 @@ export default function BukuInduk() {
       pekerjaan_wali: pick(bi.pekerjaan_wali, ot.pekerjaan_wali),
       alamat_ortu: pick(bi.alamat_ortu, ot.alamat_orang_tua),
       alamat_wali: pick(ot.alamat_wali),
+      hubungan_wali: pick(ot.hubungan_wali),
+      nism: pick(sx.nism),
+      foto_url: pick(sx.foto_url),
+      alamat_sekolah_asal: pick(sx.alamat_sekolah_asal),
+      nomor_ijazah_sd: pick(sx.nomor_ijazah_sd),
+      tahun_ijazah_sd: pick(sx.tahun_ijazah_sd),
+      status_dalam_keluarga: pick(sx.status_dalam_keluarga),
+      tanggal_keluar: pick(bi.tanggal_keluar, sx.tanggal_keluar),
+      keterangan_keluar: pick(bi.keterangan_keluar, sx.alasan_keluar),
+      melanjutkan_ke: pick(sx.melanjutkan_ke),
     };
   }
 

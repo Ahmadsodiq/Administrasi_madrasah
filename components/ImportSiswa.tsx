@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { X, Upload, Download } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import {
+  ALIAS, ORTU_TEXT, SISWA_DATE, SISWA_INT, SISWA_TEXT,
+  bacaTabel, norm, pecahTTL, toDate, toInt, toJK, txt,
+} from "../lib/siswaLengkap";
 
 const db = supabase();
 
@@ -12,56 +16,20 @@ type Existing = { id: string; nis: string | null; nisn: string | null };
 type Parsed = {
   rowNo: number;
   data: Record<string, any>;
+  ortu: Record<string, any>;
   matchId: string | null;
   warns: string[];
   error: string;
 };
 
-// Nama kolom Excel (huruf kecil, tanpa spasi/simbol) -> kolom database
-const ALIAS: Record<string, string> = {
-  namalengkap: "nama_lengkap",
-  nama: "nama_lengkap",
-  nis: "nis",
-  nisn: "nisn",
-  jeniskelamin: "jenis_kelamin",
-  jk: "jenis_kelamin",
-  lp: "jenis_kelamin",
-  tempatlahir: "tempat_lahir",
-  tanggallahir: "tanggal_lahir",
-  tgllahir: "tanggal_lahir",
-  agama: "agama",
-  nohp: "no_hp",
-  hp: "no_hp",
-  telepon: "no_hp",
-  alamat: "alamat",
-  status: "status_siswa",
-  statussiswa: "status_siswa",
-  kelas: "kelas",
-  namakelas: "kelas",
-};
-
-const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
-const txt = (v: any) => String(v ?? "").trim();
-
-function toJK(v: any): string | null {
-  const s = txt(v).toUpperCase();
-  if (s.startsWith("L")) return "L";
-  if (s.startsWith("P")) return "P";
-  return null;
-}
-
-function toDate(v: any): { value: string | null; bad: boolean } {
-  if (v === "" || v == null) return { value: null, bad: false };
-  if (v instanceof Date && !isNaN(v.getTime())) {
-    return { value: new Date(v.getTime() + 12 * 3600 * 1000).toISOString().slice(0, 10), bad: false };
-  }
-  const s = txt(v);
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return { value: `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`, bad: false };
-  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
-  if (m) return { value: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, bad: false };
-  return { value: null, bad: true };
-}
+const TEMPLATE_HEADER = [
+  "Nama Lengkap", "NIS", "NISM", "NISN", "Jenis Kelamin", "Tempat Lahir", "Tanggal Lahir", "Agama",
+  "Anak Ke", "Jml Saudara", "Status dlm Keluarga", "Alamat", "No HP", "Kelas", "Status",
+  "Asal Sekolah", "Alamat Sekolah Asal", "Tanggal Masuk", "Tahun Ijazah", "No. Ijazah",
+  "Nama Ayah", "Pekerjaan Ayah", "Pendidikan Ayah", "Nama Ibu", "Pekerjaan Ibu", "Pendidikan Ibu",
+  "Nama Wali", "Pekerjaan Wali", "Alamat Wali", "Status Wali", "No HP Wali", "Alamat Orang Tua",
+  "Tanggal Keluar", "Alasan Keluar", "Melanjutkan Ke", "Foto (link Google Drive)",
+];
 
 export default function ImportSiswa({
   kelas,
@@ -82,33 +50,15 @@ export default function ImportSiswa({
 
   async function unduhTemplate() {
     const XLSX = await import("xlsx");
-    const header = [
-      "Nama Lengkap",
-      "NIS",
-      "NISN",
-      "Jenis Kelamin",
-      "Tempat Lahir",
-      "Tanggal Lahir",
-      "Agama",
-      "No HP",
-      "Alamat",
-      "Kelas",
-      "Status",
-    ];
     const contoh = [
-      "Ahmad Fauzi",
-      "1001",
-      "0012345678",
-      "L",
-      "Jember",
-      "15/03/2012",
-      "Islam",
-      "081234567890",
-      "Jl. Contoh No. 1",
-      kelas[0]?.nama_kelas ?? "7A",
-      "Aktif",
+      "Ahmad Fauzi", "1001", "121235090001", "0012345678", "L", "Jember", "15/03/2012", "Islam",
+      "2", "3", "Anak kandung", "Jl. Contoh No. 1", "081234567890", kelas[0]?.nama_kelas ?? "7A", "Aktif",
+      "MI Al-Hidayah", "Jl. Mawar 5", "15/07/2024", "2024", "MI-123456",
+      "Budi", "Petani", "SD", "Siti", "IRT", "SMP",
+      "", "", "", "", "", "Jl. Contoh No. 1",
+      "", "", "", "https://drive.google.com/file/d/xxxxxxxxxxxxxxxxxxxx/view",
     ];
-    const ws = XLSX.utils.aoa_to_sheet([header, contoh]);
+    const ws = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADER, contoh]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Siswa");
     XLSX.writeFile(wb, "template_import_siswa.xlsx");
@@ -123,66 +73,91 @@ export default function ImportSiswa({
     try {
       const XLSX = await import("xlsx");
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const raw: any[] = XLSX.utils.sheet_to_json(ws, { defval: "" });
 
-      const kelasMap = new Map(kelas.map((k) => [k.nama_kelas.trim().toLowerCase(), k.id]));
+      // pakai sheet "DASIS" bila ada, kalau tidak sheet pertama
+      const nama = wb.SheetNames.find((n) => n.toUpperCase().includes("DASIS")) ?? wb.SheetNames[0];
+      const aoa: any[][] = XLSX.utils.sheet_to_json(wb.Sheets[nama], { header: 1, defval: "", raw: true });
+
+      const tabel = bacaTabel(aoa);
+      if (!tabel) {
+        setMsg('Judul kolom tidak ditemukan. Pastikan ada kolom "Nama Lengkap" dan "NIS" atau "NISN".');
+        return;
+      }
+
+      // petakan kolom; "NIS" kedua (mis. kolom NISM 18 digit di DASIS) dianggap NISM
+      const colField: (string | null)[] = [];
+      const dipakai = new Set<string>();
+      tabel.headers.forEach((h) => {
+        let f = ALIAS[h] ?? null;
+        if (f && dipakai.has(f)) f = f === "nis" ? "nism" : null;
+        if (f) dipakai.add(f);
+        colField.push(f);
+      });
+
+      const kelasMap = new Map(kelas.map((k) => [norm(k.nama_kelas), k.id]));
       const nisnMap = new Map(existing.filter((e) => e.nisn).map((e) => [String(e.nisn), e.id]));
       const nisMap = new Map(existing.filter((e) => e.nis).map((e) => [String(e.nis), e.id]));
 
       const out: Parsed[] = [];
 
-      raw.forEach((r, i) => {
-        if (!Object.values(r).some((v) => txt(v) !== "")) return;
+      tabel.rows.forEach(({ rowNo, cells }) => {
+        if (!cells.some((v) => txt(v) !== "")) return;
 
         const rec: Record<string, any> = {};
-        Object.entries(r).forEach(([k, v]) => {
-          const f = ALIAS[norm(k)];
-          if (f) rec[f] = v;
+        colField.forEach((f, j) => {
+          if (f && rec[f] === undefined) rec[f] = cells[j];
         });
+        if (txt(rec.nama_lengkap) === "") return; // baris kosong / nomor urut saja
 
         const warns: string[] = [];
-        const nama = txt(rec.nama_lengkap);
-        const nis = txt(rec.nis) || null;
-        const nisn = txt(rec.nisn) || null;
+        const data: Record<string, any> = {};
 
-        const tgl = toDate(rec.tanggal_lahir);
-        if (tgl.bad) warns.push("Format tanggal lahir tidak dikenali");
+        SISWA_TEXT.forEach((k) => (data[k] = txt(rec[k]) || null));
+        SISWA_INT.forEach((k) => (data[k] = toInt(rec[k])));
 
-        const jk = toJK(rec.jenis_kelamin);
-        if (txt(rec.jenis_kelamin) && !jk) warns.push("Jenis kelamin harus L/P");
+        // Tempat, tanggal lahir gabungan (format DASIS)
+        let tglMentah = rec.tanggal_lahir;
+        if (rec.ttl !== undefined && txt(rec.ttl)) {
+          const t = pecahTTL(rec.ttl);
+          if (!data.tempat_lahir) data.tempat_lahir = t.tempat || null;
+          if (txt(tglMentah) === "") tglMentah = t.tanggal;
+        }
+        SISWA_DATE.forEach((k) => {
+          const src = k === "tanggal_lahir" ? tglMentah : rec[k];
+          const d = toDate(src);
+          if (d.bad) warns.push(`Format ${k.replace("_", " ")} tidak dikenali`);
+          data[k] = d.value;
+        });
+
+        data.nama_lengkap = txt(rec.nama_lengkap);
+        data.jenis_kelamin = toJK(rec.jenis_kelamin);
+        if (txt(rec.jenis_kelamin) && !data.jenis_kelamin) warns.push("Jenis kelamin harus L/P");
+        data.status_siswa = txt(rec.status_siswa) || "Aktif";
 
         const kelasNama = txt(rec.kelas);
-        let kelasId: string | null = null;
+        data.kelas_id = null;
         if (kelasNama) {
-          kelasId = kelasMap.get(kelasNama.toLowerCase()) ?? null;
-          if (!kelasId) warns.push(`Kelas "${kelasNama}" tidak ditemukan`);
+          data.kelas_id = kelasMap.get(norm(kelasNama)) ?? null;
+          if (!data.kelas_id) warns.push(`Kelas "${kelasNama}" tidak ditemukan`);
         }
 
-        const matchId = (nisn && nisnMap.get(nisn)) || (nis && nisMap.get(nis)) || null;
-
-        out.push({
-          rowNo: i + 2,
-          matchId,
-          warns,
-          error: nama ? "" : "Nama kosong",
-          data: {
-            nama_lengkap: nama,
-            nis,
-            nisn,
-            jenis_kelamin: jk,
-            tempat_lahir: txt(rec.tempat_lahir) || null,
-            tanggal_lahir: tgl.value,
-            agama: txt(rec.agama) || null,
-            no_hp: txt(rec.no_hp) || null,
-            alamat: txt(rec.alamat) || null,
-            status_siswa: txt(rec.status_siswa) || "Aktif",
-            kelas_id: kelasId,
-          },
+        const ortu: Record<string, any> = {};
+        ORTU_TEXT.forEach((k) => {
+          const v = txt(rec[k]);
+          if (v) ortu[k] = v;
         });
+        // data wali hanya dipakai bila nama wali terisi (di DASIS kolom wali sering berisi data lain)
+        if (!ortu.nama_wali) ["hubungan_wali", "pekerjaan_wali", "alamat_wali", "no_hp_wali"].forEach((k) => delete ortu[k]);
+        // alamat orang tua kosong → pakai alamat siswa (sama seperti rumus di Excel)
+        if (!ortu.alamat_orang_tua && data.alamat && (ortu.nama_ayah || ortu.nama_ibu)) ortu.alamat_orang_tua = data.alamat;
+
+        const matchId =
+          (data.nisn && nisnMap.get(String(data.nisn))) || (data.nis && nisMap.get(String(data.nis))) || null;
+
+        out.push({ rowNo, matchId, warns, error: "", data, ortu });
       });
 
-      if (!out.length) setMsg("Tidak ada data. Pastikan baris pertama berisi judul kolom.");
+      if (!out.length) setMsg("Tidak ada data siswa yang terbaca.");
       setRows(out);
     } catch (e: any) {
       setMsg("Gagal membaca file: " + (e?.message ?? "format tidak dikenali"));
@@ -195,33 +170,52 @@ export default function ImportSiswa({
     setResult("");
 
     const ok = rows.filter((r) => !r.error);
-    const inserts = ok.filter((r) => !r.matchId).map((r) => r.data);
-    const updates = ok.filter((r) => r.matchId);
+    const baru = ok.filter((r) => !r.matchId);
+    const ubah = ok.filter((r) => r.matchId);
 
     let nIns = 0;
     let nUpd = 0;
     const errs: string[] = [];
 
-    for (let i = 0; i < inserts.length; i += 100) {
-      const chunk = inserts.slice(i, i + 100);
-      const { error } = await db.from("siswa").insert(chunk);
-      if (error) errs.push(`Data baru ${i + 1}-${i + chunk.length}: ${error.message}`);
-      else nIns += chunk.length;
+    for (let i = 0; i < baru.length; i += 100) {
+      const chunk = baru.slice(i, i + 100);
+      const { data, error } = await db
+        .from("siswa")
+        .insert(chunk.map((c) => c.data))
+        .select("id");
+      if (error) {
+        errs.push(`Data baru ${i + 1}-${i + chunk.length}: ${error.message}`);
+        continue;
+      }
+      nIns += chunk.length;
+      const ortuRows = chunk
+        .map((c, j) => (Object.keys(c.ortu).length && data?.[j] ? { siswa_id: data[j].id, ...c.ortu } : null))
+        .filter(Boolean) as any[];
+      if (ortuRows.length) {
+        const r = await db.from("orang_tua_wali").upsert(ortuRows, { onConflict: "siswa_id" });
+        if (r.error) errs.push(`Orang tua ${i + 1}-${i + chunk.length}: ${r.error.message}`);
+      }
     }
 
-    for (let i = 0; i < updates.length; i += 10) {
-      const chunk = updates.slice(i, i + 10);
+    for (let i = 0; i < ubah.length; i += 10) {
+      const chunk = ubah.slice(i, i + 10);
       const res = await Promise.all(
-        chunk.map((u) => {
+        chunk.map(async (u) => {
           // jangan timpa data lama dengan sel kosong
-          const payload = Object.fromEntries(
-            Object.entries(u.data).filter(([, v]) => v !== null && v !== "")
-          );
-          return db.from("siswa").update(payload).eq("id", u.matchId!);
+          const payload = Object.fromEntries(Object.entries(u.data).filter(([, v]) => v !== null && v !== ""));
+          const a = await db.from("siswa").update(payload).eq("id", u.matchId!);
+          if (a.error) return a.error;
+          if (Object.keys(u.ortu).length) {
+            const b = await db
+              .from("orang_tua_wali")
+              .upsert({ siswa_id: u.matchId!, ...u.ortu }, { onConflict: "siswa_id" });
+            if (b.error) return b.error;
+          }
+          return null;
         })
       );
       res.forEach((r, j) => {
-        if (r.error) errs.push(`Baris ${chunk[j].rowNo}: ${r.error.message}`);
+        if (r) errs.push(`Baris ${chunk[j].rowNo}: ${r.message}`);
         else nUpd++;
       });
     }
@@ -229,7 +223,10 @@ export default function ImportSiswa({
     setBusy(false);
     setResult(
       `Selesai. ${nIns} siswa baru ditambahkan, ${nUpd} siswa diperbarui.` +
-        (errs.length ? ` ${errs.length} gagal: ${errs.slice(0, 3).join(" | ")}` : "")
+        (errs.length
+          ? ` ${errs.length} gagal: ${errs.slice(0, 3).join(" | ")}` +
+            (errs.some((e) => /column|relation/i.test(e)) ? " — jalankan dulu supabase/siswa_lengkap.sql di Supabase." : "")
+          : "")
     );
     if (nIns || nUpd) onDone();
   }
@@ -257,8 +254,10 @@ export default function ImportSiswa({
         </div>
 
         <p className="muted">
-          Baris pertama harus berisi judul kolom. Siswa yang NISN/NIS-nya sudah ada akan diperbarui, selebihnya
-          ditambahkan sebagai siswa baru. Tulis NIS dan NISN sebagai teks agar angka 0 di depan tidak hilang.
+          Bisa langsung memakai file DASIS / data induk Anda (judul kolom dikenali otomatis, termasuk judul dua baris
+          seperti "Pekerjaan → Ayah/Ibu" dan "WALI"), atau pakai template. Data siswa, orang tua/wali, asal sekolah,
+          dan link foto Google Drive ikut masuk, jadi Buku Induk langsung terisi. Siswa yang NISN/NIS-nya sudah ada
+          diperbarui, selebihnya ditambahkan baru.
         </p>
 
         <div className="actions" style={{ justifyContent: "flex-start", margin: "12px 0" }}>
