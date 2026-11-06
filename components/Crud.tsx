@@ -14,6 +14,9 @@ export type FieldDef = {
   required?: boolean;
   defaultValue?: string | number;
   full?: boolean;
+  // Pilihan diambil dari tabel lain. "fill" mengisi kolom lain dari baris yang dipilih
+  // (mis. { poin: "poin" }). Jika tabel kosong/gagal dimuat, isian berubah jadi teks bebas.
+  source?: { table: string; value: string; fill?: Record<string, string>; order?: string };
 };
 
 export type ColumnDef = { key: string; label: string; date?: boolean };
@@ -51,6 +54,7 @@ export default function Crud({
 
   const [rows, setRows] = useState<any[]>([]);
   const [siswa, setSiswa] = useState<{ id: string; nama_lengkap: string }[]>([]);
+  const [sources, setSources] = useState<Record<string, any[]>>({});
   const [q, setQ] = useState("");
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -95,6 +99,32 @@ export default function Crud({
       .order("nama_lengkap")
       .then(({ data }) => setSiswa((data ?? []) as any));
   }, [hasSiswa]);
+
+  useEffect(() => {
+    fields.forEach((f) => {
+      if (!f.source) return;
+      const { table: t, value, order } = f.source;
+      db.from(t)
+        .select("*")
+        .order(order ?? value)
+        .then(({ data, error }: any) => {
+          if (!error) setSources((p) => ({ ...p, [f.name]: data ?? [] }));
+        });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modal]);
+
+  function pickSource(f: FieldDef, v: string) {
+    const row = sources[f.name]?.find((r) => r[f.source!.value] === v);
+    setForm((p: any) => {
+      const n = { ...p, [f.name]: v };
+      if (row && f.source?.fill)
+        Object.entries(f.source.fill).forEach(([to, from]) => {
+          n[to] = row[from] ?? n[to];
+        });
+      return n;
+    });
+  }
 
   const shown = useMemo(() => {
     const k = q.toLowerCase();
@@ -273,6 +303,23 @@ export default function Crud({
                       value={form[f.name] ?? ""}
                       onChange={(e) => setField(f.name, e.target.value)}
                     />
+                  ) : f.source && sources[f.name]?.length ? (
+                    <select
+                      required={f.required}
+                      value={form[f.name] ?? ""}
+                      onChange={(e) => pickSource(f, e.target.value)}
+                    >
+                      <option value="">— Pilih {f.label.toLowerCase()} —</option>
+                      {form[f.name] &&
+                        !sources[f.name].some((r) => r[f.source!.value] === form[f.name]) && (
+                          <option value={form[f.name]}>{form[f.name]}</option>
+                        )}
+                      {sources[f.name].map((r) => (
+                        <option key={r.id} value={r[f.source!.value]}>
+                          {r[f.source!.value]}
+                        </option>
+                      ))}
+                    </select>
                   ) : f.type === "select" ? (
                     <select
                       required={f.required}

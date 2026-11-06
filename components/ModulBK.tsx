@@ -8,7 +8,31 @@ import Persuratan from "./Persuratan";
 
 const tabs = ["Absensi Harian", "Pelanggaran", "Layanan BK", "Riwayat Siswa", "Dokumen BK"];
 
-function Pelanggaran() {
+function JenisPelanggaran() {
+  return (
+    <Crud
+      eyebrow="BIMBINGAN KONSELING"
+      title="Jenis Pelanggaran"
+      subtitle="Daftar jenis pelanggaran tata tertib beserta kategori dan poinnya. Tambah atau ubah sesuai aturan madrasah."
+      table="jenis_pelanggaran"
+      orderBy="nama"
+      ascending
+      addLabel="Tambah Jenis Pelanggaran"
+      columns={[
+        { key: "nama", label: "Jenis Pelanggaran" },
+        { key: "kategori", label: "Kategori" },
+        { key: "poin", label: "Poin" },
+      ]}
+      fields={[
+        { name: "nama", label: "Nama Pelanggaran", required: true, full: true },
+        { name: "kategori", label: "Kategori", type: "select", options: ["Ringan", "Sedang", "Berat"] },
+        { name: "poin", label: "Poin", type: "number", defaultValue: 0 },
+      ]}
+    />
+  );
+}
+
+function CatatPelanggaran() {
   return (
     <Crud
       eyebrow="BIMBINGAN KONSELING"
@@ -27,12 +51,34 @@ function Pelanggaran() {
       fields={[
         { name: "siswa_id", label: "Siswa", type: "siswa", required: true, full: true },
         { name: "tanggal", label: "Tanggal", type: "date", required: true },
-        { name: "jenis_pelanggaran", label: "Jenis Pelanggaran", required: true },
+        {
+          name: "jenis_pelanggaran",
+          label: "Jenis Pelanggaran",
+          required: true,
+          source: { table: "jenis_pelanggaran", value: "nama", fill: { poin: "poin" } },
+        },
         { name: "poin", label: "Poin", type: "number", defaultValue: 0 },
         { name: "tindak_lanjut", label: "Tindak Lanjut" },
         { name: "keterangan", label: "Keterangan", type: "textarea", full: true },
       ]}
     />
+  );
+}
+
+function Pelanggaran() {
+  const sub = ["Catat Pelanggaran", "Jenis Pelanggaran"];
+  const [t, setT] = useState(sub[0]);
+  return (
+    <>
+      <div className="tabs">
+        {sub.map((x) => (
+          <button key={x} className={x === t ? "tab on" : "tab"} onClick={() => setT(x)}>
+            {x}
+          </button>
+        ))}
+      </div>
+      {t === sub[0] ? <CatatPelanggaran /> : <JenisPelanggaran />}
+    </>
   );
 }
 
