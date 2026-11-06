@@ -15,7 +15,7 @@ export type SiswaInfo = {
 export type TField = {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "time";
+  type?: "text" | "textarea" | "date" | "time" | "number";
   default?: string;
   full?: boolean;
 };
@@ -28,6 +28,7 @@ export type Template = {
   judul?: string; // jika ada, surat memakai format "surat keterangan" (judul di tengah)
   perihal: string;
   needSiswa: boolean;
+  sp?: boolean; // panggilan ke-N otomatis menjadi SP N (hitung dari surat sebelumnya untuk siswa yang sama)
   fields: TField[];
   pihak?: (d: Rec, s: SiswaInfo | null) => string;
   body: (d: Rec, s: SiswaInfo | null) => string;
@@ -81,7 +82,9 @@ export const TEMPLATES: Template[] = [
     kategori: "BK",
     perihal: "Panggilan Orang Tua/Wali Siswa",
     needSiswa: true,
+    sp: true,
     fields: [
+      { name: "sp_ke", label: "Surat Peringatan (SP) ke- (otomatis, bisa diubah)", type: "number" },
       { name: "tanggal_hadir", label: "Tanggal Kehadiran", type: "date" },
       { name: "jam", label: "Pukul", type: "time" },
       { name: "tempat", label: "Tempat", default: "Ruang BK" },
@@ -92,7 +95,7 @@ export const TEMPLATES: Template[] = [
       [
         `Assalamu'alaikum Wr. Wb.`,
         `Dengan hormat,`,
-        `Sehubungan dengan ${d.keperluan || "..."} yang berkaitan dengan putra/putri Bapak/Ibu:`,
+        `Bersama surat ini kami sampaikan Surat Peringatan ${d.sp_ke || "..."} (SP ${d.sp_ke || "..."}) sehubungan dengan ${d.keperluan || "..."} yang berkaitan dengan putra/putri Bapak/Ibu:`,
         `Nama :: ${s?.nama_lengkap ?? "..."}`,
         `Kelas :: ${s?.kelas || "-"}`,
         `maka kami mengharapkan kehadiran Bapak/Ibu pada:`,
