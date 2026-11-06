@@ -1,200 +1,161 @@
-"use client";
+import React, { useState } from 'react';
 
-import { useState } from "react";
-import Crud from "./Crud";
-import Absensi from "./Absensi";
-import RiwayatSiswa from "./RiwayatSiswa";
-import Persuratan from "./Persuratan";
-import SuratTemplate from "./SuratTemplate";
-import { TEMPLATES } from "../lib/templateSurat";
-
-const tabs = ["Absensi Harian", "Pelanggaran", "Layanan BK", "Riwayat Siswa", "Dokumen BK"];
-
-function JenisPelanggaran() {
-  return (
-    <Crud
-      eyebrow="BIMBINGAN KONSELING"
-      title="Jenis Pelanggaran"
-      subtitle="Daftar jenis pelanggaran tata tertib beserta kategori dan poinnya. Tambah atau ubah sesuai aturan madrasah."
-      table="jenis_pelanggaran"
-      orderBy="nama_pelanggaran"
-      ascending
-      addLabel="Tambah Jenis Pelanggaran"
-      columns={[
-        { key: "nama_pelanggaran", label: "Jenis Pelanggaran" },
-        { key: "kategori", label: "Kategori" },
-        { key: "poin", label: "Poin" },
-      ]}
-      fields={[
-        { name: "nama_pelanggaran", label: "Nama Pelanggaran", required: true, full: true },
-        { name: "kategori", label: "Kategori", type: "select", options: ["Ringan", "Sedang", "Berat"] },
-        { name: "poin", label: "Poin", type: "number", defaultValue: 0 },
-      ]}
-    />
-  );
+export interface CatatanBK {
+  id: string;
+  siswaId: string;
+  namaSiswa: string;
+  kelas: string;
+  tanggal: string;
+  jenisPelanggaran: string;
+  poin: number;
+  jumlahPemanggilan: number; // Pemanggilan ke-1, 2, dst.
+  statusSP: 'Tanpa SP' | 'SP 1' | 'SP 2' | 'SP 3';
+  keterangan: string;
 }
 
-function CatatPelanggaran() {
-  return (
-    <Crud
-      eyebrow="BIMBINGAN KONSELING"
-      title="Pelanggaran Siswa"
-      subtitle="Catat pelanggaran tata tertib beserta poin dan tindak lanjutnya."
-      table="pelanggaran_siswa"
-      orderBy="tanggal"
-      addLabel="Catat Pelanggaran"
-      columns={[
-        { key: "tanggal", label: "Tanggal", date: true },
-        { key: "siswa", label: "Siswa" },
-        { key: "jenis_pelanggaran", label: "Pelanggaran" },
-        { key: "poin", label: "Poin" },
-        { key: "tindak_lanjut", label: "Tindak Lanjut" },
-      ]}
-      fields={[
-        { name: "siswa_id", label: "Siswa", type: "siswa", required: true, full: true },
-        { name: "tanggal", label: "Tanggal", type: "date", required: true },
-        {
-          name: "jenis_pelanggaran",
-          label: "Jenis Pelanggaran",
-          required: true,
-          source: { table: "jenis_pelanggaran", value: "nama_pelanggaran", fill: { poin: "poin" } },
-        },
-        { name: "poin", label: "Poin", type: "number", defaultValue: 0 },
-        { name: "tindak_lanjut", label: "Tindak Lanjut" },
-        { name: "keterangan", label: "Keterangan", type: "textarea", full: true },
-      ]}
-    />
-  );
-}
+export default function ModulBK() {
+  const [dataBK, setDataBK] = useState<CatatanBK[]>([]);
+  const [form, setForm] = useState({
+    namaSiswa: '',
+    kelas: '',
+    jenisPelanggaran: '',
+    poin: 10,
+    jumlahPemanggilan: 1,
+    keterangan: '',
+  });
 
-function Pelanggaran() {
-  const sub = ["Catat Pelanggaran", "Jenis Pelanggaran"];
-  const [t, setT] = useState(sub[0]);
-  return (
-    <>
-      <div className="tabs">
-        {sub.map((x) => (
-          <button key={x} className={x === t ? "tab on" : "tab"} onClick={() => setT(x)}>
-            {x}
-          </button>
-        ))}
-      </div>
-      {t === sub[0] ? <CatatPelanggaran /> : <JenisPelanggaran />}
-    </>
-  );
-}
+  // Fungsi menghitung SP berdasarkan frekuensi pemanggilan orang tua
+  const hitungStatusSP = (pemanggilan: number): CatatanBK['statusSP'] => {
+    if (pemanggilan === 1) return 'SP 1';
+    if (pemanggilan === 2) return 'SP 2';
+    if (pemanggilan >= 3) return 'SP 3';
+    return 'Tanpa SP';
+  };
 
-function KlasifikasiBK() {
-  return (
-    <Crud
-      eyebrow="BIMBINGAN KONSELING"
-      title="Klasifikasi Surat BK"
-      subtitle="Kode klasifikasi untuk surat BK. Kode ini dipakai pada nomor surat otomatis."
-      table="klasifikasi_surat"
-      orderBy="kode"
-      ascending
-      fixed={{ kategori: "BK" }}
-      addLabel="Tambah Klasifikasi"
-      fields={[
-        { name: "kode", label: "Kode (mis. 421.4 atau BK)", required: true },
-        { name: "nama", label: "Nama Klasifikasi", required: true },
-      ]}
-      columns={[
-        { key: "kode", label: "Kode" },
-        { key: "nama", label: "Nama" },
-      ]}
-    />
-  );
-}
+  const handleTambahBK = (e: React.FormEvent) => {
+    e.preventDefault();
+    const statusSP = hitungStatusSP(form.jumlahPemanggilan);
+    const dataBaru: CatatanBK = {
+      id: Date.now().toString(),
+      siswaId: `SIS-${Date.now()}`,
+      namaSiswa: form.namaSiswa,
+      kelas: form.kelas,
+      tanggal: new Date().toISOString().split('T')[0],
+      jenisPelanggaran: form.jenisPelanggaran,
+      poin: form.poin,
+      jumlahPemanggilan: form.jumlahPemanggilan,
+      statusSP: statusSP,
+      keterangan: form.keterangan,
+    };
 
-function DokumenBK() {
-  const bk = TEMPLATES.filter((t) => t.kategori === "BK");
-  const tabs2 = [
-    { key: "arsip", label: "Arsip Surat BK" },
-    ...bk.map((t) => ({ key: t.key, label: t.label })),
-    { key: "klasifikasi", label: "Klasifikasi Surat" },
-  ];
-  const [t, setT] = useState("arsip");
-  const tpl = bk.find((x) => x.key === t);
-  return (
-    <>
-      <div className="tabs">
-        {tabs2.map((x) => (
-          <button key={x.key} className={x.key === t ? "tab on" : "tab"} onClick={() => setT(x.key)}>
-            {x.label}
-          </button>
-        ))}
-      </div>
-      {t === "arsip" && <Persuratan kategori="BK" />}
-      {tpl && <SuratTemplate key={tpl.key} template={tpl} />}
-      {t === "klasifikasi" && <KlasifikasiBK />}
-    </>
-  );
-}
-
-function LayananBK() {
-  return (
-    <Crud
-      eyebrow="BIMBINGAN KONSELING"
-      title="Layanan BK"
-      subtitle="Catat konseling, bimbingan, dan tindak lanjutnya."
-      table="layanan_bk"
-      orderBy="tanggal"
-      addLabel="Catat Layanan"
-      columns={[
-        { key: "tanggal", label: "Tanggal", date: true },
-        { key: "siswa", label: "Siswa" },
-        { key: "jenis_layanan", label: "Layanan" },
-        { key: "topik", label: "Topik" },
-        { key: "status", label: "Status" },
-      ]}
-      fields={[
-        { name: "siswa_id", label: "Siswa", type: "siswa", required: true, full: true },
-        { name: "tanggal", label: "Tanggal", type: "date", required: true },
-        {
-          name: "jenis_layanan",
-          label: "Jenis Layanan",
-          type: "select",
-          options: [
-            "Konseling Individu",
-            "Konseling Kelompok",
-            "Bimbingan Klasikal",
-            "Konsultasi Orang Tua",
-            "Home Visit",
-            "Lainnya",
-          ],
-        },
-        { name: "topik", label: "Topik", required: true },
-        { name: "status", label: "Status", type: "select", options: ["Berjalan", "Selesai", "Tindak Lanjut"] },
-        { name: "uraian", label: "Uraian", type: "textarea", full: true },
-        { name: "tindak_lanjut", label: "Tindak Lanjut", type: "textarea", full: true },
-      ]}
-    />
-  );
-}
-
-export default function ModulBK({ view }: { view: string }) {
-  const [tab, setTab] = useState(tabs[0]);
-  // Menu "BK" (admin) menampilkan tab; menu BK lain langsung ke halamannya
-  const current = view === "BK" ? tab : view;
+    setDataBK([dataBaru, ...dataBK]);
+    setForm({ namaSiswa: '', kelas: '', jenisPelanggaran: '', poin: 10, jumlahPemanggilan: 1, keterangan: '' });
+  };
 
   return (
-    <>
-      {view === "BK" && (
-        <div className="tabs">
-          {tabs.map((t) => (
-            <button key={t} className={t === current ? "tab on" : "tab"} onClick={() => setTab(t)}>
-              {t}
-            </button>
-          ))}
+    <div className="p-6 bg-white rounded-lg shadow space-y-6">
+      <h2 className="text-2xl font-bold text-gray-800">Modul Bimbingan Konseling (BK)</h2>
+
+      {/* Form Input Pelanggaran */}
+      <form onSubmit={handleTambahBK} className="grid grid-cols-1 md:grid-cols-2 gap-4 border p-4 rounded-md bg-gray-50">
+        <div>
+          <label className="block text-sm font-medium">Nama Siswa</label>
+          <input
+            type="text"
+            required
+            value={form.namaSiswa}
+            onChange={(e) => setForm({ ...form, namaSiswa: e.target.value })}
+            className="w-full mt-1 p-2 border rounded-md"
+            placeholder="Contoh: Ahmad Sodiq"
+          />
         </div>
-      )}
 
-      {current === "Absensi Harian" && <Absensi />}
-      {current === "Pelanggaran" && <Pelanggaran />}
-      {current === "Layanan BK" && <LayananBK />}
-      {current === "Riwayat Siswa" && <RiwayatSiswa />}
-      {current === "Dokumen BK" && <DokumenBK />}
-    </>
+        <div>
+          <label className="block text-sm font-medium">Kelas</label>
+          <input
+            type="text"
+            required
+            value={form.kelas}
+            onChange={(e) => setForm({ ...form, kelas: e.target.value })}
+            className="w-full mt-1 p-2 border rounded-md"
+            placeholder="Contoh: 1B"
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium">Jenis Pelanggaran</label>
+          <input
+            type="text"
+            required
+            value={form.jenisPelanggaran}
+            onChange={(e) => setForm({ ...form, jenisPelanggaran: e.target.value })}
+            className="w-full mt-1 p-2 border rounded-md"
+            placeholder="Deskripsi pelanggaran..."
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium">Jumlah Pemanggilan Orang Tua</label>
+          <select
+            value={form.jumlahPemanggilan}
+            onChange={(e) => setForm({ ...form, jumlahPemanggilan: Number(e.target.value) })}
+            className="w-full mt-1 p-2 border rounded-md bg-white"
+          >
+            <option value={1}>Pemanggilan Ke-1 (Terbit SP 1)</option>
+            <option value={2}>Pemanggilan Ke-2 (Terbit SP 2)</option>
+            <option value={3}>Pemanggilan Ke-3 (Terbit SP 3)</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium">Status SP Otomatis</label>
+          <div className="mt-2 text-lg font-bold text-red-600">
+            {hitungStatusSP(form.jumlahPemanggilan)}
+          </div>
+        </div>
+
+        <div className="md:col-span-2">
+          <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700">
+            Simpan Catatan BK & Terbitkan SP
+          </button>
+        </div>
+      </form>
+
+      {/* Tabel Data Pelanggaran Siswa */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse border border-gray-200">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="p-3 border">Tanggal</th>
+              <th className="p-3 border">Siswa</th>
+              <th className="p-3 border">Kelas</th>
+              <th className="p-3 border">Pelanggaran</th>
+              <th className="p-3 border">Pemanggilan Ortup</th>
+              <th className="p-3 border">Status SP</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dataBK.map((item) => (
+              <tr key={item.id} className="hover:bg-gray-50">
+                <td className="p-3 border">{item.tanggal}</td>
+                <td className="p-3 border font-semibold">{item.namaSiswa}</td>
+                <td className="p-3 border">{item.kelas}</td>
+                <td className="p-3 border">{item.jenisPelanggaran}</td>
+                <td className="p-3 border text-center">Ke-{item.jumlahPemanggilan}</td>
+                <td className="p-3 border">
+                  <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                    item.statusSP === 'SP 1' ? 'bg-yellow-100 text-yellow-800' :
+                    item.statusSP === 'SP 2' ? 'bg-orange-100 text-orange-800' :
+                    'bg-red-100 text-red-800'
+                  }`}>
+                    {item.statusSP}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
