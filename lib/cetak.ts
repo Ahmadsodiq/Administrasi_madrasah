@@ -1,4 +1,4 @@
-import { NAMA_MADRASAH, ALAMAT, KOTA, KEPALA, NIP_KEPALA } from "./identitas";
+import { NAMA_YAYASAN, NAMA_MADRASAH, ALAMAT, NPSN, NSM, KONTAK, LOGO_URL, KOTA, KEPALA, NIP_KEPALA } from "./identitas";
 
 export const esc = (s: any) =>
   String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -15,9 +15,15 @@ export function bukaCetak(title: string, body: string, css = "") {
 <title>${esc(title)}</title>
 <style>
   body{font-family:'Times New Roman',serif;padding:40px 60px;line-height:1.55;font-size:12pt;color:#000}
-  .kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:20px}
-  .kop h2{margin:0;font-size:16pt}
-  .kop p{margin:2px 0 0;font-size:10.5pt}
+  .kopw{container-type:inline-size;width:100%}
+  .kop{position:relative;width:100%;height:15.506cqw;border-bottom:0.475cqw double #000;margin-bottom:20px;font-family:Arial,Helvetica,sans-serif;color:#000}
+  .kop img{position:absolute;left:0;top:-0.870cqw;width:15.190cqw;height:15.190cqw;object-fit:contain}
+  .kop .k{position:absolute;left:0;right:0;margin:0;padding:0;text-align:center;line-height:1;white-space:nowrap}
+  .kop .k1{top:0.520cqw;font-size:3.030cqw;font-weight:bold}
+  .kop .k2{top:4.324cqw;font-size:2.555cqw;font-weight:bold}
+  .kop .k3{top:7.570cqw;font-size:1.899cqw}
+  .kop .k4{top:9.785cqw;font-size:1.899cqw}
+  .kop .k5{top:12.475cqw;font-size:1.899cqw}
   .judul{text-align:center;font-weight:bold;text-decoration:underline;font-size:13pt;margin-top:8px}
   .nomor{text-align:center;margin-bottom:18px}
   table.data{margin:6px 0 10px 24px;border-collapse:collapse}
@@ -28,9 +34,12 @@ export function bukaCetak(title: string, body: string, css = "") {
   @media print{body{padding:0}}
   ${css}
 </style></head><body>
-<div class="kop"><h2>${esc(NAMA_MADRASAH)}</h2><p>${esc(ALAMAT)}</p></div>
+<div class="kopw"><div class="kop"><img src="${location.origin}${LOGO_URL}" alt=""/>
+  <p class="k k1">${esc(NAMA_YAYASAN)}</p><p class="k k2">${esc(NAMA_MADRASAH)}</p>
+  <p class="k k3">${esc(ALAMAT)}</p><p class="k k4">NPSN : ${esc(NPSN)} &nbsp; NSM : ${esc(NSM)}</p>
+  <p class="k k5">${esc(KONTAK)}</p></div></div>
 ${body}
-<script>window.onload=function(){window.print()}<\/script>
+<script>window.onload=function(){var i=document.images[0];function go(){window.print()}if(i&&!i.complete){i.onload=go;i.onerror=go}else go()}<\/script>
 </body></html>`);
   w.document.close();
 }
