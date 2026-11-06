@@ -62,6 +62,16 @@ export default function SuratTemplate({ template }: { template: Template }) {
       });
   }, [template.needSiswa]);
 
+  // SP otomatis: panggilan ke-N untuk siswa yang sama = jumlah surat sebelumnya + 1.
+  const spBerikut = (siswaId: string, kecuali?: string | null) =>
+    rows.filter((r) => r.siswa_id === siswaId && r.id !== kecuali).length + 1;
+
+  useEffect(() => {
+    if (!template.sp || editId || !modal || !form.siswa_id) return;
+    setForm((p) => ({ ...p, sp_ke: String(spBerikut(form.siswa_id)) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.siswa_id, modal, editId, rows]);
+
   const sel = useMemo(() => siswa.find((s) => s.id === form.siswa_id) ?? null, [siswa, form.siswa_id]);
   const preview = useMemo(() => template.body(form, sel), [template, form, sel]);
 
@@ -156,7 +166,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
       nomor_surat: nomorFinal || null,
       tanggal: form.tanggal,
       pihak: template.pihak?.(form, sel) || null,
-      perihal: template.perihal,
+      perihal: template.sp && form.sp_ke ? `${template.perihal} (SP ${form.sp_ke})` : template.perihal,
       isi: preview,
       data,
       siswa_id: template.needSiswa ? form.siswa_id || null : null,
@@ -238,6 +248,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
                 <th>Tanggal</th>
                 <th>Nomor</th>
                 <th>{template.needSiswa ? "Siswa" : "Tujuan"}</th>
+                {template.sp && <th>SP</th>}
                 <th>Status</th>
                 <th>Aksi</th>
               </tr>
@@ -248,6 +259,11 @@ export default function SuratTemplate({ template }: { template: Template }) {
                   <td>{fmt(r.tanggal)}</td>
                   <td>{r.nomor_surat || "—"}</td>
                   <td>{r.siswa?.nama_lengkap || r.pihak || "—"}</td>
+                  {template.sp && (
+                    <td>
+                      <span className="statusPill">SP {r.data?.sp_ke ?? "—"}</span>
+                    </td>
+                  )}
                   <td>
                     <span className="statusPill">{r.status || "Draft"}</span>
                   </td>
@@ -280,7 +296,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
 
               {!rows.length && !busy && (
                 <tr>
-                  <td colSpan={5} className="emptyRow">
+                  <td colSpan={template.sp ? 6 : 5} className="emptyRow">
                     Belum ada surat.
                   </td>
                 </tr>

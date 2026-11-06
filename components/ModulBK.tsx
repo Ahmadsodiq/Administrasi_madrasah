@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 import Crud from "./Crud";
 import Absensi from "./Absensi";
 import RiwayatSiswa from "./RiwayatSiswa";
 import Persuratan from "./Persuratan";
 import SuratTemplate from "./SuratTemplate";
 import { TEMPLATES } from "../lib/templateSurat";
+
+const db = supabase();
 
 const tabs = ["Absensi Harian", "Pelanggaran", "Layanan BK", "Riwayat Siswa", "Dokumen BK"];
 
@@ -68,7 +71,7 @@ function CatatPelanggaran() {
 }
 
 function Pelanggaran() {
-  const sub = ["Catat Pelanggaran", "Jenis Pelanggaran"];
+  const sub = ["Catat Pelanggaran", "Rekap SP", "Jenis Pelanggaran"];
   const [t, setT] = useState(sub[0]);
   return (
     <>
@@ -79,8 +82,101 @@ function Pelanggaran() {
           </button>
         ))}
       </div>
-      {t === sub[0] ? <CatatPelanggaran /> : <JenisPelanggaran />}
+      {t === sub[0] && <CatatPelanggaran />}
+      {t === sub[1] && <RekapSP />}
+      {t === sub[2] && <JenisPelanggaran />}
     </>
+  );
+}
+
+function RekapSP() {
+  const [rows, setRows] = useState<any[]>([]);
+  const [msg, setMsg] = useState("");
+  const [q, setQ] = useState("");
+
+  useEffect(() => {
+    db.from("surat")
+      .select("id,siswa_id,tanggal,data,siswa(nama_lengkap,kelas(nama_kelas))")
+      .eq("jenis_surat", "panggilan_ortu")
+      .order("tanggal", { ascending: true })
+      .then((res: any) => {
+        if (res.error) return setMsg(res.error.message);
+        const m = new Map<string, any>();
+        (res.data ?? []).forEach((r: any) => {
+          if (!r.siswa_id) return;
+          const sp = Number(r.data?.sp_ke) || 0;
+          const cur = m.get(r.siswa_id) ?? { id: r.siswa_id, nama: "", kelas: "", jumlah: 0, sp: 0, terakhir: "" };
+          const sw = Array.isArray(r.siswa) ? r.siswa[0] : r.siswa;
+          const kl = Array.isArray(sw?.kelas) ? sw.kelas[0] : sw?.kelas;
+          cur.nama = sw?.nama_lengkap ?? cur.nama;
+          cur.kelas = kl?.nama_kelas ?? cur.kelas;
+          cur.jumlah += 1;
+          cur.sp = Math.max(cur.sp, sp || cur.jumlah);
+          cur.terakhir = r.tanggal;
+          m.set(r.siswa_id, cur);
+        });
+        setRows([...m.values()].sort((a, b) => b.sp - a.sp || a.nama.localeCompare(b.nama)));
+      });
+  }, []);
+
+  const shown = rows.filter((r) => r.nama.toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <section className="studentsPage">
+      <div className="titleRow">
+        <div>
+          <p className="eyebrow">BIMBINGAN KONSELING</p>
+          <h2>Rekap Surat Peringatan (SP)</h2>
+          <p className="muted">
+            Panggilan orang tua pertama = SP 1, kedua = SP 2, dan seterusnya. Surat dibuat di tab Dokumen BK → Panggilan Orang Tua.
+          </p>
+        </div>
+      </div>
+      {msg && <div className="notice">{msg}</div>}
+      <div className="studentPanel">
+        <div className="toolbar">
+          <div className="recess">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari siswa..." />
+          </div>
+          <span className="muted">{shown.length} siswa</span>
+        </div>
+        <div className="studentTable">
+          <table>
+            <thead>
+              <tr>
+                <th>Siswa</th>
+                <th>Kelas</th>
+                <th>SP Terakhir</th>
+                <th>Jumlah Panggilan</th>
+                <th>Terakhir</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <b>{r.nama}</b>
+                  </td>
+                  <td>{r.kelas || "—"}</td>
+                  <td>
+                    <span className="statusPill">SP {r.sp}</span>
+                  </td>
+                  <td>{r.jumlah}</td>
+                  <td>{r.terakhir ? new Date(r.terakhir).toLocaleDateString("id-ID") : "—"}</td>
+                </tr>
+              ))}
+              {!shown.length && (
+                <tr>
+                  <td colSpan={5} className="emptyRow">
+                    Belum ada siswa yang dipanggil.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }
 
