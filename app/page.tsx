@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   TriangleAlert,
   FileText,
+  Hash,
   LogOut,
   Search,
   Menu,
@@ -20,6 +21,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import ModulSiswa from "../components/ModulSiswa";
 import ModulBK from "../components/ModulBK";
 import ModulSurat from "../components/ModulSurat";
+import PengaturanSurat from "../components/PengaturanSurat";
 
 const db = supabase();
 
@@ -39,6 +41,7 @@ const adminNav = [
   ["Data Siswa", Users],
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
+  ["Nomor & Klasifikasi", Hash],
 ] as const;
 
 const bkNav = [
@@ -266,7 +269,7 @@ export default function Page() {
   const nav = isBK ? bkNav : adminNav;
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Persuratan" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -330,6 +333,7 @@ export default function Page() {
         {active === "Data Siswa" && <ModulSiswa />}
         {bkViews.includes(active) && <ModulBK view={active} />}
         {active === "Persuratan" && <ModulSurat />}
+        {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
 
         {isDashboard && (
           <>
