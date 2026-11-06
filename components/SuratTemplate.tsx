@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, RefreshCw, Printer, ExternalLink } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { KODE_MADRASAH } from "../lib/identitas";
+import { formatNomor, FORMAT_DEFAULT } from "../lib/nomorSurat";
 import { cetakSurat } from "../lib/cetak";
 import type { Template, SiswaInfo } from "../lib/templateSurat";
 
 const db = supabase();
 
-const ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const today = () => new Date().toLocaleDateString("sv-SE");
 const fmt = (v: any) =>
   v ? new Date(v).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—";
@@ -24,6 +24,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
   const [form, setForm] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [autoNomor, setAutoNomor] = useState("");
 
   async function load() {
     setBusy(true);
@@ -64,17 +65,33 @@ export default function SuratTemplate({ template }: { template: Template }) {
   const sel = useMemo(() => siswa.find((s) => s.id === form.siswa_id) ?? null, [siswa, form.siswa_id]);
   const preview = useMemo(() => template.body(form, sel), [template, form, sel]);
 
-  async function nextNomor() {
-    const now = new Date();
-    const y = now.getFullYear();
+  // Kode klasifikasi untuk jenis surat ini (dari menu Nomor & Klasifikasi).
+  async function kodeKlasifikasi() {
+    const { data } = await db.from("klasifikasi_surat").select("kode").eq("template_key", template.key).limit(1);
+    return (data as any)?.[0]?.kode ?? template.kode;
+  }
+
+  // Hanya MELIHAT nomor berikutnya; nomor baru dipakai saat surat disimpan.
+  async function nextNomor(tanggal: string) {
+    const kls = await kodeKlasifikasi();
+    const rpc: any = await db.rpc("ambil_nomor_surat", { p_klasifikasi: kls, p_tanggal: tanggal, p_pakai: false });
+    if (!rpc.error && rpc.data) return rpc.data as string;
+
+    // Cadangan bila SQL penomoran belum dijalankan.
+    const d = new Date(tanggal);
+    const y = d.getFullYear();
     const { count } = await db
       .from("surat")
       .select("*", { count: "exact", head: true })
       .eq("jenis", "Surat Keluar")
       .gte("tanggal", `${y}-01-01`)
       .lte("tanggal", `${y}-12-31`);
-    const n = (count ?? 0) + 1;
-    return `${String(n).padStart(3, "0")}/${KODE_MADRASAH}/${template.kode}/${ROMAWI[now.getMonth()]}/${y}`;
+    return formatNomor(
+      { kode_madrasah: KODE_MADRASAH, format_nomor: FORMAT_DEFAULT, digit: 3, urut_per: "semua", reset_tahunan: true },
+      (count ?? 0) + 1,
+      kls,
+      d
+    );
   }
 
   async function openNew() {
@@ -91,7 +108,8 @@ export default function SuratTemplate({ template }: { template: Template }) {
     setEditId(null);
     setForm(f);
     setModal(true);
-    const nomor = await nextNomor();
+    const nomor = await nextNomor(f.tanggal);
+    setAutoNomor(nomor);
     setForm((p) => ({ ...p, nomor_surat: p.nomor_surat || nomor }));
   }
 
@@ -123,11 +141,19 @@ export default function SuratTemplate({ template }: { template: Template }) {
       data[f.name] = form[f.name] ?? "";
     });
 
+    // Surat baru dengan nomor otomatis: ambil nomor resmi sekarang (atomik, tidak bisa dobel).
+    let nomorFinal = form.nomor_surat;
+    if (!editId && autoNomor && form.nomor_surat === autoNomor) {
+      const kls = await kodeKlasifikasi();
+      const rpc: any = await db.rpc("ambil_nomor_surat", { p_klasifikasi: kls, p_tanggal: form.tanggal, p_pakai: true });
+      if (!rpc.error && rpc.data) nomorFinal = rpc.data as string;
+    }
+
     const payload = {
       jenis: "Surat Keluar",
       kategori: template.kategori,
       jenis_surat: template.key,
-      nomor_surat: form.nomor_surat || null,
+      nomor_surat: nomorFinal || null,
       tanggal: form.tanggal,
       pihak: template.pihak?.(form, sel) || null,
       perihal: template.perihal,

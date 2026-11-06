@@ -26,6 +26,7 @@ type Props = {
   fields: FieldDef[];
   columns: ColumnDef[];
   orderBy?: string;
+  ascending?: boolean;
   fixed?: Record<string, string>;
   addLabel?: string;
   rowAction?: (row: any) => React.ReactNode;
@@ -41,6 +42,7 @@ export default function Crud({
   fields,
   columns,
   orderBy = "tanggal",
+  ascending = false,
   fixed,
   addLabel = "Tambah Data",
   rowAction,
@@ -72,7 +74,7 @@ export default function Crud({
     Object.entries(fixed ?? {}).forEach(([k, v]) => {
       query = query.eq(k, v);
     });
-    const { data, error } = await query.order(orderBy, { ascending: false });
+    const { data, error } = await query.order(orderBy, { ascending });
     setBusy(false);
     if (error) {
       setMsg(error.message);
