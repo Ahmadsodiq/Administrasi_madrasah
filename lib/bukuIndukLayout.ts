@@ -1,5 +1,6 @@
 import { esc } from "./cetak";
 import { NAMA_MADRASAH } from "./identitas";
+import { fotoSrc } from "./foto";
 
 // Susunan halaman Buku Induk mengikuti sheet "CETAK BUKIN" pada
 // APLIKASI_BUKU_INDUK (Bagian I–IX, kolom kiri data siswa, kolom kanan nilai).
@@ -62,19 +63,21 @@ function nilaiRows(list: string[], startNo?: number) {
 }
 
 export function bukuIndukHtml(s: BIMurid, b: any): string {
-  const pasFoto = `<div class="bi-foto">FOTO<br/>3 x 4</div>`;
+  const pasFoto = b?.foto_url
+    ? `<div class="bi-foto"><img src="${esc(fotoSrc(b.foto_url, 300))}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover"/></div>`
+    : `<div class="bi-foto">FOTO<br/>3 x 4</div>`;
   const alamatOrtu = b?.alamat_ortu || s.alamat;
 
   const kiri =
     sec("I", "SISWA") +
     `<div class="bi-head">${pasFoto}${kvTable(
-      kvRow("", "NIS", val(s.nis)) + kvRow("", "NISN", val(s.nisn))
+      kvRow("", "NIS", val(s.nis)) + kvRow("", "NISM", val(b?.nism)) + kvRow("", "NISN", val(s.nisn))
     )}</div>` +
     kvTable(
       kvRow(1, "Nama", `<b>${val(s.nama_lengkap)}</b>`) +
         kvRow(2, "Jenis kelamin", val(jk(s.jenis_kelamin))) +
         kvRow(3, "Tempat, tanggal lahir", val([s.tempat_lahir, fmtTgl(s.tanggal_lahir)].filter(Boolean).join(", "))) +
-        kvRow(4, "Anak ke", val(b?.anak_ke, 40)) +
+        kvRow(4, "Anak ke", val(b?.anak_ke, 40) + (b?.status_dalam_keluarga ? ` (${esc(b.status_dalam_keluarga)})` : "")) +
         kvRow(5, "Jumlah saudara", `Kandung ${b?.jumlah_saudara != null ? esc(b.jumlah_saudara) : dots(30)} orang &nbsp; Tiri ${dots(30)} orang`) +
         kvRow(6, "Alamat", val(s.alamat))
     ) +
@@ -85,7 +88,7 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
         kvRow(9, "Pekerjaan orang tua", `Ayah : ${val(b?.pekerjaan_ayah, 80)}<br/>Ibu : ${val(b?.pekerjaan_ibu, 80)}`) +
         kvRow(10, "Agama", `Ayah : ${val(s.agama, 60)}<br/>Ibu : ${val(s.agama, 60)}`) +
         kvRow(11, "Alamat orang tua", val(alamatOrtu)) +
-        kvRow(12, "Nama wali", val(b?.nama_wali)) +
+        kvRow(12, "Nama wali", val(b?.nama_wali) + (b?.nama_wali && b?.hubungan_wali ? ` (${esc(b.hubungan_wali)})` : "")) +
         kvRow(13, "Pekerjaan wali", val(b?.pekerjaan_wali)) +
         kvRow(14, "Alamat wali", val(b?.alamat_wali || (b?.nama_wali ? alamatOrtu : "")))
     ) +
@@ -94,8 +97,8 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
       kvRow(15, "Dari SD / MI", val(b?.asal_sekolah)) +
         kvRow(16, "Tanggal", val(fmtTgl(b?.tanggal_masuk))) +
         kvRow(17, "Kelas", val(s.kelas_nama, 40)) +
-        kvRow(18, "Alamat SD / MI", dots(150)) +
-        kvRow(19, "Nilai Ijazah / STTB", "")
+        kvRow(18, "Alamat SD / MI", val(b?.alamat_sekolah_asal, 150)) +
+        kvRow(19, "Nilai Ijazah / STTB", [b?.nomor_ijazah_sd ? "No. " + esc(b.nomor_ijazah_sd) : "", b?.tahun_ijazah_sd ? "Th. " + esc(b.tahun_ijazah_sd) : ""].filter(Boolean).join(" &nbsp; "))
     ) +
     `<table class="bi-grid"><thead><tr><th rowspan="2" style="width:28px">No</th><th rowspan="2">MATA PELAJARAN</th><th colspan="2">NILAI</th></tr>
       <tr><th style="width:60px">ANGKA</th><th style="width:60px">HURUF</th></tr></thead>
@@ -104,7 +107,7 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
     kvTable(
       kvRow(20, "Tanggal", val(fmtTgl(b?.tanggal_keluar))) +
         kvRow(21, "Alasan", val(b?.keterangan_keluar)) +
-        kvRow(22, "Kelanjutan", dots(150))
+        kvRow(22, "Kelanjutan", val(b?.melanjutkan_ke, 150))
     ) +
     sec("V", "PEMBAYARAN PERAN SERTA MASYARAKAT") +
     `<table class="bi-grid"><thead><tr><th style="width:28px">NO</th><th>TAPEL</th><th>NAMA BAYAR</th><th>BESAR DANA</th><th>TGL</th></tr></thead>
@@ -141,14 +144,12 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
     sec("VII", "STTB / IJAZAH DARI MADRASAH TSANAWIYAH INI") +
     kvTable(kvRow("23.", "Nomor", val(b?.nomor_ijazah, 150)) + kvRow("24.", "Tanggal", dots(150)) + kvRow("25.", "Tanggal diberikan", dots(150))) +
     sec("VIII", "SEKOLAH LANJUTAN") +
-    kvTable(kvRow("26.", "Melanjutkan ke", dots(150))) +
+    kvTable(kvRow("26.", "Melanjutkan ke", val(b?.melanjutkan_ke, 150))) +
     sec("IX", "LAIN-LAIN") +
-    kvTable(
-      kvRow("27.", "Piagam penghargaan yang pernah diterima", "") +
-        `<tr><td></td><td colspan="3">${b?.catatan ? esc(b.catatan) : dots(260)}</td></tr>` +
-        kvRow("28.", "Surat keterangan yang pernah diberikan oleh madrasah ini", "") +
-        `<tr><td></td><td colspan="3">${dots(260)}</td></tr>`
-    );
+    `<div class="bi-line"><b>27.</b> Piagam penghargaan yang pernah diterima</div>
+     <div class="bi-line2">${b?.catatan ? esc(b.catatan) : dots(300)}</div>
+     <div class="bi-line"><b>28.</b> Surat keterangan yang pernah diberikan oleh madrasah ini</div>
+     <div class="bi-line2">${dots(300)}</div>`
 
   return `<div class="bi">
     <div class="bi-title">BUKU INDUK SISWA<br/><span>${esc(NAMA_MADRASAH)}</span></div>
@@ -180,11 +181,14 @@ table.bi-grid td.c{text-align:center}
 table.bi-nilai td:nth-child(n+3){text-align:center}
 tr.bi-grp td{font-weight:bold;background:#f7f7f7}
 table.bi-small{font-size:8pt}
+.bi-line{padding:1px 3px}
+.bi-line2{padding:1px 3px 1px 22px}
 `;
 
 export const BI_PRINT_CSS = `
 @page{size:A4 landscape;margin:8mm}
 .kop{display:none}
 body{padding:0 !important;font-size:9pt !important}
+.bi{zoom:0.66}
 ${BI_CSS}
 `;

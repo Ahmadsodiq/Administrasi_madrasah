@@ -39,7 +39,7 @@ export function bukaCetak(title: string, body: string, css = "") {
   <p class="k k3">${esc(ALAMAT)}</p><p class="k k4">NPSN : ${esc(NPSN)} &nbsp; NSM : ${esc(NSM)}</p>
   <p class="k k5">${esc(KONTAK)}</p></div></div>
 ${body}
-<script>window.onload=function(){var i=document.images[0];function go(){window.print()}if(i&&!i.complete){i.onload=go;i.onerror=go}else go()}<\/script>
+<script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,4000)}<\/script>
 </body></html>`);
   w.document.close();
 }
