@@ -1,7 +1,7 @@
 import { NAMA_MADRASAH } from "./identitas";
 import { qrSvg } from "./qr";
 
-const potong = (v: any, n: number) => {
+export const potong = (v: any, n: number) => {
   const s = String(v ?? "").replace(/\s+/g, " ").trim();
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 };
