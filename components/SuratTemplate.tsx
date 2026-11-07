@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, RefreshCw, Printer, ExternalLink } from "lucide-react";
+import DriveButton from "./DriveButton";
 import { supabase } from "../lib/supabase";
 import { KODE_MADRASAH } from "../lib/identitas";
 import { formatNomor, FORMAT_DEFAULT } from "../lib/nomorSurat";
@@ -22,6 +23,7 @@ type SiswaOpt = SiswaInfo & { id: string };
 export default function SuratTemplate({ template }: { template: Template }) {
   const [rows, setRows] = useState<any[]>([]);
   const [siswa, setSiswa] = useState<SiswaOpt[]>([]);
+  const [guru, setGuru] = useState<any[]>([]);
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -49,6 +51,29 @@ export default function SuratTemplate({ template }: { template: Template }) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template.key]);
+
+  useEffect(() => {
+    if (!template.needGuru) return;
+    db.from("gtk")
+      .select("id,nama_lengkap,gelar_depan,gelar_belakang,nip,nuptk,jabatan")
+      .order("nama_lengkap")
+      .then((res: any) => setGuru(res.data ?? []));
+  }, [template.needGuru]);
+
+  function pilihGuru(id: string) {
+    const g = guru.find((x) => x.id === id);
+    setForm((p) => ({
+      ...p,
+      guru_id: id,
+      ...(g
+        ? {
+            nama_petugas: [g.gelar_depan, g.nama_lengkap].filter(Boolean).join(" ") + (g.gelar_belakang ? `, ${g.gelar_belakang}` : ""),
+            nip: g.nip || g.nuptk || "",
+            jabatan: g.jabatan || p.jabatan || "",
+          }
+        : {}),
+    }));
+  }
 
   useEffect(() => {
     if (!template.needSiswa) return;
@@ -110,6 +135,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
   async function openNew() {
     const f: Record<string, string> = {
       siswa_id: "",
+      guru_id: "",
       tanggal: today(),
       nomor_surat: "",
       drive_url: "",
@@ -129,6 +155,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
   function openEdit(r: any) {
     const f: Record<string, string> = {
       siswa_id: r.siswa_id ?? "",
+      guru_id: r.guru_id ?? "",
       tanggal: r.tanggal ?? today(),
       nomor_surat: r.nomor_surat ?? "",
       drive_url: r.drive_url ?? "",
@@ -173,6 +200,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
       isi: preview,
       data,
       siswa_id: template.needSiswa ? form.siswa_id || null : null,
+      guru_id: template.needGuru ? form.guru_id || null : null,
       drive_url: form.drive_url || null,
       status: form.status || "Draft",
     };
@@ -284,6 +312,26 @@ export default function SuratTemplate({ template }: { template: Template }) {
                         judul={r.nomor_surat || template.label}
                         keterangan={r.perihal}
                       />
+                      <DriveButton
+                        row={r}
+                        jenisLabel={template.sp && r.data?.sp_ke ? `${template.label} SP ${r.data.sp_ke}` : template.label}
+                        build={() => ({
+                          id: r.id,
+                          nomor_surat: r.nomor_surat,
+                          perihal: r.perihal,
+                          pihak: r.pihak,
+                          tanggal: r.tanggal,
+                          isi: r.isi,
+                          judul: template.judul,
+                          jenis: r.jenis ?? "Surat Keluar",
+                          status: r.status,
+                          siswa: r.siswa?.nama_lengkap ?? null,
+                        })}
+                        onDone={(m) => {
+                          setMsg(m);
+                          load();
+                        }}
+                      />
                       <button className="editBtn" onClick={() => cetak(r)} title="Cetak / simpan PDF">
                         <Printer size={15} />
                       </button>
@@ -344,6 +392,20 @@ export default function SuratTemplate({ template }: { template: Template }) {
                       <option key={s.id} value={s.id}>
                         {s.nama_lengkap}
                         {s.kelas ? ` (${s.kelas})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {template.needGuru && (
+                <label className="fullSpan">
+                  Guru (dari Data Guru)
+                  <select value={form.guru_id ?? ""} onChange={(e) => pilihGuru(e.target.value)}>
+                    <option value="">— Pilih guru —</option>
+                    {guru.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.nama_lengkap}
                       </option>
                     ))}
                   </select>

@@ -39,7 +39,7 @@ type Props = {
   ascending?: boolean;
   fixed?: Record<string, string>;
   addLabel?: string;
-  rowAction?: (row: any) => React.ReactNode;
+  rowAction?: (row: any, ctx: { reload: () => void; notify: (m: string) => void }) => React.ReactNode;
   headerExtra?: React.ReactNode;
   // Nomor surat otomatis dari klasifikasi (fungsi ambil_nomor_surat di Supabase).
   numbering?: { nomorField: string; klasifikasiField: string; dateField: string; jenisField: string };
@@ -314,7 +314,7 @@ export default function Crud({
                   ))}
                   <td>
                     <div className="rowActions">
-                      {rowAction?.(r)}
+                      {rowAction?.(r, { reload: load, notify: setMsg })}
                       <button className="editBtn" onClick={() => openEdit(r)} title="Edit">
                         <Pencil size={15} />
                       </button>

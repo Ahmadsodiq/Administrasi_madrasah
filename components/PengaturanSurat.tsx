@@ -6,11 +6,12 @@ import { supabase } from "../lib/supabase";
 import Crud from "./Crud";
 import { TEMPLATES } from "../lib/templateSurat";
 import { simpanKepalaLokal } from "../lib/kepala";
+import { kirimKeDrive, resetGdriveCfg } from "../lib/gdrive";
 import { FORMAT_DEFAULT, formatNomor, type PengaturanSurat as Set } from "../lib/nomorSurat";
 
 const db = supabase();
 
-const tabs = ["Kepala Madrasah", "Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
+const tabs = ["Kepala Madrasah", "Google Drive", "Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
 
 const awal: Set = {
   kode_madrasah: "MTs.AQ1",
@@ -78,6 +79,95 @@ function KepalaMadrasah() {
           <Save size={16} />
           {busy ? "Menyimpan…" : "Simpan"}
         </button>
+      </div>
+    </form>
+  );
+}
+
+function GoogleDrive() {
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    db.from("pengaturan_surat")
+      .select("gdrive_url,gdrive_token")
+      .eq("id", 1)
+      .maybeSingle()
+      .then(({ data, error }: any) => {
+        if (error) setMsg(error.message + " — jalankan supabase/gdrive.sql dahulu.");
+        else if (data) {
+          setUrl(data.gdrive_url || "");
+          setToken(data.gdrive_token || "");
+        }
+      });
+  }, []);
+
+  async function simpan(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg("");
+    const { error } = await db
+      .from("pengaturan_surat")
+      .upsert({ id: 1, gdrive_url: url.trim(), gdrive_token: token.trim(), updated_at: new Date().toISOString() });
+    setBusy(false);
+    resetGdriveCfg();
+    setMsg(error ? error.message : "Pengaturan Google Drive disimpan. Klik 'Tes Koneksi' untuk memastikan.");
+  }
+
+  async function tes() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const r = await kirimKeDrive({ url: url.trim(), token: token.trim() }, { nama: "tes", folder: "", ping: true });
+      setMsg("✔ " + (r.pesan || "Terhubung."));
+    } catch (e: any) {
+      setMsg("✘ " + e.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form className="studentPanel" onSubmit={simpan}>
+      {msg && (
+        <div className="notice">
+          {msg}
+          <button type="button" onClick={() => setMsg("")}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      <div className="formGrid">
+        <label className="fullSpan">
+          URL Aplikasi Web (Google Apps Script, berakhiran /exec)
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://script.google.com/macros/s/.../exec" />
+        </label>
+        <label className="fullSpan">
+          Token (sama dengan TOKEN di skrip)
+          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="kata sandi panjang buatan Anda" />
+        </label>
+      </div>
+      <div className="actions">
+        <button type="button" className="secondary" disabled={busy || !url || !token} onClick={tes}>
+          Tes Koneksi
+        </button>
+        <button className="primary" disabled={busy}>
+          <Save size={16} />
+          Simpan
+        </button>
+      </div>
+      <div className="muted" style={{ marginTop: 16, lineHeight: 1.6 }}>
+        <b>Cara memasang (sekali saja, ±5 menit):</b>
+        <ol style={{ paddingLeft: 18 }}>
+          <li>Buka <b>script.google.com</b> dengan akun Google tempat Drive Anda &gt; Proyek baru.</li>
+          <li>Tempel isi file <code>gdrive/apps_script.gs</code>, lalu ganti <code>TOKEN</code> dengan kata sandi panjang buatan Anda.</li>
+          <li>Klik <b>Deploy &gt; Deployment baru &gt; Aplikasi web</b>: Jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>. Setujui izin Drive yang diminta.</li>
+          <li>Salin URL <code>/exec</code> dan token yang sama ke kolom di atas, Simpan, lalu Tes Koneksi.</li>
+          <li>Selesai: di daftar surat klik ikon awan ☁ untuk menyimpan PDF ke Drive. Tautannya otomatis tersimpan di arsip.</li>
+        </ol>
+        Nama file: siswa <code>Nama_NISN_Jenis Surat</code>, guru <code>Nama Guru_Jenis Surat</code>. Folder: <i>Arsip Administrasi Madrasah / Surat Siswa | Surat Guru | Surat Lainnya</i>.
+        Jika skrip diubah, Deploy &gt; Kelola deployment &gt; edit &gt; versi baru.
       </div>
     </form>
   );
@@ -188,6 +278,8 @@ export default function PengaturanSurat() {
       </div>
 
       {tab === "Kepala Madrasah" && <KepalaMadrasah />}
+
+      {tab === "Google Drive" && <GoogleDrive />}
 
       {tab === "Format Nomor" && <FormatNomor />}
 

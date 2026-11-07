@@ -5,6 +5,7 @@ import Crud, { type FieldDef, type ColumnDef } from "./Crud";
 import { cetakSurat } from "../lib/cetak";
 import { getTemplate } from "../lib/templateSurat";
 import QrButton from "./QrButton";
+import DriveButton from "./DriveButton";
 import QrToggle from "./QrToggle";
 import { qrSurat } from "../lib/qrData";
 
@@ -62,13 +63,35 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
       addLabel="Tambah Surat"
       headerExtra={<QrToggle />}
       numbering={{ nomorField: "nomor_surat", klasifikasiField: "klasifikasi", dateField: "tanggal", jenisField: "jenis" }}
-      rowAction={(r) => (
+      rowAction={(r, { reload, notify }) => (
         <>
           <QrButton
             isi={qrSurat({ id: r.id, jenis: r.jenis, nomor_surat: r.nomor_surat, klasifikasi: r.klasifikasi, tanggal: r.tanggal, perihal: r.perihal, pihak: r.pihak, status: r.status })}
             judul={r.nomor_surat || r.perihal || "Dokumen"}
             keterangan={r.perihal}
           />
+          {r.jenis === "Surat Keluar" && r.isi && (
+            <DriveButton
+              row={r}
+              jenisLabel={(getTemplate(r.jenis_surat)?.label ?? r.perihal ?? "Surat") + (r.data?.sp_ke ? ` SP ${r.data.sp_ke}` : "")}
+              build={() => ({
+                id: r.id,
+                nomor_surat: r.nomor_surat,
+                perihal: r.perihal,
+                pihak: r.pihak,
+                tanggal: r.tanggal,
+                isi: r.isi,
+                judul: getTemplate(r.jenis_surat)?.judul,
+                jenis: r.jenis,
+                klasifikasi: r.klasifikasi,
+                status: r.status,
+              })}
+              onDone={(m) => {
+                notify(m);
+                reload();
+              }}
+            />
+          )}
           {r.jenis === "Surat Keluar" && (
             <button
               className="editBtn"
