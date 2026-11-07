@@ -4,6 +4,7 @@ import { fotoSrc } from "./foto";
 import { qrSvg } from "./qr";
 import { qrBukuInduk } from "./qrData";
 import { getQrAktif } from "./qrPref";
+import { MAPEL_A, MAPEL_B, KOLOM_NILAI, fmtNilai, jumlahRata, type NilaiMap } from "./mapel";
 
 // Susunan halaman Buku Induk mengikuti sheet "CETAK BUKIN" pada
 // APLIKASI_BUKU_INDUK (Bagian I–IX, kolom kiri data siswa, kolom kanan nilai).
@@ -22,20 +23,6 @@ export type BIMurid = {
   kelas_nama?: string | null;
 };
 
-const MAPEL_A = [
-  "Al-Qur'an Hadits",
-  "Akidah Akhlak",
-  "Fikih",
-  "Sejarah Kebudayaan Islam",
-  "Pendidikan Kewarganegaraan",
-  "Bahasa Indonesia",
-  "Bahasa Arab",
-  "Matematika",
-  "Ilmu Pengetahuan Alam",
-  "Ilmu Pengetahuan Sosial",
-  "Bahasa Inggris",
-];
-const MAPEL_B = ["Seni Budaya", "PJOK", "Informatika", "Mulok : BTA"];
 const KKM = 75;
 
 const fmtTgl = (v?: string | null) =>
@@ -57,12 +44,15 @@ const blankRows = (n: number, cols: number, first = false) =>
     `<tr>${first ? `<td class="c">${i + 1}</td>` : ""}${Array.from({ length: cols - (first ? 1 : 0) }, () => "<td>&nbsp;</td>").join("")}</tr>`
   ).join("");
 
-function nilaiRows(list: string[], startNo?: number) {
+function nilaiRows(list: string[], startNo: number | undefined, nilai?: NilaiMap) {
   return list
-    .map(
-      (m, i) =>
-        `<tr><td class="c">${startNo ? startNo + i : ""}</td><td>${esc(m)}</td><td class="c">${KKM}</td>${"<td>&nbsp;</td>".repeat(8)}</tr>`
-    )
+    .map((m, i) => {
+      const sel = KOLOM_NILAI.map((k) => {
+        const v = nilai?.[k]?.[m];
+        return typeof v === "number" ? `<td class="c">${fmtNilai(v)}</td>` : "<td>&nbsp;</td>";
+      }).join("");
+      return `<tr><td class="c">${startNo ? startNo + i : ""}</td><td>${esc(m)}</td><td class="c">${KKM}</td>${sel}</tr>`;
+    })
     .join("");
 }
 
@@ -71,6 +61,14 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
     ? `<div class="bi-foto"><img src="${esc(fotoSrc(b.foto_url, 300))}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover"/></div>`
     : `<div class="bi-foto">FOTO<br/>3 x 4</div>`;
   const alamatOrtu = b?.alamat_ortu || s.alamat;
+  // nilai semester, tapel, dan prestasi (dimuat terpisah; boleh kosong)
+  const nilai: NilaiMap | undefined = b?.nilai;
+  const tp = (smt: number) => esc(b?.tapel?.[smt] || b?.tapel?.[smt + 1] || "....../......");
+  const prestasiTeks = ((b?.prestasi ?? []) as any[])
+    .slice(0, 4)
+    .map((p) => [p.peringkat, p.nama_prestasi, p.tingkat && `(${p.tingkat}${p.tanggal ? " " + String(p.tanggal).slice(0, 4) : ""})`].filter(Boolean).join(" "))
+    .join("; ");
+  const piagam = [prestasiTeks, b?.catatan].filter(Boolean).join(" — ").slice(0, 230);
 
   const kiri =
     sec("I", "SISWA") +
@@ -124,16 +122,16 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
     sec("VI", "PENILAIAN HASIL BELAJAR") +
     `<table class="bi-grid bi-nilai"><thead>
       <tr><th rowspan="2" style="width:20px">&nbsp;</th><th rowspan="2">A &nbsp;MATA PELAJARAN</th><th rowspan="2" style="width:30px">KKM</th>
-        <th colspan="2">TAPEL ....../......</th><th colspan="2">TAPEL ....../......</th><th colspan="2">TAPEL ....../......</th>
+        <th colspan="2">TAPEL ${tp(1)}</th><th colspan="2">TAPEL ${tp(3)}</th><th colspan="2">TAPEL ${tp(5)}</th>
         <th rowspan="2">UM</th><th rowspan="2">IJAZAH</th></tr>
       <tr>${semHead}</tr>
      </thead><tbody>
       <tr class="bi-grp"><td colspan="11">KELOMPOK A</td></tr>
-      ${nilaiRows(MAPEL_A, 1)}
+      ${nilaiRows(MAPEL_A, 1, nilai)}
       <tr class="bi-grp"><td colspan="11">KELOMPOK B</td></tr>
-      ${nilaiRows(MAPEL_B, 1)}
-      <tr><td colspan="3"><b>JUMLAH</b></td>${six(8)}</tr>
-      <tr><td colspan="3"><b>RATA-RATA</b></td>${six(8)}</tr>
+      ${nilaiRows(MAPEL_B, 1, nilai)}
+      <tr><td colspan="3"><b>JUMLAH</b></td>${KOLOM_NILAI.map((k) => { const j = jumlahRata(nilai, k); return j ? `<td class="c">${fmtNilai(j.jumlah)}</td>` : "<td>&nbsp;</td>"; }).join("")}</tr>
+      <tr><td colspan="3"><b>RATA-RATA</b></td>${KOLOM_NILAI.map((k) => { const j = jumlahRata(nilai, k); return j ? `<td class="c">${fmtNilai(j.rata)}</td>` : "<td>&nbsp;</td>"; }).join("")}</tr>
      </tbody></table>` +
     `<table class="bi-grid bi-small"><thead><tr><th style="width:150px">B &nbsp;KEGIATAN EKSTRAKURIKULER</th>${semHead}</tr>
       <tr><th></th>${"<th>PREDIKAT</th>".repeat(6)}</tr></thead><tbody>
@@ -152,7 +150,7 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
     kvTable(kvRow("26.", "Melanjutkan ke", val(b?.melanjutkan_ke, 150))) +
     sec("IX", "LAIN-LAIN") +
     `<div class="bi-line"><b>27.</b> Piagam penghargaan yang pernah diterima</div>
-     <div class="bi-line2">${b?.catatan ? esc(b.catatan) : dots(300)}</div>
+     <div class="bi-line2">${piagam ? esc(piagam) : dots(300)}</div>
      <div class="bi-line"><b>28.</b> Surat keterangan yang pernah diberikan oleh madrasah ini</div>
      <div class="bi-line2">${dots(300)}</div></div>`
 
