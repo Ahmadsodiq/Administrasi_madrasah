@@ -1,7 +1,8 @@
 import { qrSurat, qrBlokHtml, QR_CSS } from "./qrData";
 import { getQrAktif } from "./qrPref";
 import { qrSvg } from "./qr";
-import { NAMA_YAYASAN, NAMA_MADRASAH, ALAMAT, NPSN, NSM, KONTAK, LOGO_URL, KOTA, KEPALA, NIP_KEPALA } from "./identitas";
+import { NAMA_YAYASAN, NAMA_MADRASAH, ALAMAT, NPSN, NSM, KONTAK, LOGO_URL, KOTA } from "./identitas";
+import { kepalaAktif } from "./kepala";
 
 export const esc = (s: any) =>
   String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -35,7 +36,7 @@ export function bukaCetak(title: string, body: string, css = "") {
   p{margin:8px 0;text-align:justify}
   .ttd{margin-top:36px;margin-left:55%}
   .foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:36px;page-break-inside:avoid}
-  .foot .ttd{margin:0;width:45%}
+  .foot .ttd{margin:0 0 0 auto;width:45%}
   .foot .qrdoc{flex:none}
   ${QR_CSS}
   @media print{body{padding:0}}
@@ -104,8 +105,9 @@ export function cetakSurat(r: SuratPrint) {
        </table>
        ${r.pihak ? `<p style="text-align:left">Kepada Yth.<br/>${esc(r.pihak)}<br/>di Tempat</p>` : ""}`;
 
+  const kp = kepalaAktif();
   const ttd = `<div class="ttd">${esc(KOTA)}, ${esc(tgl)}<br/>Kepala Madrasah<br/><br/><br/><br/>
-    <b><u>${esc(KEPALA)}</u></b><br/>${esc(NIP_KEPALA)}</div>`;
+    <b><u>${esc(kp.nama)}</u></b><br/>${esc(kp.nip)}</div>`;
 
   const isiQr = r.qr ?? qrSurat({ ...r, jenis: r.jenis ?? "Surat Keluar" });
   const foot = `<div class="foot">${getQrAktif() ? qrBlokHtml(isiQr, 26) : ""}${ttd}</div>`;
