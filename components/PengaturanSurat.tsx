@@ -5,11 +5,12 @@ import { Save, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import Crud from "./Crud";
 import { TEMPLATES } from "../lib/templateSurat";
+import { simpanKepalaLokal } from "../lib/kepala";
 import { FORMAT_DEFAULT, formatNomor, type PengaturanSurat as Set } from "../lib/nomorSurat";
 
 const db = supabase();
 
-const tabs = ["Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
+const tabs = ["Kepala Madrasah", "Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
 
 const awal: Set = {
   kode_madrasah: "MTs.AQ1",
@@ -18,6 +19,69 @@ const awal: Set = {
   urut_per: "semua",
   reset_tahunan: true,
 };
+
+function KepalaMadrasah() {
+  const [nama, setNama] = useState("");
+  const [nip, setNip] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    db.from("pengaturan_surat")
+      .select("nama_kepala,nip_kepala")
+      .eq("id", 1)
+      .maybeSingle()
+      .then(({ data, error }: any) => {
+        if (error) setMsg(error.message + " — jalankan supabase/kepala_madrasah.sql dahulu.");
+        else if (data) {
+          setNama(data.nama_kepala || "");
+          setNip(data.nip_kepala || "");
+        }
+      });
+  }, []);
+
+  async function simpan(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg("");
+    const { error } = await db
+      .from("pengaturan_surat")
+      .upsert({ id: 1, nama_kepala: nama.trim(), nip_kepala: nip.trim(), updated_at: new Date().toISOString() });
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    simpanKepalaLokal(nama.trim(), nip.trim());
+    setMsg("Data kepala madrasah disimpan. Dipakai pada tanda tangan semua surat cetak.");
+  }
+
+  return (
+    <form className="studentPanel" onSubmit={simpan}>
+      {msg && (
+        <div className="notice">
+          {msg}
+          <button type="button" onClick={() => setMsg("")}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      <div className="formGrid">
+        <label className="fullSpan">
+          Nama Kepala Madrasah (beserta gelar)
+          <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Contoh: Drs. H. Ahmad Fauzi, M.Pd.I" required />
+        </label>
+        <label className="fullSpan">
+          NIP / NIY
+          <input value={nip} onChange={(e) => setNip(e.target.value)} placeholder="Contoh: NIP. 19700101 199501 1 001" />
+        </label>
+      </div>
+      <div className="actions">
+        <button className="primary" disabled={busy}>
+          <Save size={16} />
+          {busy ? "Menyimpan…" : "Simpan"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 function FormatNomor() {
   const [f, setF] = useState<Set>(awal);
@@ -122,6 +186,8 @@ export default function PengaturanSurat() {
           </button>
         ))}
       </div>
+
+      {tab === "Kepala Madrasah" && <KepalaMadrasah />}
 
       {tab === "Format Nomor" && <FormatNomor />}
 
