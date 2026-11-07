@@ -1725,3 +1725,6 @@ a.editBtn {
   padding: 16px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
 }
+
+.spin{animation:qrspin 1s linear infinite}
+@keyframes qrspin{to{transform:rotate(360deg)}}
