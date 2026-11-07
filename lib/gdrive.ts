@@ -1,5 +1,7 @@
 import { dokumenHtml, suratBody, type SuratPrint } from "./cetak";
 import { supabase } from "./supabase";
+import { scopeCss } from "./scopeCss";
+export { scopeCss };
 
 // Penyimpanan hasil surat ke Google Drive pribadi lewat Google Apps Script (lihat gdrive/apps_script.gs).
 // PDF dibuat di browser, lalu dikirim ke skrip yang menyimpannya ke folder Drive dan mengembalikan tautan.
@@ -66,34 +68,37 @@ export function cqwKePx(html: string, lebar = LEBAR_PX) {
   return html.replace(/(-?\d*\.?\d+)cqw/g, (_m, n) => `${(parseFloat(n) * lebar) / 100}px`);
 }
 
-export function htmlPdfSiap(body: string) {
-  const css = `html,body{background:#fff} body{padding:0 !important;width:${LEBAR_PX}px;margin:0}`;
-  return cqwKePx(dokumenHtml("Dokumen", body, css)) + "</body></html>";
+/** Pecah dokumen lengkap menjadi CSS (sudah dibatasi ke #root) dan isi body. */
+export function htmlPdfSiap(body: string, root = "pdfroot") {
+  const extra = `html,body{background:#fff} body{padding:0 !important;width:${LEBAR_PX}px;margin:0}`;
+  const penuh = cqwKePx(dokumenHtml("Dokumen", body, extra));
+  const css = /<style>([\s\S]*?)<\/style>/.exec(penuh)?.[1] ?? "";
+  const isi = penuh.split("</head><body>")[1] ?? "";
+  return { css: scopeCss(css, `#${root}`), isi };
 }
 
 export async function htmlKePdfBase64(body: string): Promise<string> {
   const html2pdf = await muatHtml2pdf();
-  const frame = document.createElement("iframe");
-  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${LEBAR_PX}px;height:1300px;border:0;background:#fff`;
-  document.body.appendChild(frame);
+  const { css, isi } = htmlPdfSiap(body);
+  // Dirender di halaman ini (bukan iframe) di luar layar; gaya dibatasi ke #pdfroot.
+  const wadah = document.createElement("div");
+  wadah.style.cssText = "position:fixed;left:-10000px;top:0;background:#fff";
+  wadah.innerHTML = `<style>${css}</style><div id="pdfroot">${isi}</div>`;
+  document.body.appendChild(wadah);
+  const root = wadah.querySelector("#pdfroot") as HTMLElement;
   try {
-    const doc = frame.contentDocument!;
-    doc.open();
-    doc.write(htmlPdfSiap(body));
-    doc.close();
     await Promise.all(
-      Array.from(doc.images).map((im) => (im.complete ? null : new Promise((r) => { im.onload = im.onerror = () => r(null); })))
+      Array.from(root.querySelectorAll("img")).map((im) => (im.complete ? null : new Promise((r) => { im.onload = im.onerror = () => r(null); })))
     );
-    try { await (doc as any).fonts?.ready; } catch {}
     const blob: Blob = await html2pdf()
       .set({
         margin: [12, 15, 12, 15],
         image: { type: "jpeg", quality: 0.95 },
-        html2canvas: { scale: 3, useCORS: true, backgroundColor: "#ffffff", windowWidth: LEBAR_PX },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         pagebreak: { mode: ["css", "legacy"] },
       })
-      .from(doc.body)
+      .from(root)
       .outputPdf("blob");
     return await new Promise<string>((ok, gagal) => {
       const fr = new FileReader();
@@ -102,7 +107,7 @@ export async function htmlKePdfBase64(body: string): Promise<string> {
       fr.readAsDataURL(blob);
     });
   } finally {
-    frame.remove();
+    wadah.remove();
   }
 }
 
