@@ -112,7 +112,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
   // Hanya MELIHAT nomor berikutnya; nomor baru dipakai saat surat disimpan.
   async function nextNomor(tanggal: string) {
     const kls = await kodeKlasifikasi();
-    const rpc: any = await db.rpc("ambil_nomor_surat", { p_klasifikasi: kls, p_tanggal: tanggal, p_pakai: false });
+    const rpc: any = await db.rpc("ambil_nomor_surat", { p_klasifikasi: kls, p_tanggal: tanggal, p_pakai: false, p_kategori: template.kategori === "BK" ? "BK" : "Umum" });
     if (!rpc.error && rpc.data) return rpc.data as string;
 
     // Cadangan bila SQL penomoran belum dijalankan.
@@ -185,7 +185,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
     let nomorFinal = form.nomor_surat;
     if (!editId && autoNomor && form.nomor_surat === autoNomor) {
       const kls = await kodeKlasifikasi();
-      const rpc: any = await db.rpc("ambil_nomor_surat", { p_klasifikasi: kls, p_tanggal: form.tanggal, p_pakai: true });
+      const rpc: any = await db.rpc("ambil_nomor_surat", { p_klasifikasi: kls, p_tanggal: form.tanggal, p_pakai: true, p_kategori: template.kategori === "BK" ? "BK" : "Umum" });
       if (!rpc.error && rpc.data) nomorFinal = rpc.data as string;
     }
 

@@ -7,6 +7,7 @@ import Absensi from "./Absensi";
 import RiwayatSiswa from "./RiwayatSiswa";
 import Persuratan from "./Persuratan";
 import SuratTemplate from "./SuratTemplate";
+import PengaturanSurat from "./PengaturanSurat";
 import { TEMPLATES } from "../lib/templateSurat";
 
 const db = supabase();
@@ -180,35 +181,12 @@ function RekapSP() {
   );
 }
 
-function KlasifikasiBK() {
-  return (
-    <Crud
-      eyebrow="BIMBINGAN KONSELING"
-      title="Klasifikasi Surat BK"
-      subtitle="Kode klasifikasi untuk surat BK. Kode ini dipakai pada nomor surat otomatis."
-      table="klasifikasi_surat"
-      orderBy="kode"
-      ascending
-      fixed={{ kategori: "BK" }}
-      addLabel="Tambah Klasifikasi"
-      fields={[
-        { name: "kode", label: "Kode (mis. 421.4 atau BK)", required: true },
-        { name: "nama", label: "Nama Klasifikasi", required: true },
-      ]}
-      columns={[
-        { key: "kode", label: "Kode" },
-        { key: "nama", label: "Nama" },
-      ]}
-    />
-  );
-}
-
 function DokumenBK() {
   const bk = TEMPLATES.filter((t) => t.kategori === "BK");
   const tabs2 = [
     { key: "arsip", label: "Arsip Surat BK" },
     ...bk.map((t) => ({ key: t.key, label: t.label })),
-    { key: "klasifikasi", label: "Klasifikasi Surat" },
+    { key: "klasifikasi", label: "Nomor & Klasifikasi BK" },
   ];
   const [t, setT] = useState("arsip");
   const tpl = bk.find((x) => x.key === t);
@@ -223,7 +201,7 @@ function DokumenBK() {
       </div>
       {t === "arsip" && <Persuratan kategori="BK" />}
       {tpl && <SuratTemplate key={tpl.key} template={tpl} />}
-      {t === "klasifikasi" && <KlasifikasiBK />}
+      {t === "klasifikasi" && <PengaturanSurat kategori="BK" />}
     </>
   );
 }

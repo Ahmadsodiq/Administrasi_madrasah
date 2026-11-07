@@ -42,7 +42,9 @@ type Props = {
   rowAction?: (row: any, ctx: { reload: () => void; notify: (m: string) => void }) => React.ReactNode;
   headerExtra?: React.ReactNode;
   // Nomor surat otomatis dari klasifikasi (fungsi ambil_nomor_surat di Supabase).
-  numbering?: { nomorField: string; klasifikasiField: string; dateField: string; jenisField: string };
+  numbering?: { nomorField: string; klasifikasiField: string; dateField: string; jenisField: string; kategori?: string };
+  // Batasi isi daftar: kolom bernilai salah satu dari values (mis. kategori Umum/Semua).
+  listFilter?: { column: string; values: string[] };
 };
 
 const today = () => new Date().toLocaleDateString("sv-SE");
@@ -61,6 +63,7 @@ export default function Crud({
   rowAction,
   headerExtra,
   numbering,
+  listFilter,
 }: Props) {
   const hasSiswa = fields.some((f) => f.type === "siswa");
 
@@ -91,6 +94,7 @@ export default function Crud({
     Object.entries(fixed ?? {}).forEach(([k, v]) => {
       query = query.eq(k, v);
     });
+    if (listFilter) query = query.in(listFilter.column, listFilter.values);
     const { data, error } = await query.order(orderBy, { ascending });
     setBusy(false);
     if (error) {
@@ -103,7 +107,7 @@ export default function Crud({
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, JSON.stringify(fixed ?? {})]);
+  }, [table, JSON.stringify(fixed ?? {}), JSON.stringify(listFilter ?? {})]);
 
   useEffect(() => {
     if (!hasSiswa) return;
@@ -147,6 +151,7 @@ export default function Crud({
         p_klasifikasi: nKls,
         p_tanggal: nTgl || today(),
         p_pakai: false,
+        p_kategori: nk.kategori ?? "Umum",
       });
       if (batal || r.error || !r.data) return;
       setForm((p: any) => {
@@ -218,6 +223,7 @@ export default function Crud({
         p_klasifikasi: form[numbering.klasifikasiField],
         p_tanggal: form[numbering.dateField] || today(),
         p_pakai: true,
+        p_kategori: numbering.kategori ?? "Umum",
       });
       if (!r.error && r.data) payload[numbering.nomorField] = r.data;
     }

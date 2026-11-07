@@ -11,7 +11,8 @@ import { FORMAT_DEFAULT, formatNomor, type PengaturanSurat as Set } from "../lib
 
 const db = supabase();
 
-const tabs = ["Kepala Madrasah", "Google Drive", "Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
+const tabsUmum = ["Kepala Madrasah", "Google Drive", "Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
+const tabsBK = ["Format Nomor", "Klasifikasi / Kode", "Nomor Terakhir"];
 
 const awal: Set = {
   kode_madrasah: "MTs.AQ1",
@@ -173,7 +174,7 @@ function GoogleDrive() {
   );
 }
 
-function FormatNomor() {
+function FormatNomor({ kat }: { kat: "Umum" | "BK" }) {
   const [f, setF] = useState<Set>(awal);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -181,13 +182,15 @@ function FormatNomor() {
   useEffect(() => {
     db.from("pengaturan_surat")
       .select("kode_madrasah,format_nomor,digit,urut_per,reset_tahunan")
-      .eq("id", 1)
+      .eq("kategori", kat)
       .maybeSingle()
       .then(({ data, error }: any) => {
         if (error) setMsg(error.message);
         else if (data) setF(data);
+        else setF(awal);
       });
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kat]);
 
   async function simpan(e: React.FormEvent) {
     e.preventDefault();
@@ -195,9 +198,9 @@ function FormatNomor() {
     setMsg("");
     const { error } = await db
       .from("pengaturan_surat")
-      .upsert({ id: 1, ...f, digit: Number(f.digit), updated_at: new Date().toISOString() });
+      .upsert({ id: kat === "BK" ? 2 : 1, kategori: kat, ...f, digit: Number(f.digit), updated_at: new Date().toISOString() });
     setBusy(false);
-    setMsg(error ? error.message : "Pengaturan nomor surat disimpan.");
+    setMsg(error ? error.message + (/kategori/i.test(error.message) ? " — jalankan supabase/nomor_bk.sql dahulu." : "") : kat === "BK" ? "Pengaturan nomor surat BK disimpan." : "Pengaturan nomor surat disimpan.");
   }
 
   const contoh = formatNomor(f, 7, "KET");
@@ -264,7 +267,9 @@ function FormatNomor() {
   );
 }
 
-export default function PengaturanSurat() {
+export default function PengaturanSurat({ kategori }: { kategori?: "BK" }) {
+  const kat: "Umum" | "BK" = kategori === "BK" ? "BK" : "Umum";
+  const tabs = kat === "BK" ? tabsBK : tabsUmum;
   const [tab, setTab] = useState(tabs[0]);
 
   return (
@@ -281,27 +286,33 @@ export default function PengaturanSurat() {
 
       {tab === "Google Drive" && <GoogleDrive />}
 
-      {tab === "Format Nomor" && <FormatNomor />}
+      {tab === "Format Nomor" && <FormatNomor kat={kat} />}
 
       {tab === "Klasifikasi / Kode" && (
         <Crud
-          eyebrow="PENOMORAN SURAT"
-          title="Klasifikasi / Kode Surat"
-          subtitle="Kode yang muncul di nomor surat. Jenis surat otomatis memakai kode yang dipilih."
+          eyebrow={kat === "BK" ? "BIMBINGAN KONSELING" : "PENOMORAN SURAT"}
+          title={kat === "BK" ? "Klasifikasi / Kode Surat BK" : "Klasifikasi / Kode Surat"}
+          subtitle={kat === "BK" ? "Kode klasifikasi khusus surat BK. Terpisah dari kode surat umum." : "Kode yang muncul di nomor surat. Jenis surat otomatis memakai kode yang dipilih."}
           table="klasifikasi_surat"
           orderBy="kode"
           ascending
           addLabel="Tambah Klasifikasi"
+          {...(kat === "BK" ? { fixed: { kategori: "BK" } } : { listFilter: { column: "kategori", values: ["Umum", "Semua"] } })}
           fields={[
             { name: "kode", label: "Kode (mis. 421.2 atau KET)", required: true },
             { name: "nama", label: "Nama Klasifikasi", required: true },
-            { name: "kategori", label: "Dipakai untuk", type: "select", options: ["Umum", "BK", "Semua"] },
-            { name: "template_key", label: "Dipakai oleh jenis surat", type: "select", options: ["", ...TEMPLATES.map((t) => t.key)] },
+            ...(kat === "BK" ? [] : [{ name: "kategori", label: "Dipakai untuk", type: "select" as const, options: ["Umum", "Semua"] }]),
+            {
+              name: "template_key",
+              label: "Dipakai oleh jenis surat",
+              type: "select" as const,
+              options: ["", ...TEMPLATES.filter((t) => (kat === "BK" ? t.kategori === "BK" : t.kategori !== "BK")).map((t) => t.key)],
+            },
           ]}
           columns={[
             { key: "kode", label: "Kode" },
             { key: "nama", label: "Nama" },
-            { key: "kategori", label: "Untuk" },
+            ...(kat === "BK" ? [] : [{ key: "kategori", label: "Untuk" }]),
             { key: "template_key", label: "Jenis Surat" },
           ]}
         />
@@ -309,8 +320,9 @@ export default function PengaturanSurat() {
 
       {tab === "Nomor Terakhir" && (
         <Crud
-          eyebrow="PENOMORAN SURAT"
-          title="Nomor Terakhir"
+          eyebrow={kat === "BK" ? "BIMBINGAN KONSELING" : "PENOMORAN SURAT"}
+          title={kat === "BK" ? "Nomor Terakhir Surat BK" : "Nomor Terakhir"}
+          fixed={{ kategori: kat }}
           subtitle="Nomor terakhir yang sudah terpakai. Ubah angkanya bila ingin melanjutkan dari buku agenda lama."
           table="nomor_surat_counter"
           orderBy="tahun"

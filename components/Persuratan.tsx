@@ -62,7 +62,7 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
       fixed={kategori ? { kategori } : undefined}
       addLabel="Tambah Surat"
       headerExtra={<QrToggle />}
-      numbering={{ nomorField: "nomor_surat", klasifikasiField: "klasifikasi", dateField: "tanggal", jenisField: "jenis" }}
+      numbering={{ nomorField: "nomor_surat", klasifikasiField: "klasifikasi", dateField: "tanggal", jenisField: "jenis", kategori: kategori ?? "Umum" }}
       rowAction={(r, { reload, notify }) => (
         <>
           <QrButton
