@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, Printer, FileDown, ArrowLeft, Pencil, Save, X, Eye, RefreshCw } from "lucide-react";
+import { Search, Printer, FileDown, ArrowLeft, Pencil, Save, X, Eye, RefreshCw, Upload } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak } from "../lib/cetak";
 import QrToggle from "./QrToggle";
+import ImportNilai from "./ImportNilai";
+import { muatTambahanInduk } from "../lib/nilai";
 import { bukuIndukHtml, BI_CSS, BI_PRINT_CSS } from "../lib/bukuIndukLayout";
 
 const db = supabase();
@@ -63,6 +65,8 @@ export default function BukuInduk() {
   const [q, setQ] = useState("");
   const [filterKelas, setFilterKelas] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
+  const [importNilai, setImportNilai] = useState(false);
+  const [tambahan, setTambahan] = useState<Record<string, any>>({}); // nilai, tapel, prestasi per siswa (dimuat saat dibuka/cetak)
   const [, setQrTick] = useState(0); // paksa pratinjau digambar ulang saat saklar QR berubah
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -165,7 +169,17 @@ export default function BukuInduk() {
   }, [rows, q, filterKelas]);
 
   const sel = rows.find((r) => r.id === selId) ?? null;
-  const b = sel ? gabung(sel.id) : null;
+  const b = sel ? { ...gabung(sel.id), ...(tambahan[sel.id] ?? {}) } : null;
+
+  useEffect(() => {
+    if (!selId) return;
+    muatTambahanInduk(selId).then((t) => setTambahan((p) => ({ ...p, [selId]: t })));
+  }, [selId]);
+
+  async function cetakDariDaftar(s: Murid) {
+    const t = tambahan[s.id] ?? (await muatTambahanInduk(s.id));
+    cetakInduk(s, { ...gabung(s.id), ...t });
+  }
 
   function openEdit() {
     const f: Record<string, string> = {};
@@ -344,10 +358,16 @@ export default function BukuInduk() {
           <h2>Buku Induk</h2>
           <p className="muted">Data induk lengkap siswa: identitas, orang tua, dan riwayat pendidikan.</p>
         </div>
-        <button className="secondary" onClick={ekspor}>
-          <FileDown size={18} />
-          Ekspor Excel
-        </button>
+        <div className="rowActions">
+          <button className="secondary" onClick={() => setImportNilai(true)}>
+            <Upload size={18} />
+            Import Nilai
+          </button>
+          <button className="secondary" onClick={ekspor}>
+            <FileDown size={18} />
+            Ekspor Excel
+          </button>
+        </div>
       </div>
 
       {msg && (
@@ -407,7 +427,7 @@ export default function BukuInduk() {
                       <button className="editBtn" onClick={() => setSelId(s.id)} title="Lihat">
                         <Eye size={15} />
                       </button>
-                      <button className="editBtn" onClick={() => cetakInduk(s, gabung(s.id))} title="Cetak">
+                      <button className="editBtn" onClick={() => cetakDariDaftar(s)} title="Cetak">
                         <Printer size={15} />
                       </button>
                     </div>
@@ -425,6 +445,13 @@ export default function BukuInduk() {
           </table>
         </div>
       </div>
+      {importNilai && (
+        <ImportNilai
+          siswa={rows.map((r) => ({ id: r.id, nama_lengkap: r.nama_lengkap, nis: r.nis, nisn: r.nisn }))}
+          onClose={() => setImportNilai(false)}
+          onDone={() => setTambahan({})}
+        />
+      )}
     </section>
   );
 }

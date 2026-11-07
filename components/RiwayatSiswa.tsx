@@ -20,6 +20,8 @@ export default function RiwayatSiswa() {
   const [abs, setAbs] = useState<any[]>([]);
   const [pel, setPel] = useState<any[]>([]);
   const [lay, setLay] = useState<any[]>([]);
+  const [pres, setPres] = useState<any[]>([]);
+  const [peny, setPeny] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -41,6 +43,8 @@ export default function RiwayatSiswa() {
       setAbs([]);
       setPel([]);
       setLay([]);
+      setPres([]);
+      setPeny([]);
       return;
     }
     let cancelled = false;
@@ -61,6 +65,16 @@ export default function RiwayatSiswa() {
       setLay(l.data ?? []);
     });
 
+    // Prestasi & riwayat penyakit (tabel dari supabase/nilai_prestasi_penyakit.sql; kosong bila belum dibuat / tanpa hak akses)
+    Promise.all([
+      db.from("prestasi_siswa").select("*").eq("siswa_id", id).order("tanggal", { ascending: false }),
+      db.from("riwayat_penyakit").select("*").eq("siswa_id", id).order("tanggal", { ascending: false }),
+    ]).then(([pr, pe]) => {
+      if (cancelled) return;
+      setPres(pr.data ?? []);
+      setPeny(pe.data ?? []);
+    });
+
     return () => {
       cancelled = true;
     };
@@ -78,7 +92,7 @@ export default function RiwayatSiswa() {
         <div>
           <p className="eyebrow">BIMBINGAN KONSELING</p>
           <h2>Riwayat Siswa</h2>
-          <p className="muted">Lihat rekap kehadiran, pelanggaran, dan layanan BK per siswa.</p>
+          <p className="muted">Lihat rekap kehadiran, pelanggaran, layanan BK, prestasi, dan riwayat penyakit per siswa.</p>
         </div>
       </div>
 
@@ -111,6 +125,8 @@ export default function RiwayatSiswa() {
               <span className="sumChip">Alpa: <b>{hitung("Alpa")}</b></span>
               <span className="sumChip">Total poin: <b>{totalPoin}</b></span>
               <span className="sumChip">Layanan BK: <b>{lay.length}</b></span>
+              <span className="sumChip">Prestasi: <b>{pres.length}</b></span>
+              <span className="sumChip">Riwayat penyakit: <b>{peny.length}</b></span>
             </div>
 
             <h3 className="subTitle">Pelanggaran</h3>
@@ -165,6 +181,62 @@ export default function RiwayatSiswa() {
                   {!lay.length && !busy && (
                     <tr>
                       <td colSpan={4} className="emptyRow">Belum ada layanan BK.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="subTitle">Prestasi</h3>
+            <div className="studentTable">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Prestasi</th>
+                    <th>Peringkat</th>
+                    <th>Tingkat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pres.map((p) => (
+                    <tr key={p.id}>
+                      <td>{fmt(p.tanggal)}</td>
+                      <td>{p.nama_prestasi}{p.penyelenggara ? ` (${p.penyelenggara})` : ""}</td>
+                      <td>{p.peringkat || "—"}</td>
+                      <td>{p.tingkat || "—"}</td>
+                    </tr>
+                  ))}
+                  {!pres.length && !busy && (
+                    <tr>
+                      <td colSpan={4} className="emptyRow">Belum ada prestasi.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="subTitle">Riwayat Penyakit</h3>
+            <div className="studentTable">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Penyakit</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {peny.map((p) => (
+                    <tr key={p.id}>
+                      <td>{fmt(p.tanggal)}</td>
+                      <td>{p.nama_penyakit}</td>
+                      <td>{p.keterangan || "—"}</td>
+                    </tr>
+                  ))}
+                  {!peny.length && !busy && (
+                    <tr>
+                      <td colSpan={3} className="emptyRow">Belum ada riwayat penyakit.</td>
                     </tr>
                   )}
                 </tbody>

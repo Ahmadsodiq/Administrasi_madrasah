@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw, Upload } from "lucide-react";
+import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw, Upload, Award } from "lucide-react";
+import PrestasiPenyakit from "./PrestasiPenyakit";
 import { supabase } from "../lib/supabase";
 import ImportSiswa from "./ImportSiswa";
 import { fotoSrc } from "../lib/foto";
@@ -73,6 +74,7 @@ export default function DataSiswa() {
   const [filterKelas, setFilterKelas] = useState("");
   const [modal, setModal] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [ppSiswa, setPpSiswa] = useState<Student | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<any>(emptyStudent);
   const [busy, setBusy] = useState(false);
@@ -296,9 +298,14 @@ export default function DataSiswa() {
                     <span className="statusPill">{s.status_siswa}</span>
                   </td>
                   <td>
-                    <button className="editBtn" onClick={() => openEdit(s)}>
-                      <Pencil size={15} />
-                    </button>
+                    <div className="rowActions">
+                      <button className="editBtn" onClick={() => openEdit(s)} title="Edit">
+                        <Pencil size={15} />
+                      </button>
+                      <button className="editBtn" onClick={() => setPpSiswa(s)} title="Prestasi & riwayat penyakit">
+                        <Award size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -314,6 +321,8 @@ export default function DataSiswa() {
           </table>
         </div>
       </div>
+
+      {ppSiswa && <PrestasiPenyakit siswaId={ppSiswa.id} nama={ppSiswa.nama_lengkap} onClose={() => setPpSiswa(null)} />}
 
       {importOpen && (
         <ImportSiswa
