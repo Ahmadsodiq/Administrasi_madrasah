@@ -4,6 +4,9 @@ import { Printer, ExternalLink } from "lucide-react";
 import Crud, { type FieldDef, type ColumnDef } from "./Crud";
 import { cetakSurat } from "../lib/cetak";
 import { getTemplate } from "../lib/templateSurat";
+import QrButton from "./QrButton";
+import QrToggle from "./QrToggle";
+import { qrSurat } from "../lib/qrData";
 
 export default function Persuratan({ kategori }: { kategori?: "BK" }) {
   const base: FieldDef[] = [
@@ -57,21 +60,31 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
       orderBy="tanggal"
       fixed={kategori ? { kategori } : undefined}
       addLabel="Tambah Surat"
+      headerExtra={<QrToggle />}
       numbering={{ nomorField: "nomor_surat", klasifikasiField: "klasifikasi", dateField: "tanggal", jenisField: "jenis" }}
       rowAction={(r) => (
         <>
+          <QrButton
+            isi={qrSurat({ id: r.id, jenis: r.jenis, nomor_surat: r.nomor_surat, klasifikasi: r.klasifikasi, tanggal: r.tanggal, perihal: r.perihal, pihak: r.pihak, status: r.status })}
+            judul={r.nomor_surat || r.perihal || "Dokumen"}
+            keterangan={r.perihal}
+          />
           {r.jenis === "Surat Keluar" && (
             <button
               className="editBtn"
               title="Cetak / simpan PDF"
               onClick={() =>
                 cetakSurat({
+                  id: r.id,
                   nomor_surat: r.nomor_surat,
                   perihal: r.perihal,
                   pihak: r.pihak,
                   tanggal: r.tanggal,
                   isi: r.isi,
                   judul: getTemplate(r.jenis_surat)?.judul,
+                  jenis: r.jenis,
+                  klasifikasi: r.klasifikasi,
+                  status: r.status,
                 })
               }
             >

@@ -40,6 +40,7 @@ type Props = {
   fixed?: Record<string, string>;
   addLabel?: string;
   rowAction?: (row: any) => React.ReactNode;
+  headerExtra?: React.ReactNode;
   // Nomor surat otomatis dari klasifikasi (fungsi ambil_nomor_surat di Supabase).
   numbering?: { nomorField: string; klasifikasiField: string; dateField: string; jenisField: string };
 };
@@ -58,6 +59,7 @@ export default function Crud({
   fixed,
   addLabel = "Tambah Data",
   rowAction,
+  headerExtra,
   numbering,
 }: Props) {
   const hasSiswa = fields.some((f) => f.type === "siswa");
@@ -265,10 +267,13 @@ export default function Crud({
           <h2>{title}</h2>
           <p className="muted">{subtitle}</p>
         </div>
-        <button className="primary" onClick={openNew}>
-          <Plus size={18} />
-          {addLabel}
-        </button>
+        <div className="rowActions" style={{ alignItems: "center" }}>
+          {headerExtra}
+          <button className="primary" onClick={openNew}>
+            <Plus size={18} />
+            {addLabel}
+          </button>
+        </div>
       </div>
 
       {msg && (

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, Printer, FileDown, ArrowLeft, Pencil, Save, X, Eye, RefreshCw } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak } from "../lib/cetak";
+import QrToggle from "./QrToggle";
 import { bukuIndukHtml, BI_CSS, BI_PRINT_CSS } from "../lib/bukuIndukLayout";
 
 const db = supabase();
@@ -62,6 +63,7 @@ export default function BukuInduk() {
   const [q, setQ] = useState("");
   const [filterKelas, setFilterKelas] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
+  const [, setQrTick] = useState(0); // paksa pratinjau digambar ulang saat saklar QR berubah
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -251,6 +253,7 @@ export default function BukuInduk() {
             <button className="secondary" onClick={() => setSelId(null)}>
               <ArrowLeft size={16} /> Kembali
             </button>
+            <QrToggle onChange={() => setQrTick((n) => n + 1)} />
             <button className="secondary" onClick={() => cetakInduk(sel, b)}>
               <Printer size={16} /> Cetak
             </button>

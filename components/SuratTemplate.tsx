@@ -6,6 +6,9 @@ import { supabase } from "../lib/supabase";
 import { KODE_MADRASAH } from "../lib/identitas";
 import { formatNomor, FORMAT_DEFAULT } from "../lib/nomorSurat";
 import { cetakSurat } from "../lib/cetak";
+import QrButton from "./QrButton";
+import QrToggle from "./QrToggle";
+import { qrSurat } from "../lib/qrData";
 import type { Template, SiswaInfo } from "../lib/templateSurat";
 
 const db = supabase();
@@ -201,12 +204,16 @@ export default function SuratTemplate({ template }: { template: Template }) {
 
   function cetak(r: any) {
     cetakSurat({
+      id: r.id,
       nomor_surat: r.nomor_surat,
       perihal: r.perihal,
       pihak: r.pihak,
       tanggal: r.tanggal,
       isi: r.isi,
       judul: template.judul,
+      jenis: r.jenis ?? "Surat Keluar",
+      status: r.status,
+      siswa: r.siswa?.nama_lengkap ?? null,
     });
   }
 
@@ -218,10 +225,13 @@ export default function SuratTemplate({ template }: { template: Template }) {
           <h2>{template.label}</h2>
           <p className="muted">Buat, simpan, dan cetak {template.perihal.toLowerCase()}.</p>
         </div>
-        <button className="primary" onClick={openNew}>
-          <Plus size={18} />
-          Buat Surat
-        </button>
+        <div className="rowActions" style={{ alignItems: "center" }}>
+          <QrToggle />
+          <button className="primary" onClick={openNew}>
+            <Plus size={18} />
+            Buat Surat
+          </button>
+        </div>
       </div>
 
       {msg && (
@@ -269,6 +279,11 @@ export default function SuratTemplate({ template }: { template: Template }) {
                   </td>
                   <td>
                     <div className="rowActions">
+                      <QrButton
+                        isi={qrSurat({ id: r.id, jenis: r.jenis ?? "Surat Keluar", nomor_surat: r.nomor_surat, tanggal: r.tanggal, perihal: r.perihal, pihak: r.pihak, siswa: r.siswa?.nama_lengkap, status: r.status })}
+                        judul={r.nomor_surat || template.label}
+                        keterangan={r.perihal}
+                      />
                       <button className="editBtn" onClick={() => cetak(r)} title="Cetak / simpan PDF">
                         <Printer size={15} />
                       </button>
