@@ -1,3 +1,6 @@
+import { qrSurat, qrBlokHtml, QR_CSS } from "./qrData";
+import { getQrAktif } from "./qrPref";
+import { qrSvg } from "./qr";
 import { NAMA_YAYASAN, NAMA_MADRASAH, ALAMAT, NPSN, NSM, KONTAK, LOGO_URL, KOTA, KEPALA, NIP_KEPALA } from "./identitas";
 
 export const esc = (s: any) =>
@@ -31,6 +34,10 @@ export function bukaCetak(title: string, body: string, css = "") {
   table.data td.l{min-width:170px}
   p{margin:8px 0;text-align:justify}
   .ttd{margin-top:36px;margin-left:55%}
+  .foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:36px;page-break-inside:avoid}
+  .foot .ttd{margin:0;width:45%}
+  .foot .qrdoc{flex:none}
+  ${QR_CSS}
   @media print{body{padding:0}}
   ${css}
 </style></head><body>
@@ -76,6 +83,12 @@ export type SuratPrint = {
   tanggal?: string | null;
   isi?: string | null;
   judul?: string | null;
+  id?: string | null;
+  jenis?: string | null;
+  klasifikasi?: string | null;
+  siswa?: string | null;
+  status?: string | null;
+  qr?: string; // isi QR; bila kosong dibuat otomatis dari data surat
 };
 
 export function cetakSurat(r: SuratPrint) {
@@ -94,5 +107,24 @@ export function cetakSurat(r: SuratPrint) {
   const ttd = `<div class="ttd">${esc(KOTA)}, ${esc(tgl)}<br/>Kepala Madrasah<br/><br/><br/><br/>
     <b><u>${esc(KEPALA)}</u></b><br/>${esc(NIP_KEPALA)}</div>`;
 
-  bukaCetak(r.nomor_surat || r.perihal || "Surat", head + isiHtml(r.isi) + ttd);
+  const isiQr = r.qr ?? qrSurat({ ...r, jenis: r.jenis ?? "Surat Keluar" });
+  const foot = `<div class="foot">${getQrAktif() ? qrBlokHtml(isiQr, 26) : ""}${ttd}</div>`;
+
+  bukaCetak(r.nomor_surat || r.perihal || "Surat", head + isiHtml(r.isi) + foot);
+}
+
+// Label QR kecil untuk ditempel di berkas fisik arsip.
+export function cetakLabelQr(isi: string, judul: string, baris2 = "") {
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
+    return;
+  }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Label QR</title>
+<style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;margin:0}
+.lbl{display:inline-block;width:52mm;border:1px dashed #888;padding:3mm;text-align:center;font-size:7.5pt}
+.lbl b{display:block;font-size:8.5pt;margin-top:1mm;word-break:break-all}</style></head><body>
+<div class="lbl">${qrSvg(isi, "44mm")}<b>${esc(judul)}</b>${esc(baris2)}</div>
+<script>window.onload=function(){window.print()}<\/script></body></html>`);
+  w.document.close();
 }

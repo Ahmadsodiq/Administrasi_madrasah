@@ -1,12 +1,16 @@
 import { esc } from "./cetak";
 import { NAMA_MADRASAH } from "./identitas";
 import { fotoSrc } from "./foto";
+import { qrSvg } from "./qr";
+import { qrBukuInduk } from "./qrData";
+import { getQrAktif } from "./qrPref";
 
 // Susunan halaman Buku Induk mengikuti sheet "CETAK BUKIN" pada
 // APLIKASI_BUKU_INDUK (Bagian I–IX, kolom kiri data siswa, kolom kanan nilai).
 // Dipakai untuk pratinjau di layar DAN untuk cetak, supaya tampilannya sama.
 
 export type BIMurid = {
+  id?: string | null;
   nis?: string | null;
   nisn?: string | null;
   nama_lengkap: string;
@@ -141,6 +145,7 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
       <tr><td>3. TANPA KETERANGAN / ALPA &nbsp;(A)</td>${six(6)}</tr>
       <tr><td><b>Naik / Tidak Naik, Lulus / Tidak Lulus</b></td>${"<td class='c'>N / TN</td>".repeat(5)}<td class="c">Lulus / Tidak</td></tr>
      </tbody></table>` +
+    `<div class="bi-tail">${getQrAktif() ? `<div class="bi-qr">${qrSvg(qrBukuInduk(s, b), "30mm")}<div>Pindai: data siswa</div></div>` : ""}` +
     sec("VII", "STTB / IJAZAH DARI MADRASAH TSANAWIYAH INI") +
     kvTable(kvRow("23.", "Nomor", val(b?.nomor_ijazah, 150)) + kvRow("24.", "Tanggal", dots(150)) + kvRow("25.", "Tanggal diberikan", dots(150))) +
     sec("VIII", "SEKOLAH LANJUTAN") +
@@ -149,7 +154,7 @@ export function bukuIndukHtml(s: BIMurid, b: any): string {
     `<div class="bi-line"><b>27.</b> Piagam penghargaan yang pernah diterima</div>
      <div class="bi-line2">${b?.catatan ? esc(b.catatan) : dots(300)}</div>
      <div class="bi-line"><b>28.</b> Surat keterangan yang pernah diberikan oleh madrasah ini</div>
-     <div class="bi-line2">${dots(300)}</div>`
+     <div class="bi-line2">${dots(300)}</div></div>`
 
   return `<div class="bi">
     <div class="bi-title">BUKU INDUK SISWA<br/><span>${esc(NAMA_MADRASAH)}</span></div>
@@ -181,6 +186,9 @@ table.bi-grid td.c{text-align:center}
 table.bi-nilai td:nth-child(n+3){text-align:center}
 tr.bi-grp td{font-weight:bold;background:#f7f7f7}
 table.bi-small{font-size:8pt}
+.bi-tail{position:relative}
+.bi-qr{position:absolute;right:2px;top:22px;text-align:center;font-size:6.5pt;line-height:1.1;z-index:1;background:#fff}
+.bi-qr svg{display:block;margin:0 auto}
 .bi-line{padding:1px 3px}
 .bi-line2{padding:1px 3px 1px 22px}
 `;
