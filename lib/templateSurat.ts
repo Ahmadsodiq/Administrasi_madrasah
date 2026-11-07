@@ -28,6 +28,7 @@ export type Template = {
   judul?: string; // jika ada, surat memakai format "surat keterangan" (judul di tengah)
   perihal: string;
   needSiswa: boolean;
+  needGuru?: boolean; // pilih guru dari Data Guru (mengisi nama/NIP/jabatan otomatis)
   sp?: boolean; // panggilan ke-N otomatis menjadi SP N (hitung dari surat sebelumnya untuk siswa yang sama)
   fields: TField[];
   pihak?: (d: Rec, s: SiswaInfo | null) => string;
@@ -137,6 +138,7 @@ export const TEMPLATES: Template[] = [
     judul: "SURAT TUGAS",
     perihal: "Surat Tugas",
     needSiswa: false,
+    needGuru: true,
     fields: [
       { name: "nama_petugas", label: "Nama Petugas" },
       { name: "nip", label: "NIP / NUPTK" },

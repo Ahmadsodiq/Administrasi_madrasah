@@ -9,13 +9,9 @@ export const esc = (s: any) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string)
   );
 
-export function bukaCetak(title: string, body: string, css = "") {
-  const w = window.open("", "_blank");
-  if (!w) {
-    alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
-    return;
-  }
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8">
+/** Dokumen HTML lengkap (kop + isi). Dipakai untuk cetak dan untuk membuat PDF ke Google Drive. */
+export function dokumenHtml(title: string, body: string, css = "", origin = location.origin) {
+  return `<!doctype html><html><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <style>
   body{font-family:'Times New Roman',serif;padding:40px 60px;line-height:1.55;font-size:12pt;color:#000}
@@ -42,11 +38,20 @@ export function bukaCetak(title: string, body: string, css = "") {
   @media print{body{padding:0}}
   ${css}
 </style></head><body>
-<div class="kopw"><div class="kop"><img src="${location.origin}${LOGO_URL}" alt=""/>
+<div class="kopw"><div class="kop"><img src="${origin}${LOGO_URL}" alt=""/>
   <p class="k k1">${esc(NAMA_YAYASAN)}</p><p class="k k2">${esc(NAMA_MADRASAH)}</p>
   <p class="k k3">${esc(ALAMAT)}</p><p class="k k4">NPSN : ${esc(NPSN)} &nbsp; NSM : ${esc(NSM)}</p>
   <p class="k k5">${esc(KONTAK)}</p></div></div>
-${body}
+${body}`;
+}
+
+export function bukaCetak(title: string, body: string, css = "") {
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
+    return;
+  }
+  w.document.write(`${dokumenHtml(title, body, css)}
 <script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,4000)}<\/script>
 </body></html>`);
   w.document.close();
@@ -92,7 +97,8 @@ export type SuratPrint = {
   qr?: string; // isi QR; bila kosong dibuat otomatis dari data surat
 };
 
-export function cetakSurat(r: SuratPrint) {
+/** Isi surat (judul, isi, tanda tangan, QR) tanpa kop. */
+export function suratBody(r: SuratPrint) {
   const tgl = r.tanggal
     ? new Date(r.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
     : "";
@@ -112,7 +118,11 @@ export function cetakSurat(r: SuratPrint) {
   const isiQr = r.qr ?? qrSurat({ ...r, jenis: r.jenis ?? "Surat Keluar" });
   const foot = `<div class="foot">${getQrAktif() ? qrBlokHtml(isiQr, 26) : ""}${ttd}</div>`;
 
-  bukaCetak(r.nomor_surat || r.perihal || "Surat", head + isiHtml(r.isi) + foot);
+  return head + isiHtml(r.isi) + foot;
+}
+
+export function cetakSurat(r: SuratPrint) {
+  bukaCetak(r.nomor_surat || r.perihal || "Surat", suratBody(r));
 }
 
 // Label QR kecil untuk ditempel di berkas fisik arsip.
