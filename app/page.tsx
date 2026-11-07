@@ -24,6 +24,7 @@ import ModulBK from "../components/ModulBK";
 import ModulSurat from "../components/ModulSurat";
 import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
+import { muatKepala } from "../lib/kepala";
 
 const db = supabase();
 
@@ -88,6 +89,11 @@ export default function Page() {
     } = db.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => subscription.unsubscribe();
   }, []);
+
+  // Nama kepala madrasah untuk tanda tangan cetakan
+  useEffect(() => {
+    if (userId) muatKepala();
+  }, [userId]);
 
   // 2. Profil (bergantung pada userId, bukan objek session)
   useEffect(() => {
