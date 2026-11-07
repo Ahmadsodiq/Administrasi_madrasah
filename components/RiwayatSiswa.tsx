@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Printer } from "lucide-react";
+import { cetakRiwayat } from "../lib/riwayatCetak";
 import { supabase } from "../lib/supabase";
 
 const db = supabase();
@@ -22,6 +23,7 @@ export default function RiwayatSiswa() {
   const [lay, setLay] = useState<any[]>([]);
   const [pres, setPres] = useState<any[]>([]);
   const [peny, setPeny] = useState<any[]>([]);
+  const [det, setDet] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -45,6 +47,7 @@ export default function RiwayatSiswa() {
       setLay([]);
       setPres([]);
       setPeny([]);
+      setDet(null);
       return;
     }
     let cancelled = false;
@@ -64,6 +67,12 @@ export default function RiwayatSiswa() {
       setPel(p.data ?? []);
       setLay(l.data ?? []);
     });
+
+    db.from("siswa")
+      .select("*, kelas(nama_kelas)")
+      .eq("id", id)
+      .maybeSingle()
+      .then(({ data }) => !cancelled && setDet(data));
 
     // Prestasi & riwayat penyakit (tabel dari supabase/nilai_prestasi_penyakit.sql; kosong bila belum dibuat / tanpa hak akses)
     Promise.all([
@@ -118,6 +127,13 @@ export default function RiwayatSiswa() {
 
         {!!id && (
           <>
+            <div className="actions" style={{ justifyContent: "flex-end", marginBottom: 8 }}>
+              <button className="primary" disabled={!det || busy} onClick={() => cetakRiwayat({ siswa: det, abs, pel, lay, pres, peny })}>
+                <Printer size={16} />
+                Cetak Riwayat
+              </button>
+            </div>
+
             <div className="sumRow">
               <span className="sumChip">Hadir: <b>{hitung("Hadir")}</b></span>
               <span className="sumChip">Izin: <b>{hitung("Izin")}</b></span>
