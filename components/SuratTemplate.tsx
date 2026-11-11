@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, RefreshCw, Printer, ExternalLink } from "lucide-react";
 import DriveButton from "./DriveButton";
+import Combobox from "./Combobox";
 import { supabase } from "../lib/supabase";
 import { KODE_MADRASAH } from "../lib/identitas";
 import { formatNomor, FORMAT_DEFAULT } from "../lib/nomorSurat";
@@ -384,18 +385,16 @@ export default function SuratTemplate({ template }: { template: Template }) {
 
             <div className="formGrid">
               {template.needSiswa && (
-                <label className="fullSpan">
-                  Siswa *
-                  <select required value={form.siswa_id ?? ""} onChange={(e) => setField("siswa_id", e.target.value)}>
-                    <option value="">Pilih siswa</option>
-                    {siswa.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.nama_lengkap}
-                        {s.kelas ? ` (${s.kelas})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="fullSpan">
+                  <Combobox
+                    label="Siswa *"
+                    required
+                    placeholder="Ketik nama siswa"
+                    value={form.siswa_id ?? ""}
+                    onChange={(v) => setField("siswa_id", v)}
+                    options={siswa.map((x) => ({ value: x.id, label: x.nama_lengkap, hint: x.kelas ? x.kelas : undefined }))}
+                  />
+                </div>
               )}
 
               {template.needGuru && (

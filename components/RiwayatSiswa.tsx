@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Search, Printer } from "lucide-react";
+import Combobox from "./Combobox";
 import { cetakRiwayat } from "../lib/riwayatCetak";
 import { supabase } from "../lib/supabase";
 
@@ -109,18 +110,12 @@ export default function RiwayatSiswa() {
 
       <div className="studentPanel">
         <div className="toolbar">
-          <div className="recess">
-            <Search size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau NIS..." />
-          </div>
-          <select className="selectInset" value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">Pilih siswa</option>
-            {filtered.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nama_lengkap}
-              </option>
-            ))}
-          </select>
+          <Combobox
+            placeholder="Ketik nama atau NIS siswa"
+            value={id}
+            onChange={setId}
+            options={siswa.map((x) => ({ value: x.id, label: x.nama_lengkap, hint: x.nis ? "NIS " + x.nis : undefined }))}
+          />
         </div>
 
         {!id && <p className="muted">Pilih siswa untuk melihat riwayatnya.</p>}

@@ -6,6 +6,7 @@ import { Button } from "./arc/button/button";
 import { Dialog, DialogClose, DialogContent } from "./arc/dialog/dialog";
 import { Input } from "./arc/input/input";
 import { Textarea } from "./arc/textarea/textarea";
+import Combobox from "./Combobox";
 import { Select } from "./arc/select/select";
 import { SearchField } from "./arc/search-field/search-field";
 import { Badge } from "./arc/badge/badge";
@@ -396,6 +397,15 @@ export default function Crud({
                   <div key={f.name} className={span}>
                     {f.type === "textarea" ? (
                       <Textarea label={label} rows={3} required={f.required} value={form[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)} />
+                    ) : f.type === "siswa" ? (
+                      <Combobox
+                        label={label}
+                        required={f.required}
+                        placeholder="Ketik nama siswa"
+                        value={form[f.name] ?? ""}
+                        onChange={(v) => setField(f.name, v)}
+                        options={opsi(f)}
+                      />
                     ) : adaSelect(f) ? (
                       <Select
                         label={label}
