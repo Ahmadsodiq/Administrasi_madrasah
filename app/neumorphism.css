@@ -792,3 +792,53 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
 .comboList li.cur { background: color-mix(in srgb, var(--brand) 22%, transparent); }
 .comboList li.sel { font-weight: 600; }
 .comboList .comboEmpty { color: var(--text-muted); cursor: default; justify-content: center; }
+
+/* Filter rombongan belajar */
+.rombelFilter {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.rombel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: 500 var(--text-sm, 14px)/1 var(--font-body, inherit);
+  cursor: pointer;
+  box-shadow: var(--nm-raised-sm);
+  transition: box-shadow 280ms var(--ease), background-color 220ms var(--ease), color 220ms var(--ease), transform 160ms var(--ease);
+}
+.rombel span {
+  min-width: 28px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: var(--nm-inset);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.rombel:active { transform: scale(0.97); }
+.rombel.on {
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 600;
+  box-shadow: var(--brand-glow);
+}
+.rombel.on span {
+  background: rgba(30, 35, 41, 0.12);
+  box-shadow: none;
+  color: var(--brand-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rombel:not(.on):hover { transform: translateY(-1px); color: var(--foreground); }
+}
