@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw, Upload, Award } from "lucide-react";
+import { Search, Plus, Pencil, UserRound, X, Save, RefreshCw, Upload, Award, Trash2 } from "lucide-react";
+import { Button } from "./arc/button/button";
+import { Dialog, DialogClose, DialogContent } from "./arc/dialog/dialog";
 import PrestasiPenyakit from "./PrestasiPenyakit";
 import { supabase } from "../lib/supabase";
 import ImportSiswa from "./ImportSiswa";
@@ -80,6 +82,9 @@ export default function DataSiswa() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [foto, setFoto] = useState<Record<string, string>>({});
+  const [pilih, setPilih] = useState<Set<string>>(new Set());
+  const [hapusIds, setHapusIds] = useState<string[] | null>(null);
+  const [menghapus, setMenghapus] = useState(false);
 
   async function load() {
     setBusy(true);
@@ -173,6 +178,34 @@ export default function DataSiswa() {
     });
   }
 
+  function togglePilih(id: string) {
+    setPilih((p) => {
+      const n = new Set(p);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
+  async function hapusSiswa(ids: string[]) {
+    setMenghapus(true);
+    // Data orang tua ikut dihapus lebih dulu agar tidak menghalangi penghapusan.
+    await db.from("orang_tua_wali").delete().in("siswa_id", ids);
+    const { error } = await db.from("siswa").delete().in("id", ids);
+    setMenghapus(false);
+    setHapusIds(null);
+    if (error) {
+      setMsg(
+        /foreign key|violates/i.test(error.message)
+          ? "Siswa masih punya data terkait (absensi, pelanggaran, layanan BK, atau surat). Hapus data tersebut dulu, atau ubah status siswa menjadi nonaktif."
+          : "Gagal menghapus: " + error.message,
+      );
+      return;
+    }
+    setPilih(new Set());
+    setMsg(ids.length > 1 ? `${ids.length} siswa berhasil dihapus.` : "Siswa berhasil dihapus.");
+    load();
+  }
+
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -260,10 +293,32 @@ export default function DataSiswa() {
           </button>
         </div>
 
+        {pilih.size > 0 && (
+          <div className="bulkBar" role="status">
+            <span>{pilih.size} siswa dipilih</span>
+            <div className="rowActions">
+              <Button variant="secondary" size="sm" onClick={() => setPilih(new Set())}>
+                Batal pilih
+              </Button>
+              <Button variant="danger" size="sm" onClick={() => setHapusIds(Array.from(pilih))}>
+                <Trash2 size={15} aria-hidden="true" />
+                Hapus terpilih
+              </Button>
+            </div>
+          </div>
+        )}
         <div className="studentTable">
           <table>
             <thead>
               <tr>
+                <th style={{ width: 40 }}>
+                  <input
+                    type="checkbox"
+                    aria-label="Pilih semua siswa yang tampil"
+                    checked={shown.length > 0 && shown.every((x) => pilih.has(x.id))}
+                    onChange={(e) => setPilih(e.target.checked ? new Set(shown.map((x) => x.id)) : new Set())}
+                  />
+                </th>
                 <th>Siswa</th>
                 <th>NISN</th>
                 <th>Kelas</th>
@@ -274,7 +329,10 @@ export default function DataSiswa() {
             </thead>
             <tbody>
               {shown.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} className={pilih.has(s.id) ? "picked" : undefined}>
+                  <td>
+                    <input type="checkbox" aria-label={`Pilih ${s.nama_lengkap}`} checked={pilih.has(s.id)} onChange={() => togglePilih(s.id)} />
+                  </td>
                   <td>
                     <div className="studentName">
                       <span className="avatar" style={{ overflow: "hidden" }}>
@@ -305,6 +363,9 @@ export default function DataSiswa() {
                       <button className="editBtn" onClick={() => setPpSiswa(s)} title="Prestasi & riwayat penyakit">
                         <Award size={15} />
                       </button>
+                      <button className="editBtn dangerBtn" onClick={() => setHapusIds([s.id])} title="Hapus siswa" aria-label={`Hapus ${s.nama_lengkap}`}>
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -312,7 +373,7 @@ export default function DataSiswa() {
 
               {!shown.length && !busy && (
                 <tr>
-                  <td colSpan={6} className="emptyRow">
+                  <td colSpan={7} className="emptyRow">
                     Belum ada data siswa.
                   </td>
                 </tr>
@@ -466,6 +527,24 @@ export default function DataSiswa() {
           </form>
         </div>
       )}
+
+      <Dialog open={!!hapusIds} onOpenChange={(o) => !o && !menghapus && setHapusIds(null)}>
+        <DialogContent
+          title={hapusIds && hapusIds.length > 1 ? `Hapus ${hapusIds.length} siswa?` : "Hapus siswa ini?"}
+          description="Data siswa beserta data orang tua akan dihapus permanen dan tidak bisa dikembalikan."
+        >
+          <div className="actions" style={{ marginTop: 0 }}>
+            <DialogClose asChild>
+              <Button variant="secondary" disabled={menghapus}>
+                Batal
+              </Button>
+            </DialogClose>
+            <Button variant="danger" loading={menghapus} onClick={() => hapusIds && hapusSiswa(hapusIds)}>
+              Hapus data
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
