@@ -1,5 +1,6 @@
 "use client";
 
+import NavTabs from "./NavTabs";
 import { useState } from "react";
 import Persuratan from "./Persuratan";
 import SuratTemplate from "./SuratTemplate";
@@ -13,13 +14,7 @@ export default function ModulSurat() {
 
   return (
     <>
-      <div className="tabs">
-        {tabs.map((t) => (
-          <button key={t.key} className={t.key === tab ? "tab on" : "tab"} onClick={() => setTab(t.key)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <NavTabs tabs={tabs} value={tab} onChange={setTab} />
 
       {tab === "arsip" && <Persuratan />}
       {tpl && <SuratTemplate key={tpl.key} template={tpl} />}

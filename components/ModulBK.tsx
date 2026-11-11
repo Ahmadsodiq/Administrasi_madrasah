@@ -1,5 +1,6 @@
 "use client";
 
+import NavTabs from "./NavTabs";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import Crud from "./Crud";
@@ -76,13 +77,7 @@ function Pelanggaran() {
   const [t, setT] = useState(sub[0]);
   return (
     <>
-      <div className="tabs">
-        {sub.map((x) => (
-          <button key={x} className={x === t ? "tab on" : "tab"} onClick={() => setT(x)}>
-            {x}
-          </button>
-        ))}
-      </div>
+      <NavTabs tabs={sub} value={t} onChange={setT} />
       {t === sub[0] && <CatatPelanggaran />}
       {t === sub[1] && <RekapSP />}
       {t === sub[2] && <JenisPelanggaran />}
@@ -158,12 +153,12 @@ function RekapSP() {
                   <td>
                     <b>{r.nama}</b>
                   </td>
-                  <td>{r.kelas || "—"}</td>
+                  <td>{r.kelas || "-"}</td>
                   <td>
                     <span className="statusPill">SP {r.sp}</span>
                   </td>
                   <td>{r.jumlah}</td>
-                  <td>{r.terakhir ? new Date(r.terakhir).toLocaleDateString("id-ID") : "—"}</td>
+                  <td>{r.terakhir ? new Date(r.terakhir).toLocaleDateString("id-ID") : "-"}</td>
                 </tr>
               ))}
               {!shown.length && (
@@ -192,13 +187,7 @@ function DokumenBK() {
   const tpl = bk.find((x) => x.key === t);
   return (
     <>
-      <div className="tabs">
-        {tabs2.map((x) => (
-          <button key={x.key} className={x.key === t ? "tab on" : "tab"} onClick={() => setT(x.key)}>
-            {x.label}
-          </button>
-        ))}
-      </div>
+      <NavTabs tabs={tabs2} value={t} onChange={setT} />
       {t === "arsip" && <Persuratan kategori="BK" />}
       {tpl && <SuratTemplate key={tpl.key} template={tpl} />}
       {t === "klasifikasi" && <PengaturanSurat kategori="BK" />}
@@ -255,13 +244,7 @@ export default function ModulBK({ view }: { view: string }) {
   return (
     <>
       {view === "BK" && (
-        <div className="tabs">
-          {tabs.map((t) => (
-            <button key={t} className={t === current ? "tab on" : "tab"} onClick={() => setTab(t)}>
-              {t}
-            </button>
-          ))}
-        </div>
+        <NavTabs tabs={tabs} value={current} onChange={setTab} />
       )}
 
       {current === "Absensi Harian" && <Absensi />}

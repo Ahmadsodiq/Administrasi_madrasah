@@ -16,7 +16,7 @@ const db = supabase();
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 const fmt = (v: any) =>
-  v ? new Date(v).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+  v ? new Date(v).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-";
 
 type SiswaOpt = SiswaInfo & { id: string };
 
@@ -295,11 +295,11 @@ export default function SuratTemplate({ template }: { template: Template }) {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>{fmt(r.tanggal)}</td>
-                  <td>{r.nomor_surat || "—"}</td>
-                  <td>{r.siswa?.nama_lengkap || r.pihak || "—"}</td>
+                  <td>{r.nomor_surat || "-"}</td>
+                  <td>{r.siswa?.nama_lengkap || r.pihak || "-"}</td>
                   {template.sp && (
                     <td>
-                      <span className="statusPill">SP {r.data?.sp_ke ?? "—"}</span>
+                      <span className="statusPill">SP {r.data?.sp_ke ?? "-"}</span>
                     </td>
                   )}
                   <td>
@@ -387,7 +387,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
                 <label className="fullSpan">
                   Siswa *
                   <select required value={form.siswa_id ?? ""} onChange={(e) => setField("siswa_id", e.target.value)}>
-                    <option value="">— Pilih siswa —</option>
+                    <option value="">Pilih siswa</option>
                     {siswa.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.nama_lengkap}
@@ -402,7 +402,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
                 <label className="fullSpan">
                   Guru (dari Data Guru)
                   <select value={form.guru_id ?? ""} onChange={(e) => pilihGuru(e.target.value)}>
-                    <option value="">— Pilih guru —</option>
+                    <option value="">Pilih guru</option>
                     {guru.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.nama_lengkap}

@@ -188,14 +188,14 @@ export default function DataGuru() {
                     </div>
                   </td>
                   <td>
-                    {r.nip || "—"}
+                    {r.nip || "-"}
                     <br />
-                    <small>{r.nuptk || "—"}</small>
+                    <small>{r.nuptk || "-"}</small>
                   </td>
-                  <td>{r.jabatan || "—"}</td>
-                  <td>{r.mata_pelajaran || "—"}</td>
+                  <td>{r.jabatan || "-"}</td>
+                  <td>{r.mata_pelajaran || "-"}</td>
                   <td>
-                    <span className="statusPill">{r.status_kepegawaian || "—"}</span>
+                    <span className="statusPill">{r.status_kepegawaian || "-"}</span>
                   </td>
                   <td>
                     <div className="rowActions">
@@ -425,7 +425,7 @@ function ImportGuru({ existing, onClose, onDone }: { existing: any[]; onClose: (
       `Selesai. ${nIns} guru baru ditambahkan, ${nUpd} diperbarui.` +
         (errs.length
           ? ` ${errs.length} gagal: ${errs.slice(0, 3).join(" | ")}` +
-            (errs.some((e) => /column/i.test(e)) ? " — jalankan dulu supabase/guru_kelas.sql di Supabase." : "")
+            (errs.some((e) => /column/i.test(e)) ? ". Jalankan dulu supabase/guru_kelas.sql di Supabase." : "")
           : "")
     );
     if (nIns || nUpd) onDone();
@@ -488,9 +488,9 @@ function ImportGuru({ existing, onClose, onDone }: { existing: any[]; onClose: (
                     <tr key={r.rowNo}>
                       <td>{r.rowNo}</td>
                       <td>{r.data.nama_lengkap}</td>
-                      <td>{r.data.nip || "—"}</td>
-                      <td>{r.data.jabatan || "—"}</td>
-                      <td>{r.data.mata_pelajaran || "—"}</td>
+                      <td>{r.data.nip || "-"}</td>
+                      <td>{r.data.jabatan || "-"}</td>
+                      <td>{r.data.mata_pelajaran || "-"}</td>
                       <td>
                         <span className="statusPill">{r.matchId ? "Perbarui" : "Baru"}</span>
                         {r.warns.length > 0 && <small> ⚠ {r.warns.join(", ")}</small>}

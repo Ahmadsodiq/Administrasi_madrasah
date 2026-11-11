@@ -287,13 +287,13 @@ export default function DataSiswa() {
                       </span>
                       <div>
                         <b>{s.nama_lengkap}</b>
-                        <small>NIS {s.nis || "—"}</small>
+                        <small>NIS {s.nis || "-"}</small>
                       </div>
                     </div>
                   </td>
-                  <td>{s.nisn || "—"}</td>
+                  <td>{s.nisn || "-"}</td>
                   <td>{s.kelas?.nama_kelas || "Belum diatur"}</td>
-                  <td>{s.jenis_kelamin || "—"}</td>
+                  <td>{s.jenis_kelamin || "-"}</td>
                   <td>
                     <span className="statusPill">{s.status_siswa}</span>
                   </td>

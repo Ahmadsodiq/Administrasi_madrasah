@@ -225,7 +225,7 @@ export default function ImportSiswa({
       `Selesai. ${nIns} siswa baru ditambahkan, ${nUpd} siswa diperbarui.` +
         (errs.length
           ? ` ${errs.length} gagal: ${errs.slice(0, 3).join(" | ")}` +
-            (errs.some((e) => /column|relation/i.test(e)) ? " — jalankan dulu supabase/siswa_lengkap.sql di Supabase." : "")
+            (errs.some((e) => /column|relation/i.test(e)) ? ". Jalankan dulu supabase/siswa_lengkap.sql di Supabase." : "")
           : "")
     );
     if (nIns || nUpd) onDone();
@@ -302,10 +302,10 @@ export default function ImportSiswa({
                   {rows.slice(0, 50).map((r) => (
                     <tr key={r.rowNo}>
                       <td>{r.rowNo}</td>
-                      <td>{r.data.nama_lengkap || "—"}</td>
-                      <td>{r.data.nisn || "—"}</td>
+                      <td>{r.data.nama_lengkap || "-"}</td>
+                      <td>{r.data.nisn || "-"}</td>
                       <td>{r.error ? "Dilewati" : r.matchId ? "Perbarui" : "Baru"}</td>
-                      <td>{[r.error, ...r.warns].filter(Boolean).join("; ") || "—"}</td>
+                      <td>{[r.error, ...r.warns].filter(Boolean).join("; ") || "-"}</td>
                     </tr>
                   ))}
                 </tbody>

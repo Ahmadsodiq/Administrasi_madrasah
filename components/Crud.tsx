@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, X, Save, RefreshCw, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, RefreshCw, Inbox } from "lucide-react";
+import { Button } from "./arc/button/button";
+import { Dialog, DialogClose, DialogContent } from "./arc/dialog/dialog";
+import { Input } from "./arc/input/input";
+import { Textarea } from "./arc/textarea/textarea";
+import { Select } from "./arc/select/select";
+import { SearchField } from "./arc/search-field/search-field";
+import { Badge } from "./arc/badge/badge";
+import { EmptyState } from "./arc/empty-state/empty-state";
+import { Skeleton } from "./arc/skeleton/skeleton";
+import Notice from "./Notice";
+import { sc } from "../lib/teks";
 import { supabase } from "../lib/supabase";
 
 const db = supabase();
@@ -47,6 +58,15 @@ type Props = {
   listFilter?: { column: string; values: string[] };
 };
 
+const NONE = "__kosong";
+const nadaStatus = (v: string): "success" | "warning" | "danger" | "info" | "neutral" => {
+  if (/^(hadir|diterima|dikirim|aktif|selesai|lulus|terisi)$/i.test(v)) return "success";
+  if (/^(izin|sakit|proses|diproses|menunggu)$/i.test(v)) return "warning";
+  if (/^(alpa|ditolak|nonaktif|gagal)$/i.test(v)) return "danger";
+  if (/^(draft|arsip|belum)$/i.test(v)) return "neutral";
+  return "info";
+};
+
 const today = () => new Date().toLocaleDateString("sv-SE");
 
 export default function Crud({
@@ -77,6 +97,7 @@ export default function Crud({
   const [form, setForm] = useState<any>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [hapusId, setHapusId] = useState<string | null>(null);
 
   function blank() {
     const f: any = {};
@@ -243,7 +264,7 @@ export default function Crud({
   }
 
   async function remove(id: string) {
-    if (!confirm("Hapus data ini?")) return;
+    setHapusId(null);
     const { error } = await db.from(table).delete().eq("id", id);
     if (error) {
       setMsg(error.message);
@@ -253,9 +274,10 @@ export default function Crud({
     load();
   }
 
-  function cell(r: any, c: ColumnDef) {
+  function cell(r: any, c: ColumnDef): React.ReactNode {
     const v = c.key === "siswa" ? r.siswa?.nama_lengkap : r[c.key];
-    if (v === null || v === undefined || v === "") return "—";
+    if (v === null || v === undefined || v === "") return "-";
+    if (c.key === "status") return <Badge tone={nadaStatus(String(v))}>{String(v)}</Badge>;
     if (c.date)
       return new Date(v).toLocaleDateString("id-ID", {
         day: "2-digit",
@@ -265,178 +287,164 @@ export default function Crud({
     return String(v);
   }
 
+  const opsi = (f: FieldDef) => {
+    if (f.type === "siswa") return siswa.map((x) => ({ value: x.id, label: x.nama_lengkap }));
+    if (f.source && sources[f.name]?.length) {
+      const sv = f.source;
+      const list = sources[f.name].map((r) => ({
+        value: String(r[sv.value]),
+        label: String(r[sv.value]) + (sv.label && r[sv.label] ? `: ${r[sv.label]}` : ""),
+      }));
+      const cur = form[f.name];
+      if (cur && !list.some((o) => o.value === cur)) list.unshift({ value: cur, label: cur });
+      return list;
+    }
+    return (f.options ?? []).map((o) => ({ value: o === "" ? NONE : o, label: o === "" ? "Tidak ada" : o }));
+  };
+
+  const adaSelect = (f: FieldDef) => f.type === "select" || f.type === "siswa" || (f.source && sources[f.name]?.length);
+
   return (
     <section className="studentsPage">
       <div className="titleRow">
         <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <h2>{title}</h2>
+          <h2>{sc(title)}</h2>
           <p className="muted">{subtitle}</p>
         </div>
-        <div className="rowActions" style={{ alignItems: "center" }}>
+        <div className="rowActions" style={{ gap: 8 }}>
           {headerExtra}
-          <button className="primary" onClick={openNew}>
-            <Plus size={18} />
-            {addLabel}
-          </button>
+          <Button onClick={openNew}>
+            <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+            {sc(addLabel)}
+          </Button>
         </div>
       </div>
 
-      {msg && (
-        <div className="notice">
-          {msg}
-          <button onClick={() => setMsg("")}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      <Notice message={msg} onDismiss={() => setMsg("")} />
 
-      <div className="studentPanel">
+      <div className="studentPanel" aria-busy={busy}>
         <div className="toolbar">
-          <div className="recess">
-            <Search size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari..." />
-          </div>
-          <button className="iconBtn" onClick={load} title="Muat ulang">
-            <RefreshCw size={17} />
+          <SearchField label="Cari data" placeholder="Cari data" value={q} onValueChange={setQ} />
+          <button className="iconBtn" onClick={load} title="Muat ulang data" aria-label="Muat ulang data">
+            <RefreshCw size={17} strokeWidth={1.75} className={busy ? "spin" : undefined} />
           </button>
         </div>
 
-        <div className="studentTable">
-          <table>
-            <thead>
-              <tr>
-                {columns.map((c) => (
-                  <th key={c.key}>{c.label}</th>
-                ))}
-                <th>Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id}>
-                  {columns.map((c) => (
-                    <td key={c.key}>{cell(r, c)}</td>
-                  ))}
-                  <td>
-                    <div className="rowActions">
-                      {rowAction?.(r, { reload: load, notify: setMsg })}
-                      <button className="editBtn" onClick={() => openEdit(r)} title="Edit">
-                        <Pencil size={15} />
-                      </button>
-                      <button className="editBtn" onClick={() => remove(r.id)} title="Hapus">
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-
-              {!shown.length && !busy && (
+        {busy && !rows.length ? (
+          <Skeleton lines={5} label="Memuat data" />
+        ) : !shown.length ? (
+          <EmptyState
+            icon={<Inbox size={24} />}
+            title={q ? "Tidak ada hasil" : "Belum ada data"}
+            description={q ? "Coba kata kunci yang lebih pendek atau hapus pencarian." : "Data yang Anda tambahkan akan muncul di sini."}
+            action={
+              q ? (
+                <Button variant="secondary" onClick={() => setQ("")}>
+                  Hapus pencarian
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={openNew}>
+                  {sc(addLabel)}
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <div className="studentTable">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={columns.length + 1} className="emptyRow">
-                    Belum ada data.
-                  </td>
+                  {columns.map((c) => (
+                    <th key={c.key}>{sc(c.label)}</th>
+                  ))}
+                  <th>Aksi</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.id}>
+                    {columns.map((c) => (
+                      <td key={c.key}>{cell(r, c)}</td>
+                    ))}
+                    <td>
+                      <div className="rowActions">
+                        {rowAction?.(r, { reload: load, notify: setMsg })}
+                        <button className="editBtn" onClick={() => openEdit(r)} title="Ubah" aria-label="Ubah data">
+                          <Pencil size={15} strokeWidth={1.75} />
+                        </button>
+                        <button className="editBtn" onClick={() => setHapusId(r.id)} title="Hapus" aria-label="Hapus data">
+                          <Trash2 size={15} strokeWidth={1.75} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {modal && (
-        <div className="modalShade" onMouseDown={() => setModal(false)}>
-          <form className="studentModal" onSubmit={save} onMouseDown={(e) => e.stopPropagation()}>
-            <div className="modalTitle">
-              <div>
-                <p className="eyebrow">FORM</p>
-                <h3>{editId ? "Edit Data" : addLabel}</h3>
-              </div>
-              <button type="button" className="iconBtn" onClick={() => setModal(false)}>
-                <X />
-              </button>
-            </div>
-
+      <Dialog open={modal} onOpenChange={setModal}>
+        <DialogContent title={editId ? "Ubah data" : sc(addLabel)} style={{ width: "min(calc(100vw - 32px), 720px)", maxWidth: "none" }}>
+          <form onSubmit={save}>
             <div className="formGrid">
-              {fields.map((f) => (
-                <label key={f.name} className={f.full ? "fullSpan" : undefined}>
-                  {f.label}
-                  {f.required ? " *" : ""}
-
-                  {f.type === "textarea" ? (
-                    <textarea
-                      rows={3}
-                      required={f.required}
-                      value={form[f.name] ?? ""}
-                      onChange={(e) => setField(f.name, e.target.value)}
-                    />
-                  ) : f.source && sources[f.name]?.length ? (
-                    <select
-                      required={f.required}
-                      value={form[f.name] ?? ""}
-                      onChange={(e) => pickSource(f, e.target.value)}
-                    >
-                      <option value="">— Pilih {f.label.toLowerCase()} —</option>
-                      {form[f.name] &&
-                        !sources[f.name].some((r) => r[f.source!.value] === form[f.name]) && (
-                          <option value={form[f.name]}>{form[f.name]}</option>
-                        )}
-                      {sources[f.name].map((r) => (
-                        <option key={r.id} value={r[f.source!.value]}>
-                          {r[f.source!.value]}
-                          {f.source!.label && r[f.source!.label] ? ` — ${r[f.source!.label]}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  ) : f.type === "select" ? (
-                    <select
-                      required={f.required}
-                      value={form[f.name] ?? ""}
-                      onChange={(e) => setField(f.name, e.target.value)}
-                    >
-                      {f.options?.map((o) => (
-                        <option key={o} value={o}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
-                  ) : f.type === "siswa" ? (
-                    <select
-                      required={f.required}
-                      value={form[f.name] ?? ""}
-                      onChange={(e) => setField(f.name, e.target.value)}
-                    >
-                      <option value="">— Pilih siswa —</option>
-                      {siswa.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.nama_lengkap}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type={f.type ?? "text"}
-                      required={f.required}
-                      value={form[f.name] ?? ""}
-                      onChange={(e) => setField(f.name, e.target.value)}
-                    />
-                  )}
-                </label>
-              ))}
+              {fields.map((f) => {
+                const label = sc(f.label);
+                const span = f.full || f.type === "textarea" ? "fullSpan" : undefined;
+                return (
+                  <div key={f.name} className={span}>
+                    {f.type === "textarea" ? (
+                      <Textarea label={label} rows={3} required={f.required} value={form[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)} />
+                    ) : adaSelect(f) ? (
+                      <Select
+                        label={label}
+                        required={f.required}
+                        placeholder={`Pilih ${label.toLowerCase()}`}
+                        value={form[f.name] ? form[f.name] : (f.options ?? []).includes("") ? NONE : ""}
+                        onValueChange={(v) => (f.source ? pickSource(f, v === NONE ? "" : v) : setField(f.name, v === NONE ? "" : v))}
+                        options={opsi(f)}
+                      />
+                    ) : (
+                      <Input
+                        label={label}
+                        type={f.type ?? "text"}
+                        required={f.required}
+                        value={form[f.name] ?? ""}
+                        onChange={(e) => setField(f.name, e.target.value)}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="actions">
-              <button type="button" className="secondary" onClick={() => setModal(false)}>
-                Batal
-              </button>
-              <button className="primary" disabled={busy}>
-                <Save size={16} />
-                {busy ? "Menyimpan..." : "Simpan"}
-              </button>
+              <DialogClose asChild>
+                <Button type="button" variant="secondary">
+                  Batal
+                </Button>
+              </DialogClose>
+              <Button type="submit" loading={busy}>
+                Simpan data
+              </Button>
             </div>
           </form>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!hapusId} onOpenChange={(o) => !o && setHapusId(null)}>
+        <DialogContent title="Hapus data ini?" description="Data yang dihapus tidak bisa dikembalikan.">
+          <div className="actions" style={{ marginTop: 0 }}>
+            <DialogClose asChild>
+              <Button variant="secondary">Batal</Button>
+            </DialogClose>
+            <Button variant="danger" onClick={() => hapusId && remove(hapusId)}>
+              Hapus data
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

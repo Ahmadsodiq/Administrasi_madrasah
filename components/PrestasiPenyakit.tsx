@@ -7,7 +7,7 @@ import { supabase } from "../lib/supabase";
 const db = supabase();
 
 const TINGKAT = ["Madrasah", "Kecamatan", "Kabupaten", "Provinsi", "Nasional", "Internasional"];
-const fmt = (v: any) => (v ? new Date(v).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—");
+const fmt = (v: any) => (v ? new Date(v).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-");
 
 // Kelola prestasi & riwayat penyakit satu siswa (tampil juga di Riwayat Siswa).
 export default function PrestasiPenyakit({ siswaId, nama, onClose }: { siswaId: string; nama: string; onClose: () => void }) {
@@ -23,7 +23,7 @@ export default function PrestasiPenyakit({ siswaId, nama, onClose }: { siswaId: 
       db.from("riwayat_penyakit").select("*").eq("siswa_id", siswaId).order("tanggal", { ascending: false }),
     ]);
     const err = p.error || k.error;
-    if (err) setMsg(err.message + (/relation|does not exist/i.test(err.message) ? " — jalankan supabase/nilai_prestasi_penyakit.sql dahulu." : ""));
+    if (err) setMsg(err.message + (/relation|does not exist/i.test(err.message) ? ". Jalankan supabase/nilai_prestasi_penyakit.sql dahulu." : ""));
     setPres(p.data ?? []);
     setPeny(k.data ?? []);
   }
@@ -116,8 +116,8 @@ export default function PrestasiPenyakit({ siswaId, nama, onClose }: { siswaId: 
                 <tr key={p.id}>
                   <td>{fmt(p.tanggal)}</td>
                   <td>{p.nama_prestasi}{p.penyelenggara ? ` (${p.penyelenggara})` : ""}</td>
-                  <td>{p.peringkat || "—"}</td>
-                  <td>{p.tingkat || "—"}</td>
+                  <td>{p.peringkat || "-"}</td>
+                  <td>{p.tingkat || "-"}</td>
                   <td><button className="editBtn" onClick={() => hapus("prestasi_siswa", p.id)} title="Hapus"><Trash2 size={15} /></button></td>
                 </tr>
               ))}
@@ -156,7 +156,7 @@ export default function PrestasiPenyakit({ siswaId, nama, onClose }: { siswaId: 
                 <tr key={p.id}>
                   <td>{fmt(p.tanggal)}</td>
                   <td>{p.nama_penyakit}</td>
-                  <td>{p.keterangan || "—"}</td>
+                  <td>{p.keterangan || "-"}</td>
                   <td><button className="editBtn" onClick={() => hapus("riwayat_penyakit", p.id)} title="Hapus"><Trash2 size={15} /></button></td>
                 </tr>
               ))}

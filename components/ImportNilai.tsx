@@ -144,7 +144,7 @@ export default function ImportNilai({ siswa, onClose, onDone }: { siswa: Murid[]
     setBusy(false);
     setResult(
       `Selesai. ${ok} nilai dari ${valid.length} baris tersimpan.` +
-        (errs.length ? ` Gagal: ${errs[0]}${/relation|does not exist/i.test(errs[0]) ? " — jalankan dulu supabase/nilai_prestasi_penyakit.sql." : ""}` : "")
+        (errs.length ? ` Gagal: ${errs[0]}${/relation|does not exist/i.test(errs[0]) ? ". Jalankan dulu supabase/nilai_prestasi_penyakit.sql." : ""}` : "")
     );
     if (ok) onDone();
   }
@@ -234,7 +234,7 @@ export default function ImportNilai({ siswa, onClose, onDone }: { siswa: Murid[]
                       <td>{r.nama}</td>
                       <td>{NAMA_SEMESTER[r.semester]}</td>
                       <td>{Object.keys(r.nilai).length}</td>
-                      <td>{[r.error, ...r.warns].filter(Boolean).join("; ") || "—"}</td>
+                      <td>{[r.error, ...r.warns].filter(Boolean).join("; ") || "-"}</td>
                     </tr>
                   ))}
                 </tbody>

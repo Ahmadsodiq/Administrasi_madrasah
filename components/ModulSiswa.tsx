@@ -1,5 +1,6 @@
 "use client";
 
+import NavTabs from "./NavTabs";
 import { useState } from "react";
 import DataSiswa from "./DataSiswa";
 import BukuInduk from "./BukuInduk";
@@ -13,13 +14,7 @@ export default function ModulSiswa() {
 
   return (
     <>
-      <div className="tabs">
-        {tabs.map((t) => (
-          <button key={t} className={t === tab ? "tab on" : "tab"} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
+      <NavTabs tabs={tabs} value={tab} onChange={setTab} />
 
       {tab === "Data Siswa" && <DataSiswa />}
       {tab === "Kelas" && <DataKelas />}

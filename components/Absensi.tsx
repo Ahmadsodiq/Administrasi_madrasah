@@ -138,7 +138,7 @@ export default function Absensi() {
       <div className="studentPanel">
         <div className="toolbar">
           <select className="selectInset" value={kelasId} onChange={(e) => setKelasId(e.target.value)}>
-            <option value="">— Pilih kelas —</option>
+            <option value="">Pilih kelas</option>
             {kelas.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.nama_kelas}
@@ -184,7 +184,7 @@ export default function Absensi() {
                   <td>
                     <b>{m.nama_lengkap}</b>
                     <br />
-                    <small>NIS {m.nis || "—"}</small>
+                    <small>NIS {m.nis || "-"}</small>
                   </td>
                   <td>
                     <div className="segGroup">

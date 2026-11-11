@@ -12,7 +12,7 @@ type Murid = { id: string; nama_lengkap: string; nis: string | null };
 const fmt = (v: any) =>
   v
     ? new Date(v).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-    : "—";
+    : "-";
 
 export default function RiwayatSiswa() {
   const [siswa, setSiswa] = useState<Murid[]>([]);
@@ -114,7 +114,7 @@ export default function RiwayatSiswa() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau NIS..." />
           </div>
           <select className="selectInset" value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">— Pilih siswa —</option>
+            <option value="">Pilih siswa</option>
             {filtered.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.nama_lengkap}
@@ -160,9 +160,9 @@ export default function RiwayatSiswa() {
                   {pel.map((p) => (
                     <tr key={p.id}>
                       <td>{fmt(p.tanggal)}</td>
-                      <td>{p.jenis_pelanggaran || "—"}</td>
+                      <td>{p.jenis_pelanggaran || "-"}</td>
                       <td>{p.poin ?? 0}</td>
-                      <td>{p.tindak_lanjut || "—"}</td>
+                      <td>{p.tindak_lanjut || "-"}</td>
                     </tr>
                   ))}
                   {!pel.length && !busy && (
@@ -189,9 +189,9 @@ export default function RiwayatSiswa() {
                   {lay.map((l) => (
                     <tr key={l.id}>
                       <td>{fmt(l.tanggal)}</td>
-                      <td>{l.jenis_layanan || "—"}</td>
-                      <td>{l.topik || "—"}</td>
-                      <td>{l.status || "—"}</td>
+                      <td>{l.jenis_layanan || "-"}</td>
+                      <td>{l.topik || "-"}</td>
+                      <td>{l.status || "-"}</td>
                     </tr>
                   ))}
                   {!lay.length && !busy && (
@@ -219,8 +219,8 @@ export default function RiwayatSiswa() {
                     <tr key={p.id}>
                       <td>{fmt(p.tanggal)}</td>
                       <td>{p.nama_prestasi}{p.penyelenggara ? ` (${p.penyelenggara})` : ""}</td>
-                      <td>{p.peringkat || "—"}</td>
-                      <td>{p.tingkat || "—"}</td>
+                      <td>{p.peringkat || "-"}</td>
+                      <td>{p.tingkat || "-"}</td>
                     </tr>
                   ))}
                   {!pres.length && !busy && (
@@ -247,7 +247,7 @@ export default function RiwayatSiswa() {
                     <tr key={p.id}>
                       <td>{fmt(p.tanggal)}</td>
                       <td>{p.nama_penyakit}</td>
-                      <td>{p.keterangan || "—"}</td>
+                      <td>{p.keterangan || "-"}</td>
                     </tr>
                   ))}
                   {!peny.length && !busy && (

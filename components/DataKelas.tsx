@@ -176,9 +176,9 @@ export default function DataKelas() {
                     <td>
                       <b>{r.nama_kelas}</b>
                     </td>
-                    <td>{r.tingkat || "—"}</td>
-                    <td>{tp?.nama || "—"}</td>
-                    <td>{namaGuru(wk) || "—"}</td>
+                    <td>{r.tingkat || "-"}</td>
+                    <td>{tp?.nama || "-"}</td>
+                    <td>{namaGuru(wk) || "-"}</td>
                     <td>{jumlah[r.id] ?? 0}</td>
                     <td>
                       <span className="statusPill">{r.aktif === false ? "Nonaktif" : "Aktif"}</span>
@@ -242,7 +242,7 @@ export default function DataKelas() {
               <label>
                 Tahun Pelajaran
                 <select value={form.tahun_pelajaran_id} onChange={(e) => setForm((f) => ({ ...f, tahun_pelajaran_id: e.target.value }))}>
-                  <option value="">— Belum diatur —</option>
+                  <option value="">Belum diatur</option>
                   {tahun.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.nama}
@@ -253,7 +253,7 @@ export default function DataKelas() {
               <label>
                 Wali Kelas
                 <select value={form.wali_kelas_id} onChange={(e) => setForm((f) => ({ ...f, wali_kelas_id: e.target.value }))}>
-                  <option value="">— Belum diatur —</option>
+                  <option value="">Belum diatur</option>
                   {guru.map((g) => (
                     <option key={g.id} value={g.id}>
                       {namaGuru(g)}
@@ -300,7 +300,7 @@ export default function DataKelas() {
             <label>
               Pindahkan ke
               <select value={tujuan} onChange={(e) => setTujuan(e.target.value)}>
-                <option value="">— Pilih tujuan —</option>
+                <option value="">Pilih tujuan</option>
                 {rows
                   .filter((x) => x.id !== pindah.id && x.aktif !== false)
                   .map((x) => (
@@ -353,8 +353,8 @@ export default function DataKelas() {
                     <tr key={s.id}>
                       <td>{i + 1}</td>
                       <td>{s.nama_lengkap}</td>
-                      <td>{s.nis || "—"}</td>
-                      <td>{s.jenis_kelamin || "—"}</td>
+                      <td>{s.nis || "-"}</td>
+                      <td>{s.jenis_kelamin || "-"}</td>
                     </tr>
                   ))}
                   {!lihat.siswa.length && (

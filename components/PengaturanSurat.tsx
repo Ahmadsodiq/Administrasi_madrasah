@@ -1,5 +1,6 @@
 "use client";
 
+import NavTabs from "./NavTabs";
 import { useEffect, useState } from "react";
 import { Save, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -34,7 +35,7 @@ function KepalaMadrasah() {
       .eq("id", 1)
       .maybeSingle()
       .then(({ data, error }: any) => {
-        if (error) setMsg(error.message + " — jalankan supabase/kepala_madrasah.sql dahulu.");
+        if (error) setMsg(error.message + ". Jalankan supabase/kepala_madrasah.sql dahulu.");
         else if (data) {
           setNama(data.nama_kepala || "");
           setNip(data.nip_kepala || "");
@@ -97,7 +98,7 @@ function GoogleDrive() {
       .eq("id", 1)
       .maybeSingle()
       .then(({ data, error }: any) => {
-        if (error) setMsg(error.message + " — jalankan supabase/gdrive.sql dahulu.");
+        if (error) setMsg(error.message + ". Jalankan supabase/gdrive.sql dahulu.");
         else if (data) {
           setUrl(data.gdrive_url || "");
           setToken(data.gdrive_token || "");
@@ -200,7 +201,7 @@ function FormatNomor({ kat }: { kat: "Umum" | "BK" }) {
       .from("pengaturan_surat")
       .upsert({ id: kat === "BK" ? 2 : 1, kategori: kat, ...f, digit: Number(f.digit), updated_at: new Date().toISOString() });
     setBusy(false);
-    setMsg(error ? error.message + (/kategori/i.test(error.message) ? " — jalankan supabase/nomor_bk.sql dahulu." : "") : kat === "BK" ? "Pengaturan nomor surat BK disimpan." : "Pengaturan nomor surat disimpan.");
+    setMsg(error ? error.message + (/kategori/i.test(error.message) ? ". Jalankan supabase/nomor_bk.sql dahulu." : "") : kat === "BK" ? "Pengaturan nomor surat BK disimpan." : "Pengaturan nomor surat disimpan.");
   }
 
   const contoh = formatNomor(f, 7, "KET");
@@ -274,13 +275,7 @@ export default function PengaturanSurat({ kategori }: { kategori?: "BK" }) {
 
   return (
     <>
-      <div className="tabs">
-        {tabs.map((t) => (
-          <button key={t} className={t === tab ? "tab on" : "tab"} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
+      <NavTabs tabs={tabs} value={tab} onChange={setTab} />
 
       {tab === "Kepala Madrasah" && <KepalaMadrasah />}
 

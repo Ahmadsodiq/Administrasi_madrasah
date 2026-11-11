@@ -260,7 +260,7 @@ export default function BukuInduk() {
             <p className="eyebrow">BUKU INDUK</p>
             <h2>{sel.nama_lengkap}</h2>
             <p className="muted">
-              NIS {sel.nis || "—"} · NISN {sel.nisn || "—"} · {sel.kelas_nama || "Belum ada kelas"}
+              NIS {sel.nis || "-"} · NISN {sel.nisn || "-"} · {sel.kelas_nama || "Belum ada kelas"}
             </p>
           </div>
           <div className="rowActions">
@@ -416,9 +416,9 @@ export default function BukuInduk() {
                   <td>
                     <b>{s.nama_lengkap}</b>
                   </td>
-                  <td>{s.nis || "—"}</td>
-                  <td>{s.nisn || "—"}</td>
-                  <td>{s.kelas_nama || "—"}</td>
+                  <td>{s.nis || "-"}</td>
+                  <td>{s.nisn || "-"}</td>
+                  <td>{s.kelas_nama || "-"}</td>
                   <td>
                     <span className="statusPill">{induk[s.id] ? "Terisi" : "Belum"}</span>
                   </td>
