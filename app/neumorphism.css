@@ -954,3 +954,89 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
 }
 .piketBar .dayNav input[type="date"],
 .piketBar > input[type="month"] { flex: 0 0 176px; width: 176px; max-width: 176px; min-width: 0; }
+
+/* ===== Tampilan ponsel: ukuran huruf lebih kecil, dialog menempel di atas ===== */
+.studentModal { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
+.arc-dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
+
+@media (max-width: 950px) {
+  .modalShade,
+  .arc-overlay {
+    place-items: start center;
+    padding: 12px;
+    overflow-y: auto;
+  }
+  .studentModal,
+  .arc-dialog {
+    max-height: calc(100dvh - 24px);
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 650px) {
+  :root {
+    --text-xs: 11px;
+    --text-sm: 13px;
+    --text-lg: 15px;
+    --text-xl: 17px;
+    --text-2xl: 20px;
+    --text-3xl: 24px;
+  }
+  body { font-size: 13px; }
+  .shell { padding: 12px; gap: 12px; }
+  .content > header { gap: 10px; margin-bottom: 14px; }
+  .content > header h1 { font-size: 20px; font-weight: 600; }
+  .hamb,
+  .content > header .arc-btn { width: 40px; height: 40px; }
+  .greeting h2 { font-size: 20px; }
+  .greeting p { font-size: 13px; }
+  .titleRow h2,
+  .panelHead h3 { font-size: 17px; }
+  .pkTitle { font-size: 15px; }
+
+  .panel,
+  .studentPanel { padding: 14px; border-radius: 22px; }
+  .studentModal,
+  .arc-dialog { border-radius: 22px; }
+  .studentModal { padding: 16px; }
+  .modalTitle { margin-bottom: 14px; }
+  .modalTitle h3,
+  .arc-dialog h2 { font-size: 16px; }
+  label,
+  .arc-field > label,
+  .formGrid label { font-size: 12px; }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  .arc-field input,
+  .arc-field select { min-height: 40px; font-size: 13px; }
+  textarea,
+  .arc-field textarea { font-size: 13px; }
+  .arc-btn-md { height: 38px; padding: 0 14px; font-size: 13px; }
+  .primary,
+  .secondary,
+  .ghost { min-height: 40px; font-size: 13px; padding: 0 16px; }
+
+  .nav { min-height: 44px; font-size: 13px; }
+  .sideBrand b { font-size: 14px; }
+
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .statCard { grid-template-columns: 1fr; gap: 10px; padding: 14px; border-radius: 22px; }
+  .statIcon { width: 40px; height: 40px; border-radius: 14px; }
+  .statIcon svg { width: 18px; height: 18px; }
+  .statCard strong { font-size: 22px; }
+  .statCard small { font-size: 12px; }
+  .statCard em { font-size: 11px; }
+  .statBar { height: 8px; }
+  .donutWrap { width: 150px; }
+  .donutCenter strong { font-size: 22px; }
+
+  .rombel { min-height: 36px; padding: 0 12px; font-size: 12px; }
+  th,
+  td { font-size: 12px; padding: 10px 8px; }
+  .pk { min-height: 34px; padding: 0 12px; font-size: 12px; }
+  .pkRow { padding: 12px; border-radius: 20px; }
+  .tab,
+  .arc-tab { font-size: 12px; padding: 0 12px; }
+  .arc-alert { font-size: 12px; }
+}
