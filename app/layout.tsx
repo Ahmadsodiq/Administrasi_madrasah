@@ -1,5 +1,6 @@
 import "../components/arc/foundation.css";
 import "./styles.css";
+import "./neumorphism.css";
 import type { Metadata, Viewport } from "next";
 import { Geist, Inter } from "next/font/google";
 
