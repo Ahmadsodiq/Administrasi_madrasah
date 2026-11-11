@@ -715,3 +715,24 @@ tbody tr:hover {
 @media (max-width: 650px) {
   .barRow { grid-template-columns: 76px minmax(0, 1fr) 44px; gap: 10px; }
 }
+
+/* Hapus siswa: tombol, pilihan massal */
+.dangerBtn { color: var(--danger); }
+@media (hover: hover) and (pointer: fine) {
+  .dangerBtn:hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+}
+.bulkBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--nm-inset);
+  font-weight: 500;
+  animation: viewInNm 260ms var(--ease) both;
+}
+tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent); }
