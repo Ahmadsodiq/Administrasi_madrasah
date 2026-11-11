@@ -736,3 +736,59 @@ tbody tr:hover {
   animation: viewInNm 260ms var(--ease) both;
 }
 tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent); }
+
+/* Pilihan dengan pencarian (Combobox) */
+.combo { position: relative; }
+.comboInput { position: relative; }
+.comboInput input:not(.comboReq) { padding-right: 40px; }
+.comboChev,
+.comboBtn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.comboBtn {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  right: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.comboReq { position: absolute; inset: auto 0 0 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.comboList {
+  position: absolute;
+  z-index: 70;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: 264px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-floating);
+  animation: viewInNm 180ms var(--ease) both;
+}
+.comboList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  color: var(--foreground);
+}
+.comboList li small { color: var(--text-muted); white-space: nowrap; }
+.comboList li.cur { background: color-mix(in srgb, var(--brand) 22%, transparent); }
+.comboList li.sel { font-weight: 600; }
+.comboList .comboEmpty { color: var(--text-muted); cursor: default; justify-content: center; }
