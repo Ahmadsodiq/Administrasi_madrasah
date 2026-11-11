@@ -11,11 +11,9 @@ import {
   Hash,
   GraduationCap,
   LogOut,
-  Search,
   Menu,
   X,
   ChevronRight,
-  UserRound,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -25,6 +23,14 @@ import ModulSurat from "../components/ModulSurat";
 import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
 import { muatKepala } from "../lib/kepala";
+import { sc } from "../lib/teks";
+import { Button } from "../components/arc/button/button";
+import { Input } from "../components/arc/input/input";
+import { PasswordField } from "../components/arc/password-field/password-field";
+import { Alert } from "../components/arc/alert/alert";
+import { MetricCard } from "../components/arc/metric-card/metric-card";
+import { Avatar } from "../components/arc/avatar/avatar";
+import { ThemeSwitch, type Theme } from "../components/arc/theme-switch/theme-switch";
 
 const db = supabase();
 
@@ -66,6 +72,8 @@ export default function Page() {
   const [profileError, setProfileError] = useState("");
   const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
+  const [masuk, setMasuk] = useState(false);
+  const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -77,6 +85,25 @@ export default function Page() {
   });
 
   const userId = session?.user.id;
+
+  // Tema: render pertama selalu "light" (sama dengan server), lalu disinkronkan dari <html>.
+  useEffect(() => {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+  }, []);
+
+  function gantiTema(next: Theme) {
+    const terapkan = () => {
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("am-theme", next);
+      } catch {}
+      setTheme(next);
+    };
+    const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const vt = (document as any).startViewTransition;
+    if (!kurangiGerak && vt) vt.call(document, terapkan);
+    else terapkan();
+  }
 
   // 1. Auth
   useEffect(() => {
@@ -162,7 +189,9 @@ export default function Page() {
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setMasuk(true);
     const { error } = await db.auth.signInWithPassword({ email, password });
+    setMasuk(false);
     if (error) setError(error.message);
   }
 
@@ -194,41 +223,36 @@ export default function Page() {
     return (
       <main className="loginShell">
         <section className="loginCard">
-          <div className="brandOrb">AM</div>
-          <p className="eyebrow">SISTEM TERPADU</p>
-          <h1>
-            Administrasi
-            <br />
-            Madrasah
-          </h1>
-          <p className="muted">
-            Masuk untuk mengelola administrasi dan layanan BK.
-          </p>
+          <div className="loginHead">
+            <span className="logo">AM</span>
+            <h1>Masuk ke Administrasi Madrasah</h1>
+            <p className="muted">Kelola administrasi dan layanan BK dalam satu tempat.</p>
+          </div>
           <form onSubmit={login}>
-            <label>
-              Email
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                type="email"
-                required
-                placeholder="nama@madrasah.sch.id"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                type="password"
-                required
-                placeholder="••••••••"
-              />
-            </label>
-            {error && <p className="error">{error}</p>}
-            <button className="primary">
-              Masuk <ChevronRight size={18} />
-            </button>
+            <Input
+              label="Email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nama@madrasah.sch.id"
+            />
+            <PasswordField
+              label="Kata sandi"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {error && (
+              <Alert tone="danger" title="Tidak bisa masuk">
+                {error}
+              </Alert>
+            )}
+            <Button type="submit" size="lg" loading={masuk}>
+              Masuk
+            </Button>
           </form>
         </section>
       </main>
@@ -275,6 +299,7 @@ export default function Page() {
   }
 
   const isBK = profile.role === "bk";
+  const labelHalaman = sc(active);
   const nav = isBK ? bkNav : adminNav;
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
@@ -282,17 +307,16 @@ export default function Page() {
 
   return (
     <div className="shell">
-      <aside className={open ? "side open" : "side"}>
+      <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
+      <aside className={open ? "side open" : "side"} aria-label="Menu utama">
         <div className="sideBrand">
           <span className="logo">AM</span>
           <div>
-            <b>Admin Madrasah</b>
-            <small>
-              {isBK ? "Modul Bimbingan Konseling" : "Sistem Administrasi"}
-            </small>
+            <b>Admin madrasah</b>
+            <small>{isBK ? "Modul bimbingan konseling" : "Sistem administrasi"}</small>
           </div>
-          <button className="mobileX" onClick={() => setOpen(false)}>
-            <X />
+          <button className="mobileX" onClick={() => setOpen(false)} aria-label="Tutup menu">
+            <X size={20} strokeWidth={1.75} />
           </button>
         </div>
 
@@ -301,149 +325,89 @@ export default function Page() {
             <button
               key={n}
               className={active === n ? "nav active" : "nav"}
+              aria-current={active === n ? "page" : undefined}
               onClick={() => {
                 setActive(n);
                 setOpen(false);
               }}
             >
-              <I size={19} />
-              <span>{n}</span>
+              <I size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span>{sc(n)}</span>
             </button>
           ))}
         </nav>
 
         <div className="user">
-          <UserRound />
+          <Avatar name={profile.nama_lengkap || "Pengguna"} size="sm" />
           <div>
             <b>{profile.nama_lengkap || "Pengguna"}</b>
             <small>{profile.role?.replace("_", " ")}</small>
           </div>
-          <button onClick={() => db.auth.signOut()} title="Keluar">
-            <LogOut size={18} />
+          <button onClick={() => db.auth.signOut()} title="Keluar" aria-label="Keluar dari akun">
+            <LogOut size={18} strokeWidth={1.75} />
           </button>
         </div>
       </aside>
 
       <main className="content">
         <header>
-          <button className="hamb" onClick={() => setOpen(true)}>
-            <Menu />
+          <button className="hamb" onClick={() => setOpen(true)} aria-label="Buka menu">
+            <Menu size={20} strokeWidth={1.75} />
           </button>
-          <div>
-            <p className="eyebrow">ADMINISTRASI MADRASAH</p>
-            <h2>{active}</h2>
-          </div>
-          <div className="search">
-            <Search size={18} />
-            <input placeholder="Cari siswa atau data..." />
-          </div>
+          <h1>{labelHalaman}</h1>
+          <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 
-        {active === "Data Siswa" && <ModulSiswa />}
-        {active === "Data Guru" && <DataGuru />}
-        {bkViews.includes(active) && <ModulBK view={active} />}
-        {active === "Persuratan" && <ModulSurat />}
-        {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
+        <div className="view" key={active}>
+          {active === "Data Siswa" && <ModulSiswa />}
+          {active === "Data Guru" && <DataGuru />}
+          {bkViews.includes(active) && <ModulBK view={active} />}
+          {active === "Persuratan" && <ModulSurat />}
+          {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
 
-        {isDashboard && (
-          <>
-            <section className="hero">
-              <div>
-                <span className="pill">
-                  {isBK ? "Ruang Kerja BK" : "Pusat Administrasi"}
-                </span>
-                <h1>
-                  Selamat datang,{" "}
-                  {profile.nama_lengkap?.split(" ")[0] || "Pengguna"}.
-                </h1>
+          {isDashboard && (
+            <>
+              <section className="greeting">
+                <h2>Selamat datang, {profile.nama_lengkap?.split(" ")[0] || "Pengguna"}</h2>
                 <p>
                   {isBK
                     ? "Pantau kehadiran, pelanggaran, layanan, dan riwayat BK siswa dari satu tempat."
                     : "Kelola data madrasah dengan alur kerja yang ringkas dan terpusat."}
                 </p>
-              </div>
-              <div className="heroOrb">{new Date().getDate()}</div>
-            </section>
+              </section>
 
-            <section className="cards">
-              <Stat title="Siswa" value={counts.siswa} color="blue" />
-              <Stat title="Absensi tercatat" value={counts.absen} color="green" />
-              <Stat
-                title="Pelanggaran"
-                value={counts.pelanggaran}
-                color="orange"
-              />
-              <Stat title="Layanan BK" value={counts.layanan} color="purple" />
-            </section>
+              <section className="cards" aria-label="Ringkasan data">
+                <MetricCard label="Siswa" value={counts.siswa} context="Terdaftar di sistem" />
+                <MetricCard label="Absensi" value={counts.absen} context="Catatan kehadiran" />
+                <MetricCard label="Pelanggaran" value={counts.pelanggaran} context="Kasus tercatat" />
+                <MetricCard label="Layanan BK" value={counts.layanan} context="Sesi layanan" />
+              </section>
 
-            <section className="grid">
-              <article className="panel">
-                <div className="panelHead">
-                  <div>
-                    <p className="eyebrow">RINGKASAN</p>
-                    <h3>Aktivitas terbaru</h3>
-                  </div>
-                  <button className="ghost">Lihat semua</button>
-                </div>
-                <div className="empty">
-                  <HeartHandshake />
-                  <b>Siap digunakan</b>
-                  <p>
-                    Data terbaru akan muncul otomatis setelah petugas mulai
-                    menginput aktivitas.
-                  </p>
-                </div>
-              </article>
-
-              <article className="panel mini">
-                <p className="eyebrow">AKSI CEPAT</p>
+              <section className="panel mini" aria-label="Aksi cepat">
                 <h3>Mulai pekerjaan</h3>
-                {nav.slice(1, 4).map(([n, I]) => (
-                  <button
-                    className="quick"
-                    key={n}
-                    onClick={() => setActive(n)}
-                  >
+                {nav.slice(1, 5).map(([n, I]) => (
+                  <button className="quick" key={n} onClick={() => setActive(n)}>
                     <span>
-                      <I size={18} />
-                      {n}
+                      <I size={18} strokeWidth={1.75} aria-hidden="true" />
+                      {sc(n)}
                     </span>
-                    <ChevronRight size={17} />
+                    <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 ))}
-              </article>
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
 
-        {!isDashboard && !known && (
-          <section className="panel">
-            <div className="empty">
-              <b>{active}</b>
-              <p>Modul ini belum dibuat.</p>
-            </div>
-          </section>
-        )}
+          {!isDashboard && !known && (
+            <section className="panel">
+              <div className="empty">
+                <b>{labelHalaman}</b>
+                <p>Modul ini belum tersedia.</p>
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </div>
-  );
-}
-
-function Stat({
-  title,
-  value,
-  color,
-}: {
-  title: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <article className={"stat " + color}>
-      <span className="dot"></span>
-      <p>{title}</p>
-      <strong>{value}</strong>
-      <small>Data tersinkron</small>
-    </article>
   );
 }
