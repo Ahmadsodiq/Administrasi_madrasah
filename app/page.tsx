@@ -28,7 +28,6 @@ import { Button } from "../components/arc/button/button";
 import { Input } from "../components/arc/input/input";
 import { PasswordField } from "../components/arc/password-field/password-field";
 import { Alert } from "../components/arc/alert/alert";
-import { MetricCard } from "../components/arc/metric-card/metric-card";
 import { Avatar } from "../components/arc/avatar/avatar";
 import { ThemeSwitch, type Theme } from "../components/arc/theme-switch/theme-switch";
 
@@ -62,6 +61,8 @@ const bkNav = [
   ["Riwayat Siswa", Users],
   ["Dokumen BK", FileText],
 ] as const;
+
+const TONES = ["yellow", "teal", "orange", "purple"];
 
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null);
@@ -301,6 +302,22 @@ export default function Page() {
   const isBK = profile.role === "bk";
   const labelHalaman = sc(active);
   const nav = isBK ? bkNav : adminNav;
+  const stats = [
+    { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "yellow" },
+    { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "teal" },
+    { label: "Pelanggaran", value: counts.pelanggaran, context: "Kasus tercatat", icon: TriangleAlert, tone: "orange" },
+    { label: "Layanan BK", value: counts.layanan, context: "Sesi layanan", icon: HeartHandshake, tone: "purple" },
+  ];
+  const total = stats.reduce((n, x) => n + x.value, 0);
+  const maxStat = Math.max(1, ...stats.map((x) => x.value));
+  const CIRC = 2 * Math.PI * 46;
+  let acc = 0;
+  const donut = stats.map((x) => {
+    const len = total ? (x.value / total) * CIRC : 0;
+    const d = { label: x.label, tone: x.tone, len: Math.max(0, len - (total && len > 4 ? 3 : 0)), off: acc };
+    acc += len;
+    return d;
+  });
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
     active === "Data Siswa" || active === "Data Guru" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
@@ -377,18 +394,87 @@ export default function Page() {
               </section>
 
               <section className="cards" aria-label="Ringkasan data">
-                <MetricCard label="Siswa" value={counts.siswa} context="Terdaftar di sistem" />
-                <MetricCard label="Absensi" value={counts.absen} context="Catatan kehadiran" />
-                <MetricCard label="Pelanggaran" value={counts.pelanggaran} context="Kasus tercatat" />
-                <MetricCard label="Layanan BK" value={counts.layanan} context="Sesi layanan" />
+                {stats.map((x) => (
+                  <article className={`statCard tone-${x.tone}`} key={x.label}>
+                    <span className="statIcon">
+                      <x.icon size={22} strokeWidth={1.9} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <small>{x.label}</small>
+                      <strong>{x.value.toLocaleString("id-ID")}</strong>
+                      <em>{x.context}</em>
+                    </div>
+                    <span className="statBar">
+                      <i style={{ width: `${Math.max(6, Math.round((x.value / maxStat) * 100))}%` }} />
+                    </span>
+                  </article>
+                ))}
               </section>
+
+              <div className="grid">
+                <section className="panel" aria-label="Perbandingan data">
+                  <div className="panelHead">
+                    <h3>Perbandingan data</h3>
+                    <span className="pill">{total.toLocaleString("id-ID")} catatan</span>
+                  </div>
+                  <div className="bars">
+                    {stats.map((x) => (
+                      <div className="barRow" key={x.label}>
+                        <span>{x.label}</span>
+                        <div className="barTrack">
+                          <i className={`tone-${x.tone}`} style={{ width: `${Math.max(3, Math.round((x.value / maxStat) * 100))}%` }} />
+                        </div>
+                        <b>{x.value.toLocaleString("id-ID")}</b>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="panel donutPanel" aria-label="Komposisi data">
+                  <div className="panelHead">
+                    <h3>Komposisi</h3>
+                  </div>
+                  <div className="donutWrap">
+                    <svg viewBox="0 0 120 120" role="img" aria-label="Komposisi data">
+                      <circle className="ringBg" cx="60" cy="60" r="46" />
+                      {donut.map((d) => (
+                        <circle
+                          key={d.label}
+                          className={`ringSeg tone-${d.tone}`}
+                          cx="60"
+                          cy="60"
+                          r="46"
+                          strokeDasharray={`${d.len} ${CIRC - d.len}`}
+                          strokeDashoffset={-d.off}
+                          transform="rotate(-90 60 60)"
+                        />
+                      ))}
+                    </svg>
+                    <div className="donutCenter">
+                      <strong>{total.toLocaleString("id-ID")}</strong>
+                      <small>Total</small>
+                    </div>
+                  </div>
+                  <ul className="legend">
+                    {stats.map((x) => (
+                      <li key={x.label}>
+                        <i className={`dot tone-${x.tone}`} />
+                        {x.label}
+                        <b>{x.value.toLocaleString("id-ID")}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
 
               <section className="panel mini" aria-label="Aksi cepat">
                 <h3>Mulai pekerjaan</h3>
-                {nav.slice(1, 5).map(([n, I]) => (
+                {nav.slice(1, 5).map(([n, I], i) => (
                   <button className="quick" key={n} onClick={() => setActive(n)}>
                     <span>
-                      <I size={18} strokeWidth={1.75} aria-hidden="true" />
+                      <i className={`quickIcon tone-${TONES[i % TONES.length]}`}>
+                        <I size={18} strokeWidth={1.9} aria-hidden="true" />
+                      </i>
                       {sc(n)}
                     </span>
                     <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
