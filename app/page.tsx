@@ -9,6 +9,7 @@ import {
   TriangleAlert,
   FileText,
   Hash,
+  CalendarCheck,
   GraduationCap,
   LogOut,
   Menu,
@@ -22,6 +23,7 @@ import ModulBK from "../components/ModulBK";
 import ModulSurat from "../components/ModulSurat";
 import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
+import Piket from "../components/Piket";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { Button } from "../components/arc/button/button";
@@ -48,9 +50,15 @@ const adminNav = [
   ["Dashboard", Home],
   ["Data Siswa", Users],
   ["Data Guru", GraduationCap],
+  ["Piket", CalendarCheck],
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
   ["Nomor & Klasifikasi", Hash],
+] as const;
+
+const piketNav = [
+  ["Dashboard", Home],
+  ["Piket", CalendarCheck],
 ] as const;
 
 const bkNav = [
@@ -301,7 +309,8 @@ export default function Page() {
 
   const isBK = profile.role === "bk";
   const labelHalaman = sc(active);
-  const nav = isBK ? bkNav : adminNav;
+  const isPiket = profile.role === "piket";
+  const nav = isBK ? bkNav : isPiket ? piketNav : adminNav;
   const stats = [
     { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "yellow" },
     { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "teal" },
@@ -320,7 +329,7 @@ export default function Page() {
   });
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -378,6 +387,7 @@ export default function Page() {
         <div className="view" key={active}>
           {active === "Data Siswa" && <ModulSiswa />}
           {active === "Data Guru" && <DataGuru />}
+          {active === "Piket" && <Piket />}
           {bkViews.includes(active) && <ModulBK view={active} />}
           {active === "Persuratan" && <ModulSurat />}
           {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
