@@ -14,6 +14,15 @@ const db = supabase();
 
 type Kelas = { id: string; nama_kelas: string };
 
+// Tingkat (rombel) dari nama kelas: "7A", "VII B", "Kelas 8C", "IX-1" dan sejenisnya.
+function tingkatDari(nama?: string | null): string {
+  const t = (nama || "").toUpperCase();
+  const m = t.match(/(?:^|[^0-9A-Z])(VIII|VII|IX|7|8|9)(?![0-9])/) || t.match(/^(VIII|VII|IX|7|8|9)/);
+  if (!m) return "";
+  return ({ VII: "7", VIII: "8", IX: "9" } as Record<string, string>)[m[1]] || m[1];
+}
+const TINGKAT = ["7", "8", "9"];
+
 type Student = {
   id: string;
   nis: string | null;
@@ -74,6 +83,7 @@ export default function DataSiswa() {
   const [kelas, setKelas] = useState<Kelas[]>([]);
   const [q, setQ] = useState("");
   const [filterKelas, setFilterKelas] = useState("");
+  const [tingkat, setTingkat] = useState("");
   const [modal, setModal] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [ppSiswa, setPpSiswa] = useState<Student | null>(null);
@@ -132,9 +142,26 @@ export default function DataSiswa() {
       const keyword = (s.nama_lengkap + " " + (s.nis || "") + " " + (s.nisn || "")).toLowerCase();
       const matchSearch = keyword.includes(q.toLowerCase());
       const matchKelas = !filterKelas || s.kelas_id === filterKelas;
-      return matchSearch && matchKelas;
+      const matchTingkat = !tingkat || tingkatDari(s.kelas?.nama_kelas) === tingkat;
+      return matchSearch && matchKelas && matchTingkat;
     });
-  }, [rows, q, filterKelas]);
+  }, [rows, q, filterKelas, tingkat]);
+
+  const jumlahTingkat = useMemo(() => {
+    const m: Record<string, number> = { "": rows.length };
+    rows.forEach((s) => {
+      const t = tingkatDari(s.kelas?.nama_kelas);
+      if (t) m[t] = (m[t] || 0) + 1;
+    });
+    return m;
+  }, [rows]);
+
+  const kelasTampil = useMemo(() => (tingkat ? kelas.filter((k) => tingkatDari(k.nama_kelas) === tingkat) : kelas), [kelas, tingkat]);
+
+  function pilihTingkat(t: string) {
+    setTingkat(t);
+    setFilterKelas("");
+  }
 
   function openNew() {
     setEditId(null);
@@ -273,6 +300,20 @@ export default function DataSiswa() {
       )}
 
       <div className="studentPanel">
+        <div className="rombelFilter" role="group" aria-label="Filter rombongan belajar">
+          {["", ...TINGKAT].map((t) => (
+            <button
+              key={t || "semua"}
+              type="button"
+              className={tingkat === t ? "rombel on" : "rombel"}
+              aria-pressed={tingkat === t}
+              onClick={() => pilihTingkat(t)}
+            >
+              {t ? `Kelas ${t}` : "Semua"}
+              <span>{jumlahTingkat[t] || 0}</span>
+            </button>
+          ))}
+        </div>
         <div className="toolbar">
           <div className="recess">
             <Search size={18} />
@@ -281,7 +322,7 @@ export default function DataSiswa() {
 
           <select className="selectInset" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)}>
             <option value="">Semua Kelas</option>
-            {kelas.map((k) => (
+            {kelasTampil.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.nama_kelas}
               </option>
