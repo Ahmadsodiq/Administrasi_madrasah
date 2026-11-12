@@ -1039,4 +1039,36 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
   .tab,
   .arc-tab { font-size: 12px; padding: 0 12px; }
   .arc-alert { font-size: 12px; }
+
+/* Menu Piket di ponsel: pemilih tanggal penuh dengan tombol sebelumnya dan berikutnya */
+@media (max-width: 950px) {
+  .piketBar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .piketBar > * { min-width: 0; }
+  .piketBar .dayNav {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    flex: none;
+  }
+  .piketBar .dayNav .iconBtn { width: 44px; height: 44px; padding: 0; }
+  .piketBar .dayNav input[type="date"] {
+    flex: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    text-align: center;
+  }
+  .piketBar .dayNav > .arc-btn { grid-column: 1 / -1; }
+  .piketBar .recess { flex: none; width: 100%; }
+  .piketBar > input[type="month"] { flex: none; width: 100%; max-width: none; }
+  .piketBar > .arc-btn { width: 100%; }
+  .pkSummary .sum { padding: 6px 12px; font-size: 12px; }
 }
