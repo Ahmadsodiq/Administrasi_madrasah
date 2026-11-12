@@ -1039,6 +1039,7 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
   .tab,
   .arc-tab { font-size: 12px; padding: 0 12px; }
   .arc-alert { font-size: 12px; }
+}
 
 /* Menu Piket di ponsel: pemilih tanggal penuh dengan tombol sebelumnya dan berikutnya */
 @media (max-width: 950px) {
