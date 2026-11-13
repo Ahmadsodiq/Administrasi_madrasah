@@ -24,6 +24,7 @@ import ModulSurat from "../components/ModulSurat";
 import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
 import Piket from "../components/Piket";
+import SideNav from "../components/SideNav";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { Button } from "../components/arc/button/button";
@@ -346,22 +347,14 @@ export default function Page() {
           </button>
         </div>
 
-        <nav>
-          {nav.map(([n, I]) => (
-            <button
-              key={n}
-              className={active === n ? "nav active" : "nav"}
-              aria-current={active === n ? "page" : undefined}
-              onClick={() => {
-                setActive(n);
-                setOpen(false);
-              }}
-            >
-              <I size={20} strokeWidth={1.75} aria-hidden="true" />
-              <span>{sc(n)}</span>
-            </button>
-          ))}
-        </nav>
+        <SideNav
+          items={nav}
+          active={active}
+          onSelect={(n) => {
+            setActive(n);
+            setOpen(false);
+          }}
+        />
 
         <div className="user">
           <Avatar name={profile.nama_lengkap || "Pengguna"} size="sm" />
