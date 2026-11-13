@@ -1174,3 +1174,37 @@ tbody tr:nth-child(n+8), .pkRow:nth-child(n+8) { animation-delay: 300ms; }
   }
   .nav svg, .statIcon, .iconBtn svg { transition: none; }
 }
+
+/* ===== Indikator menu yang meregang (SideNav) ===== */
+.side nav { position: relative; }
+.navPill {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  border-radius: 16px;
+  background: var(--brand);
+  box-shadow: var(--brand-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+.side nav .nav { position: relative; z-index: 1; }
+.side nav .nav.active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--brand-ink);
+  transition: color 260ms var(--ease);
+}
+.side nav .nav.active svg { color: var(--brand-ink); }
+
+/* Isi halaman terbuka dengan sapuan dari atas */
+.view {
+  animation: viewWipe 560ms var(--ease) both;
+}
+@keyframes viewWipe {
+  from { opacity: 0; clip-path: inset(0 -40px 100% -40px); transform: translateY(8px); }
+  to { opacity: 1; clip-path: inset(-40px -40px -40px -40px); transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navPill { transition: none !important; }
+  .view { animation: none; }
+}
