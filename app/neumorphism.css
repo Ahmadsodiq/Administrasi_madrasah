@@ -1208,3 +1208,26 @@ tbody tr:nth-child(n+8), .pkRow:nth-child(n+8) { animation-delay: 300ms; }
   .navPill { transition: none !important; }
   .view { animation: none; }
 }
+
+/* ===== Indikator tab yang meregang (NavTabs) ===== */
+.navTabs .arc-tabs { position: relative; }
+.tabPill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 999px;
+  background: var(--brand);
+  box-shadow: var(--brand-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+.navTabs .arc-tab { position: relative; z-index: 1; }
+.navTabs .arc-tab[data-state="active"] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--brand-ink);
+  transition: color 260ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabPill { transition: none !important; }
+}
