@@ -412,13 +412,11 @@ tbody tr:hover {
 
 /* Perpindahan halaman lebih halus */
 .view {
-  animation: viewInNm 380ms var(--ease) both;
+  animation: viewWipe 560ms var(--ease) backwards;
 }
-@keyframes viewInNm {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.99);
-  }
+@keyframes viewWipe {
+  from { opacity: 0; transform: translateY(10px); }
+}
   to {
     opacity: 1;
     transform: none;
@@ -1230,4 +1228,7 @@ tbody tr:nth-child(n+8), .pkRow:nth-child(n+8) { animation-delay: 300ms; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tabPill { transition: none !important; }
+
+/* Form (modal) selalu di atas semua isi halaman */
+.modalShade { z-index: 90; }
 }
