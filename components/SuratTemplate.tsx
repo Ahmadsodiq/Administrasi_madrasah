@@ -244,6 +244,8 @@ export default function SuratTemplate({ template }: { template: Template }) {
       tanggal: r.tanggal,
       isi: r.isi,
       judul: template.judul,
+      jenis_surat: template.key,
+      data: r.data ?? {},
       jenis: r.jenis ?? "Surat Keluar",
       status: r.status,
       siswa: r.siswa?.nama_lengkap ?? null,
@@ -323,6 +325,14 @@ export default function SuratTemplate({ template }: { template: Template }) {
                   {f.label}
                   {f.type === "textarea" ? (
                     <textarea rows={3} value={form[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)} />
+                  ) : f.type === "select" ? (
+                    <select value={form[f.name] ?? f.default ?? ""} onChange={(e) => setField(f.name, e.target.value)}>
+                      {(f.options ?? []).map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
                     <input
                       type={f.type ?? "text"}
@@ -429,6 +439,8 @@ export default function SuratTemplate({ template }: { template: Template }) {
                           tanggal: r.tanggal,
                           isi: r.isi,
                           judul: template.judul,
+      jenis_surat: template.key,
+      data: r.data ?? {},
                           jenis: r.jenis ?? "Surat Keluar",
                           status: r.status,
                           siswa: r.siswa?.nama_lengkap ?? null,
