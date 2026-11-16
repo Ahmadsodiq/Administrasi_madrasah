@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, RefreshCw, Printer, ExternalLink } from "lucide-react";
 import DriveButton from "./DriveButton";
 import Combobox from "./Combobox";
@@ -26,6 +26,10 @@ export default function SuratTemplate({ template }: { template: Template }) {
   const [siswa, setSiswa] = useState<SiswaOpt[]>([]);
   const [guru, setGuru] = useState<any[]>([]);
   const [modal, setModal] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (modal) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [modal]);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -263,6 +267,107 @@ export default function SuratTemplate({ template }: { template: Template }) {
         </div>
       </div>
 
+      {modal && (
+        <div className="formInline" ref={formRef}>
+          <form className="studentModal" onSubmit={save}>
+            <div className="modalTitle">
+              <div>
+                <p className="eyebrow">FORM SURAT</p>
+                <h3>{editId ? "Edit " : "Buat "}{template.label}</h3>
+              </div>
+              <button type="button" className="iconBtn" onClick={() => setModal(false)}>
+                <X />
+              </button>
+            </div>
+
+            <div className="formGrid">
+              {template.needSiswa && (
+                <div className="fullSpan">
+                  <Combobox
+                    label="Siswa *"
+                    required
+                    placeholder="Ketik nama siswa"
+                    value={form.siswa_id ?? ""}
+                    onChange={(v) => setField("siswa_id", v)}
+                    options={siswa.map((x) => ({ value: x.id, label: x.nama_lengkap, hint: x.kelas ? x.kelas : undefined }))}
+                  />
+                </div>
+              )}
+
+              {template.needGuru && (
+                <label className="fullSpan">
+                  Guru (dari Data Guru)
+                  <select value={form.guru_id ?? ""} onChange={(e) => pilihGuru(e.target.value)}>
+                    <option value="">Pilih guru</option>
+                    {guru.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.nama_lengkap}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label>
+                Tanggal Surat *
+                <input type="date" required value={form.tanggal ?? ""} onChange={(e) => setField("tanggal", e.target.value)} />
+              </label>
+
+              <label>
+                Nomor Surat
+                <input value={form.nomor_surat ?? ""} onChange={(e) => setField("nomor_surat", e.target.value)} />
+              </label>
+
+              {template.fields.map((f) => (
+                <label key={f.name} className={f.full ? "fullSpan" : undefined}>
+                  {f.label}
+                  {f.type === "textarea" ? (
+                    <textarea rows={3} value={form[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)} />
+                  ) : (
+                    <input
+                      type={f.type ?? "text"}
+                      value={form[f.name] ?? ""}
+                      onChange={(e) => setField(f.name, e.target.value)}
+                    />
+                  )}
+                </label>
+              ))}
+
+              <label>
+                Status
+                <select value={form.status ?? "Draft"} onChange={(e) => setField("status", e.target.value)}>
+                  <option value="Draft">Draft</option>
+                  <option value="Dikirim">Dikirim</option>
+                  <option value="Arsip">Arsip</option>
+                </select>
+              </label>
+
+              <label className="fullSpan">
+                Tautan Google Drive (opsional)
+                <input
+                  value={form.drive_url ?? ""}
+                  onChange={(e) => setField("drive_url", e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                />
+              </label>
+            </div>
+
+            <p className="eyebrow" style={{ marginTop: 16 }}>PRATINJAU ISI SURAT</p>
+            <pre className="preview">{preview.replace(/ :: /g, " : ")}</pre>
+
+            <div className="actions">
+              <button type="button" className="secondary" onClick={() => setModal(false)}>
+                Batal
+              </button>
+              <button className="primary" disabled={busy}>
+                <Save size={16} />
+                {busy ? "Menyimpan..." : "Simpan"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {msg && (
         <div className="notice">
           {msg}
@@ -370,106 +475,6 @@ export default function SuratTemplate({ template }: { template: Template }) {
         </div>
       </div>
 
-      {modal && (
-        <div className="modalShade" onMouseDown={() => setModal(false)}>
-          <form className="studentModal" onSubmit={save} onMouseDown={(e) => e.stopPropagation()}>
-            <div className="modalTitle">
-              <div>
-                <p className="eyebrow">FORM SURAT</p>
-                <h3>{editId ? "Edit " : "Buat "}{template.label}</h3>
-              </div>
-              <button type="button" className="iconBtn" onClick={() => setModal(false)}>
-                <X />
-              </button>
-            </div>
-
-            <div className="formGrid">
-              {template.needSiswa && (
-                <div className="fullSpan">
-                  <Combobox
-                    label="Siswa *"
-                    required
-                    placeholder="Ketik nama siswa"
-                    value={form.siswa_id ?? ""}
-                    onChange={(v) => setField("siswa_id", v)}
-                    options={siswa.map((x) => ({ value: x.id, label: x.nama_lengkap, hint: x.kelas ? x.kelas : undefined }))}
-                  />
-                </div>
-              )}
-
-              {template.needGuru && (
-                <label className="fullSpan">
-                  Guru (dari Data Guru)
-                  <select value={form.guru_id ?? ""} onChange={(e) => pilihGuru(e.target.value)}>
-                    <option value="">Pilih guru</option>
-                    {guru.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.nama_lengkap}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              <label>
-                Tanggal Surat *
-                <input type="date" required value={form.tanggal ?? ""} onChange={(e) => setField("tanggal", e.target.value)} />
-              </label>
-
-              <label>
-                Nomor Surat
-                <input value={form.nomor_surat ?? ""} onChange={(e) => setField("nomor_surat", e.target.value)} />
-              </label>
-
-              {template.fields.map((f) => (
-                <label key={f.name} className={f.full ? "fullSpan" : undefined}>
-                  {f.label}
-                  {f.type === "textarea" ? (
-                    <textarea rows={3} value={form[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)} />
-                  ) : (
-                    <input
-                      type={f.type ?? "text"}
-                      value={form[f.name] ?? ""}
-                      onChange={(e) => setField(f.name, e.target.value)}
-                    />
-                  )}
-                </label>
-              ))}
-
-              <label>
-                Status
-                <select value={form.status ?? "Draft"} onChange={(e) => setField("status", e.target.value)}>
-                  <option value="Draft">Draft</option>
-                  <option value="Dikirim">Dikirim</option>
-                  <option value="Arsip">Arsip</option>
-                </select>
-              </label>
-
-              <label className="fullSpan">
-                Tautan Google Drive (opsional)
-                <input
-                  value={form.drive_url ?? ""}
-                  onChange={(e) => setField("drive_url", e.target.value)}
-                  placeholder="https://drive.google.com/..."
-                />
-              </label>
-            </div>
-
-            <p className="eyebrow" style={{ marginTop: 16 }}>PRATINJAU ISI SURAT</p>
-            <pre className="preview">{preview.replace(/ :: /g, " : ")}</pre>
-
-            <div className="actions">
-              <button type="button" className="secondary" onClick={() => setModal(false)}>
-                Batal
-              </button>
-              <button className="primary" disabled={busy}>
-                <Save size={16} />
-                {busy ? "Menyimpan..." : "Simpan"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
     </section>
   );
 }
