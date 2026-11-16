@@ -3,6 +3,7 @@ import { getQrAktif } from "./qrPref";
 import { qrSvg } from "./qr";
 import { NAMA_YAYASAN, NAMA_MADRASAH, ALAMAT, NPSN, NSM, KONTAK, LOGO_URL, KOTA } from "./identitas";
 import { kepalaAktif } from "./kepala";
+import { getTemplate } from "./templateSurat";
 
 export const esc = (s: any) =>
   String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -95,6 +96,8 @@ export type SuratPrint = {
   siswa?: string | null;
   status?: string | null;
   qr?: string; // isi QR; bila kosong dibuat otomatis dari data surat
+  jenis_surat?: string | null; // kunci template (untuk format cetak khusus)
+  data?: Record<string, any> | null; // isian form surat
 };
 
 /** Isi surat (judul, isi, tanda tangan, QR) tanpa kop. */
@@ -112,11 +115,28 @@ export function suratBody(r: SuratPrint) {
        ${r.pihak ? `<p style="text-align:left">Kepada Yth.<br/>${esc(r.pihak)}<br/>di Tempat</p>` : ""}`;
 
   const kp = kepalaAktif();
-  const ttd = `<div class="ttd">${esc(KOTA)}, ${esc(tgl)}<br/>Kepala Madrasah<br/><br/><br/><br/>
+  const buatTtd = (o?: { tanggal?: boolean; jabatan?: string }) =>
+    `<div class="ttd">${o?.tanggal === false ? "" : `${esc(KOTA)}, ${esc(tgl)}<br/>`}${o?.jabatan ?? "Kepala Madrasah"}<br/><br/><br/><br/>
     <b><u>${esc(kp.nama)}</u></b><br/>${esc(kp.nip)}</div>`;
+  const ttd = buatTtd();
 
   const isiQr = r.qr ?? qrSurat({ ...r, jenis: r.jenis ?? "Surat Keluar" });
-  const foot = `<div class="foot">${getQrAktif() ? qrBlokHtml(isiQr, 26) : ""}${ttd}</div>`;
+  const qr = getQrAktif() ? qrBlokHtml(isiQr, 26) : "";
+
+  // Format cetak khusus (mis. Surat Tugas, Terima Mutasi, Peminjaman Barang)
+  const tpl = getTemplate(r.jenis_surat);
+  if (tpl?.layout) {
+    const out = tpl.layout((r.data ?? {}) as Record<string, string>, {
+      nomor: r.nomor_surat || "",
+      tgl,
+      kota: KOTA,
+      kepala: kp,
+      ttd: buatTtd,
+    });
+    return `${out.main}<div class="foot">${qr}${out.ttd ?? ttd}</div>${out.after ?? ""}`;
+  }
+
+  const foot = `<div class="foot">${qr}${ttd}</div>`;
 
   return head + isiHtml(r.isi) + foot;
 }
