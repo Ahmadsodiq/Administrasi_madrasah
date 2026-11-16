@@ -411,12 +411,11 @@ tbody tr:hover {
 }
 
 /* Perpindahan halaman lebih halus */
-.view {
-  animation: viewWipe 560ms var(--ease) backwards;
-}
-@keyframes viewWipe {
-  from { opacity: 0; transform: translateY(10px); }
-}
+@keyframes viewInNm {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
   to {
     opacity: 1;
     transform: none;
@@ -1072,107 +1071,6 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
   .pkSummary .sum { padding: 6px 12px; font-size: 12px; }
 }
 
-/* ===== Animasi tambahan ===== */
-@keyframes rowIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.94); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* Baris tabel, jadwal piket, daftar, dan bar muncul berurutan */
-tbody tr,
-.pkRow,
-.quick,
-.legend li,
-.barRow,
-.detailList li {
-  animation: rowIn 420ms var(--ease) both;
-}
-tbody tr:nth-child(1), .pkRow:nth-child(1), .quick:nth-child(2), .legend li:nth-child(1), .barRow:nth-child(1) { animation-delay: 30ms; }
-tbody tr:nth-child(2), .pkRow:nth-child(2), .quick:nth-child(3), .legend li:nth-child(2), .barRow:nth-child(2) { animation-delay: 70ms; }
-tbody tr:nth-child(3), .pkRow:nth-child(3), .quick:nth-child(4), .legend li:nth-child(3), .barRow:nth-child(3) { animation-delay: 110ms; }
-tbody tr:nth-child(4), .pkRow:nth-child(4), .quick:nth-child(5), .legend li:nth-child(4), .barRow:nth-child(4) { animation-delay: 150ms; }
-tbody tr:nth-child(5), .pkRow:nth-child(5) { animation-delay: 190ms; }
-tbody tr:nth-child(6), .pkRow:nth-child(6) { animation-delay: 230ms; }
-tbody tr:nth-child(7), .pkRow:nth-child(7) { animation-delay: 270ms; }
-tbody tr:nth-child(n+8), .pkRow:nth-child(n+8) { animation-delay: 300ms; }
-
-/* Pesan berhasil atau gagal meluncur dari atas */
-.arc-alert,
-.notice {
-  animation: slideDown 320ms var(--ease) both;
-}
-
-/* Tombol filter, status, dan tab muncul dengan efek pop */
-.rombel,
-.pk {
-  animation: popIn 360ms var(--ease) both;
-}
-.rombel:nth-child(2) { animation-delay: 40ms; }
-.rombel:nth-child(3) { animation-delay: 80ms; }
-.rombel:nth-child(4) { animation-delay: 120ms; }
-.rombel:nth-child(5) { animation-delay: 160ms; }
-
-/* Ikon menu dan kartu bergerak halus */
-.nav svg {
-  transition: transform 260ms var(--ease);
-}
-.nav.active svg {
-  transform: scale(1.12);
-}
-.statIcon {
-  transition: transform 320ms var(--ease);
-}
-@media (hover: hover) and (pointer: fine) {
-  .nav:hover svg { transform: translateX(2px) scale(1.08); }
-  .statCard:hover .statIcon { transform: rotate(-6deg) scale(1.08); }
-  .pkRow:hover { transform: translateY(-2px); }
-  tbody tr { transition: background-color 200ms var(--ease); }
-}
-
-/* Tombol ikon berputar saat ditekan (refresh, tutup) */
-.iconBtn:active svg {
-  transform: rotate(90deg);
-}
-.iconBtn svg {
-  transition: transform 260ms var(--ease);
-}
-
-/* Efek denyut lembut pada jam mengajar yang sedang berlangsung */
-.pkRow.live {
-  animation: rowIn 420ms var(--ease) both, livePulse 2.4s ease-in-out 600ms infinite;
-}
-@keyframes livePulse {
-  0%, 100% { box-shadow: var(--nm-raised-sm), 0 0 0 2px var(--brand); }
-  50% { box-shadow: var(--nm-raised-sm), 0 0 0 5px color-mix(in srgb, var(--brand) 35%, transparent); }
-}
-
-/* Pergantian tema terang dan gelap lebih mulus */
-.panel,
-.studentPanel,
-.side,
-.statCard,
-.studentModal,
-.arc-dialog,
-.pkRow {
-  transition: background-color 350ms var(--ease), color 350ms var(--ease), box-shadow 350ms var(--ease), transform 260ms var(--ease);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  tbody tr, .pkRow, .quick, .legend li, .barRow, .detailList li,
-  .arc-alert, .notice, .rombel, .pk, .pkRow.live {
-    animation: none !important;
-  }
-  .nav svg, .statIcon, .iconBtn svg { transition: none; }
-}
-
 /* ===== Indikator menu yang meregang (SideNav) ===== */
 .side nav { position: relative; }
 .navPill {
@@ -1196,11 +1094,10 @@ tbody tr:nth-child(n+8), .pkRow:nth-child(n+8) { animation-delay: 300ms; }
 
 /* Isi halaman terbuka dengan sapuan dari atas */
 .view {
-  animation: viewWipe 560ms var(--ease) both;
+  animation: viewWipe 560ms var(--ease) backwards;
 }
 @keyframes viewWipe {
-  from { opacity: 0; clip-path: inset(0 -40px 100% -40px); transform: translateY(8px); }
-  to { opacity: 1; clip-path: inset(-40px -40px -40px -40px); transform: none; }
+  from { opacity: 0; transform: translateY(10px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .navPill { transition: none !important; }
@@ -1228,7 +1125,7 @@ tbody tr:nth-child(n+8), .pkRow:nth-child(n+8) { animation-delay: 300ms; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tabPill { transition: none !important; }
+}
 
 /* Form (modal) selalu di atas semua isi halaman */
 .modalShade { z-index: 90; }
-}
