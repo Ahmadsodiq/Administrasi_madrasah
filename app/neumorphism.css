@@ -1129,3 +1129,11 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
 
 /* Form (modal) selalu di atas semua isi halaman */
 .modalShade { z-index: 90; }
+
+/* Form surat tampil di bawah sub menu (bukan jendela melayang) */
+.formInline { margin-bottom: 20px; scroll-margin-top: 12px; animation: viewInNm 320ms var(--ease) both; }
+.formInline .studentModal {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+}
