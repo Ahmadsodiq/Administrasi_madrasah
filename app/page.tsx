@@ -10,6 +10,7 @@ import {
   FileText,
   Hash,
   CalendarCheck,
+  BookOpenCheck,
   GraduationCap,
   LogOut,
   Menu,
@@ -24,6 +25,7 @@ import ModulSurat from "../components/ModulSurat";
 import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
 import Piket from "../components/Piket";
+import WaliKelas from "../components/WaliKelas";
 import SideNav from "../components/SideNav";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
@@ -52,9 +54,15 @@ const adminNav = [
   ["Data Siswa", Users],
   ["Data Guru", GraduationCap],
   ["Piket", CalendarCheck],
+  ["Wali Kelas", BookOpenCheck],
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
   ["Nomor & Klasifikasi", Hash],
+] as const;
+
+const waliNav = [
+  ["Dashboard", Home],
+  ["Wali Kelas", BookOpenCheck],
 ] as const;
 
 const piketNav = [
@@ -311,7 +319,8 @@ export default function Page() {
   const isBK = profile.role === "bk";
   const labelHalaman = sc(active);
   const isPiket = profile.role === "piket";
-  const nav = isBK ? bkNav : isPiket ? piketNav : adminNav;
+  const isWali = profile.role === "wali_kelas";
+  const nav = isBK ? bkNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
   const stats = [
     { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "yellow" },
     { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "teal" },
@@ -330,7 +339,7 @@ export default function Page() {
   });
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -381,6 +390,7 @@ export default function Page() {
           {active === "Data Siswa" && <ModulSiswa />}
           {active === "Data Guru" && <DataGuru />}
           {active === "Piket" && <Piket />}
+          {active === "Wali Kelas" && <WaliKelas />}
           {bkViews.includes(active) && <ModulBK view={active} />}
           {active === "Persuratan" && <ModulSurat />}
           {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
