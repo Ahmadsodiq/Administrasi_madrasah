@@ -1141,4 +1141,3 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
 /* Warna tombol keterangan setor mufradhat */
 .seg.on.Setor { color: var(--success); background: var(--surface); }
 .seg.on.Belum { color: var(--danger); background: var(--surface); }
-}
