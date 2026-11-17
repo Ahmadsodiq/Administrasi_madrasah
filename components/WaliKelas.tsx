@@ -1,24 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CheckCheck, Plus, Pencil, Trash2, Save } from "lucide-react";
+import { ChevronLeft, ChevronRight, CheckCheck, Save, Download, Printer } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Button } from "./arc/button/button";
-import { Dialog, DialogClose, DialogContent } from "./arc/dialog/dialog";
-import { Input } from "./arc/input/input";
-import { Textarea } from "./arc/textarea/textarea";
 import NavTabs from "./NavTabs";
 import Notice from "./Notice";
+import { bukaCetak, esc } from "../lib/cetak";
 
 const db = supabase();
 
 type Kelas = { id: string; nama_kelas: string };
 type Murid = { id: string; nama_lengkap: string; nis: string | null };
-type Target = { id: string; kelas_id: string; judul: string; keterangan: string | null; batas: string | null };
-type Setor = { id: string; target_id: string; siswa_id: string; tanggal: string; catatan: string | null };
-
-const STATUS = ["Hadir", "Izin", "Sakit", "Alpa"] as const;
-type Status = (typeof STATUS)[number];
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -99,6 +92,8 @@ export default function WaliKelas() {
     };
   }, [kelasId]);
 
+  const kelasNama = kelas.find((k) => k.id === kelasId)?.nama_kelas ?? "";
+
   return (
     <section className="studentsPage piket">
       <div className="titleRow">
@@ -135,324 +130,103 @@ export default function WaliKelas() {
         onChange={setTab}
       />
 
-      {tab === "mufradhat" && <SetorMufradhat kelasId={kelasId} murid={murid} setMsg={setMsg} />}
-      {tab === "khulasoh" && <Khulasoh kelasId={kelasId} murid={murid} setMsg={setMsg} />}
+      {tab === "mufradhat" && (
+        <CatatHarian
+          key="mufradhat"
+          kelasId={kelasId}
+          kelasNama={kelasNama}
+          murid={murid}
+          setMsg={setMsg}
+          tabel="mufradhat_harian"
+          pilihan={["Setor", "Belum setor"]}
+          awal="Belum setor"
+          utama="Setor"
+          judul="Rekap Setor Mufradhat"
+          semuaLabel="Setor semua"
+          pakaiMateri
+        />
+      )}
+      {tab === "khulasoh" && (
+        <CatatHarian
+          key="khulasoh"
+          kelasId={kelasId}
+          kelasNama={kelasNama}
+          murid={murid}
+          setMsg={setMsg}
+          tabel="khulasoh_hadir"
+          pilihan={["Hadir", "Izin", "Sakit", "Alpa"]}
+          awal="Hadir"
+          utama="Hadir"
+          judul="Rekap Kehadiran Pembacaan Khulasoh"
+          semuaLabel="Hadir semua"
+        />
+      )}
     </section>
   );
 }
 
-/* ---------------------------- Setor mufradhat ---------------------------- */
+/* -------- Pencatatan harian per siswa (dipakai mufradhat & khulasoh) -------- */
 
-function SetorMufradhat({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[]; setMsg: (m: string) => void }) {
-  const [target, setTarget] = useState<Target[]>([]);
-  const [setor, setSetor] = useState<Setor[]>([]);
-  const [pilih, setPilih] = useState("");
-  const [q, setQ] = useState("");
-  const [modal, setModal] = useState(false);
-  const [form, setForm] = useState({ id: "", judul: "", keterangan: "", batas: "" });
-  const [hapus, setHapus] = useState(false);
-  const [busy, setBusy] = useState(false);
+type Props = {
+  kelasId: string;
+  kelasNama: string;
+  murid: Murid[];
+  setMsg: (m: string) => void;
+  tabel: "mufradhat_harian" | "khulasoh_hadir";
+  pilihan: string[];
+  awal: string; // status bawaan sebelum dicatat
+  utama: string; // status yang dihitung sebagai persen
+  judul: string;
+  semuaLabel: string;
+  pakaiMateri?: boolean;
+};
 
-  const muat = useCallback(async () => {
-    if (!kelasId) {
-      setTarget([]);
-      setSetor([]);
-      return;
-    }
-    const t = await db.from("target_mufradhat").select("*").eq("kelas_id", kelasId).order("created_at", { ascending: false });
-    if (t.error) {
-      setMsg(/relation|does not exist/i.test(t.error.message) ? "Tabel belum ada. Jalankan dulu supabase/wali_kelas.sql di Supabase SQL Editor." : t.error.message);
-      return;
-    }
-    const list = (t.data ?? []) as Target[];
-    setTarget(list);
-    setPilih((p) => (list.some((x) => x.id === p) ? p : list[0]?.id ?? ""));
-    if (list.length) {
-      const s = await db.from("setor_mufradhat").select("*").in("target_id", list.map((x) => x.id));
-      if (s.error) setMsg(s.error.message);
-      setSetor((s.data ?? []) as Setor[]);
-    } else setSetor([]);
-  }, [kelasId, setMsg]);
+const kelasSeg = (s: string) => s.split(" ")[0]; // "Belum setor" -> "Belum"
 
-  useEffect(() => {
-    muat();
-  }, [muat]);
-
-  const aktif = target.find((t) => t.id === pilih) ?? null;
-  const setorAktif = useMemo(() => {
-    const m = new Map<string, Setor>();
-    setor.filter((s) => s.target_id === pilih).forEach((s) => m.set(s.siswa_id, s));
-    return m;
-  }, [setor, pilih]);
-  const jumlah = (id: string) => setor.filter((s) => s.target_id === id && murid.some((m) => m.id === s.siswa_id)).length;
-  const sudah = aktif ? jumlah(aktif.id) : 0;
-  const persen = murid.length ? Math.round((sudah / murid.length) * 100) : 0;
-
-  async function toggle(m: Murid) {
-    if (!aktif) return;
-    const ada = setorAktif.get(m.id);
-    if (ada) {
-      setSetor((p) => p.filter((x) => x.id !== ada.id));
-      const { error } = await db.from("setor_mufradhat").delete().eq("id", ada.id);
-      if (error) {
-        setMsg(error.message);
-        muat();
-      }
-    } else {
-      const baru = { target_id: aktif.id, siswa_id: m.id, tanggal: iso(new Date()) };
-      const { data, error } = await db.from("setor_mufradhat").upsert(baru, { onConflict: "target_id,siswa_id" }).select().single();
-      if (error) setMsg(error.message);
-      else setSetor((p) => [...p.filter((x) => !(x.target_id === baru.target_id && x.siswa_id === baru.siswa_id)), data as Setor]);
-    }
-  }
-
-  async function semua(centang: boolean) {
-    if (!aktif) return;
-    setBusy(true);
-    if (centang) {
-      const rows = murid.filter((m) => !setorAktif.has(m.id)).map((m) => ({ target_id: aktif.id, siswa_id: m.id, tanggal: iso(new Date()) }));
-      if (rows.length) {
-        const { error } = await db.from("setor_mufradhat").upsert(rows, { onConflict: "target_id,siswa_id" });
-        if (error) setMsg(error.message);
-      }
-    } else {
-      const { error } = await db.from("setor_mufradhat").delete().eq("target_id", aktif.id).in("siswa_id", murid.map((m) => m.id));
-      if (error) setMsg(error.message);
-    }
-    setBusy(false);
-    muat();
-  }
-
-  async function ubahTanggal(m: Murid, tanggal: string) {
-    const ada = setorAktif.get(m.id);
-    if (!ada || !tanggal) return;
-    setSetor((p) => p.map((x) => (x.id === ada.id ? { ...x, tanggal } : x)));
-    const { error } = await db.from("setor_mufradhat").update({ tanggal }).eq("id", ada.id);
-    if (error) setMsg(error.message);
-  }
-
-  function buka(t?: Target) {
-    setForm(t ? { id: t.id, judul: t.judul, keterangan: t.keterangan ?? "", batas: t.batas ?? "" } : { id: "", judul: "", keterangan: "", batas: "" });
-    setModal(true);
-  }
-
-  async function simpan(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    const payload = { kelas_id: kelasId, judul: form.judul.trim(), keterangan: form.keterangan.trim() || null, batas: form.batas || null };
-    const res = form.id ? await db.from("target_mufradhat").update(payload).eq("id", form.id) : await db.from("target_mufradhat").insert(payload).select().single();
-    setBusy(false);
-    if (res.error) {
-      setMsg(res.error.message);
-      return;
-    }
-    setModal(false);
-    setMsg(form.id ? "Target diperbarui." : "Target dibuat.");
-    await muat();
-    if (!form.id && (res as any).data?.id) setPilih((res as any).data.id);
-  }
-
-  async function hapusTarget() {
-    if (!aktif) return;
-    const { error } = await db.from("target_mufradhat").delete().eq("id", aktif.id);
-    setHapus(false);
-    if (error) {
-      setMsg(error.message);
-      return;
-    }
-    setMsg("Target dihapus.");
-    muat();
-  }
-
-  const tampil = murid.filter((m) => !q.trim() || m.nama_lengkap.toLowerCase().includes(q.trim().toLowerCase()));
-
-  return (
-    <div className="studentPanel">
-      <div className="toolbar piketBar">
-        <Button variant="primary" onClick={() => buka()} disabled={!kelasId}>
-          <Plus size={16} aria-hidden="true" />
-          Target baru
-        </Button>
-        {aktif && (
-          <>
-            <Button variant="secondary" onClick={() => buka(aktif)}>
-              <Pencil size={15} aria-hidden="true" />
-              Ubah
-            </Button>
-            <Button variant="secondary" onClick={() => setHapus(true)}>
-              <Trash2 size={15} aria-hidden="true" />
-              Hapus
-            </Button>
-          </>
-        )}
-      </div>
-
-      {!!target.length && (
-        <div className="rombelFilter" role="group" aria-label="Target mufradhat" style={{ margin: "14px 0" }}>
-          {target.map((t) => (
-            <button key={t.id} type="button" aria-pressed={t.id === pilih} className={t.id === pilih ? "rombel on" : "rombel"} onClick={() => setPilih(t.id)}>
-              {t.judul}
-              <span>
-                {jumlah(t.id)}/{murid.length}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {aktif && (
-        <>
-          <div className="sumRow">
-            <span className="sumChip">
-              Sudah setor: <b>{sudah}</b>
-            </span>
-            <span className="sumChip">
-              Belum: <b>{Math.max(0, murid.length - sudah)}</b>
-            </span>
-            <span className="sumChip">
-              Selesai: <b>{persen}%</b>
-            </span>
-            {aktif.batas && (
-              <span className="sumChip">
-                Batas: <b>{tglPendek(aktif.batas)}</b>
-              </span>
-            )}
-          </div>
-          {aktif.keterangan && <p className="muted" style={{ margin: "6px 0 12px" }}>{aktif.keterangan}</p>}
-
-          <div className="toolbar piketBar">
-            <div className="recess">
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama siswa" aria-label="Cari siswa" />
-            </div>
-            <Button variant="primary" onClick={() => semua(true)} disabled={busy || !murid.length}>
-              <CheckCheck size={16} aria-hidden="true" />
-              Tandai semua
-            </Button>
-            <Button variant="secondary" onClick={() => semua(false)} disabled={busy || !sudah}>
-              Kosongkan
-            </Button>
-          </div>
-
-          <div className="studentTable">
-            <table>
-              <thead>
-                <tr>
-                  <th>No</th>
-                  <th>Siswa</th>
-                  <th>Setor</th>
-                  <th>Tanggal setor</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tampil.map((m, i) => {
-                  const s = setorAktif.get(m.id);
-                  return (
-                    <tr key={m.id} className={s ? "picked" : undefined}>
-                      <td>{i + 1}</td>
-                      <td>
-                        <b>{m.nama_lengkap}</b>
-                        <br />
-                        <small>NIS {m.nis || "-"}</small>
-                      </td>
-                      <td>
-                        <input type="checkbox" checked={!!s} onChange={() => toggle(m)} aria-label={`Sudah setor: ${m.nama_lengkap}`} style={{ width: 22, height: 22 }} />
-                      </td>
-                      <td>{s ? <input type="date" value={s.tanggal} onChange={(e) => ubahTanggal(m, e.target.value)} aria-label="Tanggal setor" /> : <span className="muted">-</span>}</td>
-                    </tr>
-                  );
-                })}
-                {!tampil.length && (
-                  <tr>
-                    <td colSpan={4} className="emptyRow">
-                      Tidak ada siswa aktif di kelas ini.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
-      {!aktif && (
-        <div className="empty" style={{ padding: "28px 8px" }}>
-          <b>Belum ada target mufradhat</b>
-          <p>{kelasId ? "Buat target pertama, misalnya “Mufradhat Bab 1”, lalu centang siswa yang sudah setor." : "Pilih kelas terlebih dahulu."}</p>
-        </div>
-      )}
-
-      <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent title={form.id ? "Ubah target" : "Target mufradhat baru"} description="Satu target berlaku untuk seluruh siswa di kelas ini." style={{ width: "min(calc(100vw - 32px), 520px)" }}>
-          <form onSubmit={simpan} className="formStack">
-            <Input label="Judul target" required placeholder="Contoh: Mufradhat Bab 1" value={form.judul} onChange={(e) => setForm((p) => ({ ...p, judul: e.target.value }))} />
-            <Textarea label="Keterangan (opsional)" rows={3} value={form.keterangan} onChange={(e) => setForm((p) => ({ ...p, keterangan: e.target.value }))} />
-            <Input label="Batas setor (opsional)" type="date" value={form.batas} onChange={(e) => setForm((p) => ({ ...p, batas: e.target.value }))} />
-            <div className="actions">
-              <DialogClose asChild>
-                <Button variant="secondary">Batal</Button>
-              </DialogClose>
-              <Button type="submit" variant="primary" loading={busy}>
-                Simpan
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={hapus} onOpenChange={setHapus}>
-        <DialogContent title="Hapus target ini?" description="Semua catatan setor untuk target ini ikut terhapus.">
-          <div className="actions" style={{ marginTop: 0 }}>
-            <DialogClose asChild>
-              <Button variant="secondary">Batal</Button>
-            </DialogClose>
-            <Button variant="danger" onClick={hapusTarget}>
-              Hapus target
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-/* --------------------------- Kehadiran khulasoh --------------------------- */
-
-function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[]; setMsg: (m: string) => void }) {
+function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, utama, judul, semuaLabel, pakaiMateri }: Props) {
   const hariIni = iso(new Date());
   const [mode, setMode] = useState<"catat" | "rekap">("catat");
   const [tanggal, setTanggal] = useState(hariIni);
   const [bulan, setBulan] = useState(hariIni.slice(0, 7));
-  const [status, setStatus] = useState<Record<string, Status>>({});
+  const [status, setStatus] = useState<Record<string, string>>({});
+  const [materi, setMateri] = useState("");
   const [sudahAda, setSudahAda] = useState(false);
   const [rekap, setRekap] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
+
+  const salahTabel = (m: string) =>
+    /relation|does not exist/i.test(m) ? "Tabel belum ada. Jalankan dulu file SQL menu Wali Kelas di Supabase SQL Editor." : m;
 
   useEffect(() => {
     if (mode !== "catat" || !kelasId) return;
     let batal = false;
     (async () => {
       const ids = murid.map((m) => m.id);
-      const peta: Record<string, Status> = {};
-      ids.forEach((id) => (peta[id] = "Hadir"));
+      const peta: Record<string, string> = {};
+      ids.forEach((id) => (peta[id] = awal));
       let ada = false;
+      let mt = "";
       if (ids.length) {
-        const { data, error } = await db.from("khulasoh_hadir").select("siswa_id,status").eq("tanggal", tanggal).in("siswa_id", ids);
+        const { data, error } = await db.from(tabel).select("*").eq("tanggal", tanggal).in("siswa_id", ids);
         if (batal) return;
-        if (error) setMsg(/relation|does not exist/i.test(error.message) ? "Tabel belum ada. Jalankan dulu supabase/wali_kelas.sql di Supabase SQL Editor." : error.message);
+        if (error) setMsg(salahTabel(error.message));
         (data ?? []).forEach((r: any) => {
-          if ((STATUS as readonly string[]).includes(r.status)) {
+          if (pilihan.includes(r.status)) {
             peta[r.siswa_id] = r.status;
             ada = true;
+            if (r.materi && !mt) mt = r.materi;
           }
         });
       }
       setStatus(peta);
+      setMateri(mt);
       setSudahAda(ada);
     })();
     return () => {
       batal = true;
     };
-  }, [mode, kelasId, tanggal, murid, setMsg]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, kelasId, tanggal, murid, tabel]);
 
   useEffect(() => {
     if (mode !== "rekap" || !murid.length) {
@@ -462,62 +236,109 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
     let batal = false;
     (async () => {
       const [y, m] = bulan.split("-").map(Number);
-      const awal = `${y}-${pad(m)}-01`;
-      const akhir = iso(new Date(y, m, 0));
       const { data, error } = await db
-        .from("khulasoh_hadir")
-        .select("siswa_id,status,tanggal")
-        .gte("tanggal", awal)
-        .lte("tanggal", akhir)
+        .from(tabel)
+        .select("*")
+        .gte("tanggal", `${y}-${pad(m)}-01`)
+        .lte("tanggal", iso(new Date(y, m, 0)))
         .in("siswa_id", murid.map((x) => x.id))
         .range(0, 9999);
       if (batal) return;
-      if (error) setMsg(error.message);
+      if (error) setMsg(salahTabel(error.message));
       setRekap(data ?? []);
     })();
     return () => {
       batal = true;
     };
-  }, [mode, bulan, murid, setMsg]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, bulan, murid, tabel]);
 
-  function semuaHadir() {
-    const p: Record<string, Status> = {};
-    murid.forEach((m) => (p[m.id] = "Hadir"));
+  function semua(s: string) {
+    const p: Record<string, string> = {};
+    murid.forEach((m) => (p[m.id] = s));
     setStatus(p);
   }
 
   async function simpan() {
     setBusy(true);
-    const rows = murid.map((m) => ({ siswa_id: m.id, kelas_id: kelasId, tanggal, status: status[m.id] ?? "Hadir" }));
-    const { error } = await db.from("khulasoh_hadir").upsert(rows, { onConflict: "tanggal,siswa_id" });
+    const rows = murid.map((m) => ({
+      siswa_id: m.id,
+      kelas_id: kelasId,
+      tanggal,
+      status: status[m.id] ?? awal,
+      ...(pakaiMateri ? { materi: materi.trim() || null } : {}),
+    }));
+    const { error } = await db.from(tabel).upsert(rows, { onConflict: "tanggal,siswa_id" });
     setBusy(false);
-    if (error) setMsg(error.message);
+    if (error) setMsg(salahTabel(error.message));
     else {
       setSudahAda(true);
-      setMsg("Kehadiran khulasoh berhasil disimpan.");
+      setMsg("Data berhasil disimpan.");
     }
   }
 
-  const hitung = (s: Status) => murid.filter((m) => status[m.id] === s).length;
+  const hitung = (s: string) => murid.filter((m) => status[m.id] === s).length;
 
-  const baris = useMemo(() => {
-    const hari = new Set(rekap.map((r) => r.tanggal)).size;
+  const hasil = useMemo(() => {
+    const tgl = new Set(rekap.map((r) => r.tanggal));
+    const daftarMateri = Array.from(
+      new Map(rekap.filter((r) => r.materi).map((r) => [r.tanggal, `${tglPendek(r.tanggal)}: ${r.materi}`])).entries(),
+    )
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map((x) => x[1]);
     return {
-      hari,
+      pertemuan: tgl.size,
+      materi: daftarMateri,
       data: murid.map((m) => {
-        const c: Record<Status, number> = { Hadir: 0, Izin: 0, Sakit: 0, Alpa: 0 };
-        rekap.filter((r) => r.siswa_id === m.id).forEach((r) => (c[r.status as Status] += 1));
-        const total = c.Hadir + c.Izin + c.Sakit + c.Alpa;
-        return { m, c, persen: total ? Math.round((c.Hadir / total) * 100) : 0 };
+        const c: Record<string, number> = {};
+        pilihan.forEach((p) => (c[p] = 0));
+        rekap.filter((r) => r.siswa_id === m.id).forEach((r) => (c[r.status] = (c[r.status] ?? 0) + 1));
+        const total = pilihan.reduce((n, p) => n + c[p], 0);
+        return { m, c, persen: total ? Math.round((c[utama] / total) * 100) : 0 };
       }),
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rekap, murid]);
+
+  const [yy, mm] = bulan.split("-").map(Number);
+  const namaBulan = `${BULAN[(mm || 1) - 1]} ${yy}`;
+
+  async function unduh() {
+    const XLSX = await import("xlsx");
+    const aoa: any[][] = [
+      [judul],
+      [`Kelas ${kelasNama} - ${namaBulan}`],
+      [],
+      ["No", "Nama", ...pilihan, `% ${utama}`],
+      ...hasil.data.map(({ m, c, persen }, i) => [i + 1, m.nama_lengkap, ...pilihan.map((p) => c[p]), persen]),
+    ];
+    if (hasil.materi.length) aoa.push([], ["Materi"], ...hasil.materi.map((x) => [x]));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Rekap");
+    XLSX.writeFile(wb, `${judul.replace(/\s+/g, "_")}_${kelasNama}_${bulan}.xlsx`);
+  }
+
+  function cetak() {
+    const kepala = pilihan.map((p) => `<th>${esc(p)}</th>`).join("");
+    const isi = hasil.data
+      .map(({ m, c, persen }, i) => `<tr><td>${i + 1}</td><td class="n">${esc(m.nama_lengkap)}</td>${pilihan.map((p) => `<td>${c[p]}</td>`).join("")}<td>${persen}%</td></tr>`)
+      .join("");
+    const mt = hasil.materi.length ? `<p style="margin-top:14px"><b>Materi:</b></p><ul>${hasil.materi.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    bukaCetak(
+      `${judul} ${kelasNama} ${namaBulan}`,
+      `<div style="text-align:center;font-weight:bold;font-size:13pt">${esc(judul.toUpperCase())}</div>
+       <div style="text-align:center;margin-bottom:14px">Kelas ${esc(kelasNama)} · ${esc(namaBulan)} · ${hasil.pertemuan} pertemuan</div>
+       <table class="rk"><thead><tr><th>No</th><th>Nama</th>${kepala}<th>% ${esc(utama)}</th></tr></thead><tbody>${isi}</tbody></table>${mt}`,
+      ".rk{width:100%;border-collapse:collapse;font-size:11pt}.rk th,.rk td{border:1px solid #000;padding:4px 6px;text-align:center}.rk td.n{text-align:left}",
+    );
+  }
 
   return (
     <div className="studentPanel">
       <div className="segGroup" style={{ marginBottom: 14 }}>
         <button type="button" className={"seg" + (mode === "catat" ? " on" : "")} onClick={() => setMode("catat")}>
-          Catat kehadiran
+          Catat
         </button>
         <button type="button" className={"seg" + (mode === "rekap" ? " on" : "")} onClick={() => setMode("rekap")}>
           Rekap bulanan
@@ -541,15 +362,20 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
                 </Button>
               )}
             </div>
-            <Button variant="secondary" onClick={semuaHadir} disabled={!murid.length}>
+            <Button variant="secondary" onClick={() => semua(utama)} disabled={!murid.length}>
               <CheckCheck size={16} aria-hidden="true" />
-              Hadir semua
+              {semuaLabel}
             </Button>
             <Button variant="primary" onClick={simpan} loading={busy} disabled={!murid.length}>
               <Save size={16} aria-hidden="true" />
               Simpan
             </Button>
           </div>
+          {pakaiMateri && (
+            <div className="recess" style={{ margin: "10px 0 0" }}>
+              <input value={materi} onChange={(e) => setMateri(e.target.value)} placeholder="Materi / bab mufradhat hari ini (opsional)" aria-label="Materi" />
+            </div>
+          )}
           <p className="muted" style={{ margin: "8px 0" }}>
             {tglPanjang(tanggal)}
             {sudahAda ? " · sudah tercatat" : " · belum dicatat"}
@@ -557,7 +383,7 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
 
           {!!murid.length && (
             <div className="sumRow">
-              {STATUS.map((s) => (
+              {pilihan.map((s) => (
                 <span key={s} className="sumChip">
                   {s}: <b>{hitung(s)}</b>
                 </span>
@@ -571,7 +397,7 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
                 <tr>
                   <th>No</th>
                   <th>Siswa</th>
-                  <th>Kehadiran</th>
+                  <th>Keterangan</th>
                 </tr>
               </thead>
               <tbody>
@@ -585,8 +411,8 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
                     </td>
                     <td>
                       <div className="segGroup">
-                        {STATUS.map((s) => (
-                          <button key={s} type="button" className={"seg " + s + (status[m.id] === s ? " on" : "")} onClick={() => setStatus((p) => ({ ...p, [m.id]: s }))}>
+                        {pilihan.map((s) => (
+                          <button key={s} type="button" className={"seg " + kelasSeg(s) + (status[m.id] === s ? " on" : "")} onClick={() => setStatus((p) => ({ ...p, [m.id]: s }))}>
                             {s}
                           </button>
                         ))}
@@ -612,8 +438,16 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
           <div className="toolbar piketBar">
             <input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} aria-label="Bulan" />
             <span className="sumChip">
-              Pertemuan tercatat: <b>{baris.hari}</b>
+              Pertemuan tercatat: <b>{hasil.pertemuan}</b>
             </span>
+            <Button variant="secondary" onClick={unduh} disabled={!murid.length}>
+              <Download size={16} aria-hidden="true" />
+              Excel
+            </Button>
+            <Button variant="secondary" onClick={cetak} disabled={!murid.length}>
+              <Printer size={16} aria-hidden="true" />
+              Cetak
+            </Button>
           </div>
           <div className="studentTable">
             <table>
@@ -621,24 +455,22 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
                 <tr>
                   <th>No</th>
                   <th>Siswa</th>
-                  <th>Hadir</th>
-                  <th>Izin</th>
-                  <th>Sakit</th>
-                  <th>Alpa</th>
-                  <th>% Hadir</th>
+                  {pilihan.map((p) => (
+                    <th key={p}>{p}</th>
+                  ))}
+                  <th>% {utama}</th>
                 </tr>
               </thead>
               <tbody>
-                {baris.data.map(({ m, c, persen }, i) => (
+                {hasil.data.map(({ m, c, persen }, i) => (
                   <tr key={m.id}>
                     <td>{i + 1}</td>
                     <td>
                       <b>{m.nama_lengkap}</b>
                     </td>
-                    <td>{c.Hadir}</td>
-                    <td>{c.Izin}</td>
-                    <td>{c.Sakit}</td>
-                    <td>{c.Alpa}</td>
+                    {pilihan.map((p) => (
+                      <td key={p}>{c[p]}</td>
+                    ))}
                     <td>
                       <b>{persen}%</b>
                     </td>
@@ -646,7 +478,7 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
                 ))}
                 {!murid.length && (
                   <tr>
-                    <td colSpan={7} className="emptyRow">
+                    <td colSpan={pilihan.length + 3} className="emptyRow">
                       Tidak ada siswa aktif di kelas ini.
                     </td>
                   </tr>
@@ -654,6 +486,16 @@ function Khulasoh({ kelasId, murid, setMsg }: { kelasId: string; murid: Murid[];
               </tbody>
             </table>
           </div>
+          {!!hasil.materi.length && (
+            <div style={{ marginTop: 14 }}>
+              <b>Materi bulan ini</b>
+              <ul style={{ margin: "6px 0 0 18px" }}>
+                {hasil.materi.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
     </div>
