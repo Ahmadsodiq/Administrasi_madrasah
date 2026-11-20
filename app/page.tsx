@@ -386,7 +386,7 @@ export default function Page() {
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 
-        <div className="view" key={active}>
+        <div className={isDashboard ? "view dash" : "view"} key={active}>
           {active === "Data Siswa" && <ModulSiswa />}
           {active === "Data Guru" && <DataGuru />}
           {active === "Piket" && <Piket />}
@@ -478,22 +478,21 @@ export default function Page() {
                     ))}
                   </ul>
                 </section>
+                <section className="panel mini" aria-label="Aksi cepat">
+                  <h3>Mulai pekerjaan</h3>
+                  {nav.slice(1, 5).map(([n, I], i) => (
+                    <button className="quick" key={n} onClick={() => setActive(n)}>
+                      <span>
+                        <i className={`quickIcon tone-${TONES[i % TONES.length]}`}>
+                          <I size={18} strokeWidth={1.9} aria-hidden="true" />
+                        </i>
+                        {sc(n)}
+                      </span>
+                      <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  ))}
+                </section>
               </div>
-
-              <section className="panel mini" aria-label="Aksi cepat">
-                <h3>Mulai pekerjaan</h3>
-                {nav.slice(1, 5).map(([n, I], i) => (
-                  <button className="quick" key={n} onClick={() => setActive(n)}>
-                    <span>
-                      <i className={`quickIcon tone-${TONES[i % TONES.length]}`}>
-                        <I size={18} strokeWidth={1.9} aria-hidden="true" />
-                      </i>
-                      {sc(n)}
-                    </span>
-                    <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                ))}
-              </section>
             </>
           )}
 
