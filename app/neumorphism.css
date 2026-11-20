@@ -1195,3 +1195,79 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
   .view.dash .mini { gap: 8px; align-content: start; grid-template-rows: auto; grid-auto-rows: clamp(44px, 9vh, 80px); }
   .view.dash .mini h3 { margin-bottom: 4px; }
 }
+
+/* ===== Analytic overview (dashboard) ===== */
+.anChips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.anChips .sumChip { white-space: nowrap; }
+.anChart {
+  flex: 1;
+  min-height: 150px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 6px;
+}
+.anY { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--text-muted); text-align: right; }
+.anPlot { position: relative; min-height: 0; }
+.anPlot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.anGrid line { stroke: var(--nm-d); stroke-opacity: 0.5; stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.anArea { fill: var(--t); fill-opacity: 0.16; }
+.anLine {
+  fill: none;
+  stroke: var(--t);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--t) 45%, transparent));
+}
+.anDot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--t);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t) 25%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.anX { grid-column: 2; display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+.anKosong { margin: auto; text-align: center; }
+.anBars { gap: 14px; padding-top: 6px; }
+.anStack { display: flex; gap: 2px; padding: 3px; }
+.anStack i { display: block; height: 100%; border-radius: 6px; background: var(--t); min-width: 0; box-shadow: none; }
+.anCols { flex: 1; min-height: 140px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.anCol { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 6px; min-height: 0; }
+.anCol b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.anCol small { font-size: 11px; color: var(--text-muted); }
+.anBar {
+  width: 100%;
+  max-width: 38px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--nm-inset);
+  padding: 3px;
+}
+.anBar i {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  background: var(--t);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--t) 50%, transparent);
+  transform-origin: bottom;
+  animation: growY 800ms var(--ease) both;
+}
+@keyframes growY { from { transform: scaleY(0); } }
+@media (min-width: 951px) and (min-height: 560px) {
+  .view.dash .anChart { min-height: 96px; }
+  .view.dash .anCols { min-height: 90px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anBar i { animation: none; }
+}
+
+.anChips .sumChip { font-size: 12px; padding: 4px 10px; }
+.anBars .barRow { grid-template-columns: 58px minmax(0, 1fr) 34px; gap: 10px; }
