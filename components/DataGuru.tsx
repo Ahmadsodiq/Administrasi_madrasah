@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Plus, Pencil, Trash2, UserRound, X, Save, RefreshCw, Upload, Download } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { fotoSrc } from "../lib/foto";
@@ -30,6 +30,10 @@ export default function DataGuru() {
   const [q, setQ] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [modal, setModal] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (modal) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [modal]);
   const [importOpen, setImportOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, any>>(kosong);
@@ -129,6 +133,79 @@ export default function DataGuru() {
         </div>
       </div>
 
+      {modal && (
+        <div className="formInline" ref={formRef}>
+          <form className="studentModal" onSubmit={save}>
+            <div className="modalTitle">
+              <div>
+                <p className="eyebrow">FORM GURU</p>
+                <h3>{editId ? "Edit Guru" : "Tambah Guru"}</h3>
+              </div>
+              <button type="button" className="iconBtn" onClick={() => setModal(false)}>
+                <X />
+              </button>
+            </div>
+
+            <div className="formGrid">
+              <label className="fullSpan">
+                Nama Lengkap (tanpa gelar) *
+                <input required value={form.nama_lengkap} onChange={(e) => setForm((f) => ({ ...f, nama_lengkap: e.target.value }))} />
+              </label>
+              {F("Gelar Depan", "gelar_depan")}
+              {F("Gelar Belakang", "gelar_belakang")}
+              {F("NIK", "nik")}
+              {F("NIP", "nip")}
+              {F("NUPTK", "nuptk")}
+              <label>
+                Jenis Kelamin
+                <select value={form.jenis_kelamin} onChange={(e) => setForm((f) => ({ ...f, jenis_kelamin: e.target.value }))}>
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
+              </label>
+              {F("Tempat Lahir", "tempat_lahir")}
+              {F("Tanggal Lahir", "tanggal_lahir", "date")}
+              {F("Agama", "agama")}
+              {F("No. HP", "no_hp")}
+              {F("Email", "email", "email")}
+              {F("Alamat", "alamat", "text", true)}
+              {F("Status Kepegawaian (PNS / PPPK / GTY / GTT ...)", "status_kepegawaian")}
+              {F("Jabatan", "jabatan")}
+              {F("Pendidikan Terakhir", "pendidikan_terakhir")}
+              {F("Golongan / Pangkat", "golongan")}
+              {F("Mata Pelajaran yang Diajarkan", "mata_pelajaran")}
+              {F("Tugas Tambahan (wali kelas, kepala lab, ...)", "tugas_tambahan")}
+              {F("TMT Mengajar", "tmt_mengajar", "date")}
+              <label>
+                Sertifikasi
+                <select value={form.sertifikasi} onChange={(e) => setForm((f) => ({ ...f, sertifikasi: e.target.value }))}>
+                  <option>Belum</option>
+                  <option>Sudah</option>
+                </select>
+              </label>
+              <label>
+                Status
+                <select value={form.aktif} onChange={(e) => setForm((f) => ({ ...f, aktif: e.target.value }))}>
+                  <option value="true">Aktif</option>
+                  <option value="false">Nonaktif</option>
+                </select>
+              </label>
+              {F("Link foto (Google Drive, dibagikan ke \"siapa saja yang memiliki link\")", "foto_url", "text", true)}
+            </div>
+
+            <div className="actions">
+              <button type="button" className="secondary" onClick={() => setModal(false)}>
+                Batal
+              </button>
+              <button className="primary" disabled={busy}>
+                <Save size={16} />
+                {busy ? "Menyimpan..." : "Simpan"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {msg && (
         <div className="notice">
           {msg}
@@ -223,78 +300,6 @@ export default function DataGuru() {
 
       {importOpen && <ImportGuru existing={rows} onClose={() => setImportOpen(false)} onDone={load} />}
 
-      {modal && (
-        <div className="modalShade" onMouseDown={() => setModal(false)}>
-          <form className="studentModal" onSubmit={save} onMouseDown={(e) => e.stopPropagation()}>
-            <div className="modalTitle">
-              <div>
-                <p className="eyebrow">FORM GURU</p>
-                <h3>{editId ? "Edit Guru" : "Tambah Guru"}</h3>
-              </div>
-              <button type="button" className="iconBtn" onClick={() => setModal(false)}>
-                <X />
-              </button>
-            </div>
-
-            <div className="formGrid">
-              <label className="fullSpan">
-                Nama Lengkap (tanpa gelar) *
-                <input required value={form.nama_lengkap} onChange={(e) => setForm((f) => ({ ...f, nama_lengkap: e.target.value }))} />
-              </label>
-              {F("Gelar Depan", "gelar_depan")}
-              {F("Gelar Belakang", "gelar_belakang")}
-              {F("NIK", "nik")}
-              {F("NIP", "nip")}
-              {F("NUPTK", "nuptk")}
-              <label>
-                Jenis Kelamin
-                <select value={form.jenis_kelamin} onChange={(e) => setForm((f) => ({ ...f, jenis_kelamin: e.target.value }))}>
-                  <option value="L">Laki-laki</option>
-                  <option value="P">Perempuan</option>
-                </select>
-              </label>
-              {F("Tempat Lahir", "tempat_lahir")}
-              {F("Tanggal Lahir", "tanggal_lahir", "date")}
-              {F("Agama", "agama")}
-              {F("No. HP", "no_hp")}
-              {F("Email", "email", "email")}
-              {F("Alamat", "alamat", "text", true)}
-              {F("Status Kepegawaian (PNS / PPPK / GTY / GTT ...)", "status_kepegawaian")}
-              {F("Jabatan", "jabatan")}
-              {F("Pendidikan Terakhir", "pendidikan_terakhir")}
-              {F("Golongan / Pangkat", "golongan")}
-              {F("Mata Pelajaran yang Diajarkan", "mata_pelajaran")}
-              {F("Tugas Tambahan (wali kelas, kepala lab, ...)", "tugas_tambahan")}
-              {F("TMT Mengajar", "tmt_mengajar", "date")}
-              <label>
-                Sertifikasi
-                <select value={form.sertifikasi} onChange={(e) => setForm((f) => ({ ...f, sertifikasi: e.target.value }))}>
-                  <option>Belum</option>
-                  <option>Sudah</option>
-                </select>
-              </label>
-              <label>
-                Status
-                <select value={form.aktif} onChange={(e) => setForm((f) => ({ ...f, aktif: e.target.value }))}>
-                  <option value="true">Aktif</option>
-                  <option value="false">Nonaktif</option>
-                </select>
-              </label>
-              {F("Link foto (Google Drive, dibagikan ke \"siapa saja yang memiliki link\")", "foto_url", "text", true)}
-            </div>
-
-            <div className="actions">
-              <button type="button" className="secondary" onClick={() => setModal(false)}>
-                Batal
-              </button>
-              <button className="primary" disabled={busy}>
-                <Save size={16} />
-                {busy ? "Menyimpan..." : "Simpan"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
     </section>
   );
 }
