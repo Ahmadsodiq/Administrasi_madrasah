@@ -1141,3 +1141,11 @@ tbody tr.picked { background: color-mix(in srgb, var(--brand) 14%, transparent);
 /* Warna tombol keterangan setor mufradhat */
 .seg.on.Setor { color: var(--success); background: var(--surface); }
 .seg.on.Belum { color: var(--danger); background: var(--surface); }
+
+/* Pilihan rentang bulan di rekap absensi */
+.rentang { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary, inherit); }
+.rentang input[type="month"] { width: auto; min-width: 160px; }
+@media (max-width: 650px) {
+  .rentang { width: 100%; justify-content: space-between; }
+  .rentang input[type="month"] { flex: 1; min-width: 0; }
+}
