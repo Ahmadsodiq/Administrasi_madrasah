@@ -15,7 +15,6 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronRight,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -27,6 +26,7 @@ import DataGuru from "../components/DataGuru";
 import Piket from "../components/Piket";
 import WaliKelas from "../components/WaliKelas";
 import SideNav from "../components/SideNav";
+import AnalitikDashboard from "../components/AnalitikDashboard";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { Button } from "../components/arc/button/button";
@@ -78,8 +78,6 @@ const bkNav = [
   ["Riwayat Siswa", Users],
   ["Dokumen BK", FileText],
 ] as const;
-
-const TONES = ["yellow", "teal", "orange", "purple"];
 
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null);
@@ -327,16 +325,7 @@ export default function Page() {
     { label: "Pelanggaran", value: counts.pelanggaran, context: "Kasus tercatat", icon: TriangleAlert, tone: "orange" },
     { label: "Layanan BK", value: counts.layanan, context: "Sesi layanan", icon: HeartHandshake, tone: "purple" },
   ];
-  const total = stats.reduce((n, x) => n + x.value, 0);
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
-  const CIRC = 2 * Math.PI * 46;
-  let acc = 0;
-  const donut = stats.map((x) => {
-    const len = total ? (x.value / total) * CIRC : 0;
-    const d = { label: x.label, tone: x.tone, len: Math.max(0, len - (total && len > 4 ? 3 : 0)), off: acc };
-    acc += len;
-    return d;
-  });
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
     active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
@@ -425,73 +414,7 @@ export default function Page() {
               </section>
 
               <div className="grid">
-                <section className="panel" aria-label="Perbandingan data">
-                  <div className="panelHead">
-                    <h3>Perbandingan data</h3>
-                    <span className="pill">{total.toLocaleString("id-ID")} catatan</span>
-                  </div>
-                  <div className="bars">
-                    {stats.map((x) => (
-                      <div className="barRow" key={x.label}>
-                        <span>{x.label}</span>
-                        <div className="barTrack">
-                          <i className={`tone-${x.tone}`} style={{ width: `${Math.max(3, Math.round((x.value / maxStat) * 100))}%` }} />
-                        </div>
-                        <b>{x.value.toLocaleString("id-ID")}</b>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="panel donutPanel" aria-label="Komposisi data">
-                  <div className="panelHead">
-                    <h3>Komposisi</h3>
-                  </div>
-                  <div className="donutWrap">
-                    <svg viewBox="0 0 120 120" role="img" aria-label="Komposisi data">
-                      <circle className="ringBg" cx="60" cy="60" r="46" />
-                      {donut.map((d) => (
-                        <circle
-                          key={d.label}
-                          className={`ringSeg tone-${d.tone}`}
-                          cx="60"
-                          cy="60"
-                          r="46"
-                          strokeDasharray={`${d.len} ${CIRC - d.len}`}
-                          strokeDashoffset={-d.off}
-                          transform="rotate(-90 60 60)"
-                        />
-                      ))}
-                    </svg>
-                    <div className="donutCenter">
-                      <strong>{total.toLocaleString("id-ID")}</strong>
-                      <small>Total</small>
-                    </div>
-                  </div>
-                  <ul className="legend">
-                    {stats.map((x) => (
-                      <li key={x.label}>
-                        <i className={`dot tone-${x.tone}`} />
-                        {x.label}
-                        <b>{x.value.toLocaleString("id-ID")}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                <section className="panel mini" aria-label="Aksi cepat">
-                  <h3>Mulai pekerjaan</h3>
-                  {nav.slice(1, 5).map(([n, I], i) => (
-                    <button className="quick" key={n} onClick={() => setActive(n)}>
-                      <span>
-                        <i className={`quickIcon tone-${TONES[i % TONES.length]}`}>
-                          <I size={18} strokeWidth={1.9} aria-hidden="true" />
-                        </i>
-                        {sc(n)}
-                      </span>
-                      <ChevronRight size={17} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  ))}
-                </section>
+                <AnalitikDashboard />
               </div>
             </>
           )}
