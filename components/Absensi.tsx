@@ -26,6 +26,7 @@ export default function Absensi() {
   const [msg, setMsg] = useState("");
   const [mode, setMode] = useState<"catat" | "rekap">("catat");
   const [bulan, setBulan] = useState(today().slice(0, 7));
+  const [bulanAkhir, setBulanAkhir] = useState(today().slice(0, 7));
   const [rekap, setRekap] = useState<any[]>([]);
 
   useEffect(() => {
@@ -123,6 +124,10 @@ export default function Absensi() {
     setMsg(error ? error.message : "Absensi berhasil disimpan.");
   }
 
+  // urutan bulan selalu benar walaupun pengguna memilih terbalik
+  const dari = bulan <= bulanAkhir ? bulan : bulanAkhir;
+  const sampai = bulan <= bulanAkhir ? bulanAkhir : bulan;
+
   useEffect(() => {
     if (mode !== "rekap" || !murid.length) {
       setRekap([]);
@@ -130,8 +135,9 @@ export default function Absensi() {
     }
     let batal = false;
     (async () => {
-      const [y, m] = bulan.split("-").map(Number);
-      const akhir = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`;
+      const [y, m] = dari.split("-").map(Number);
+      const [y2, m2] = sampai.split("-").map(Number);
+      const akhir = `${y2}-${pad(m2)}-${pad(new Date(y2, m2, 0).getDate())}`;
       const { data, error } = await db
         .from("absensi_siswa")
         .select("siswa_id,status,tanggal")
@@ -146,10 +152,13 @@ export default function Absensi() {
     return () => {
       batal = true;
     };
-  }, [mode, bulan, murid]);
+  }, [mode, dari, sampai, murid]);
 
-  const [yy, mm] = bulan.split("-").map(Number);
-  const namaBulan = `${BULAN[(mm || 1) - 1]} ${yy}`;
+  const namaBln = (v: string) => {
+    const [y, m] = v.split("-").map(Number);
+    return `${BULAN[(m || 1) - 1]} ${y}`;
+  };
+  const namaBulan = dari === sampai ? namaBln(dari) : `${namaBln(dari)} s.d. ${namaBln(sampai)}`;
   const kelasNama = kelas.find((k) => k.id === kelasId)?.nama_kelas ?? "";
 
   const hasil = useMemo(() => {
@@ -180,7 +189,7 @@ export default function Absensi() {
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Rekap");
-    XLSX.writeFile(wb, `Rekap_Absensi_${kelasNama}_${bulan}.xlsx`);
+    XLSX.writeFile(wb, `Rekap_Absensi_${kelasNama}_${dari}${dari === sampai ? "" : "_sd_" + sampai}.xlsx`);
   }
 
   function cetak() {
@@ -190,7 +199,7 @@ export default function Absensi() {
     bukaCetak(
       `Rekap Absensi ${kelasNama} ${namaBulan}`,
       `<div style="text-align:center;font-weight:bold;font-size:13pt">REKAP ABSENSI SISWA</div>
-       <div style="text-align:center;margin-bottom:14px">Kelas ${esc(kelasNama)} &middot; Bulan ${esc(namaBulan)} &middot; ${hasil.hari} hari tercatat</div>
+       <div style="text-align:center;margin-bottom:14px">Kelas ${esc(kelasNama)} &middot; ${dari === sampai ? "Bulan" : "Periode"} ${esc(namaBulan)} &middot; ${hasil.hari} hari tercatat</div>
        <table class="rk"><thead><tr><th>No</th><th>NIS</th><th>Nama</th>${STATUS.map((x) => `<th>${x}</th>`).join("")}<th>% Hadir</th></tr></thead><tbody>${isi}</tbody></table>`,
       ".rk{width:100%;border-collapse:collapse;font-size:11pt}.rk th,.rk td{border:1px solid #000;padding:4px 6px;text-align:center}.rk td.n{text-align:left}",
     );
@@ -235,7 +244,16 @@ export default function Absensi() {
               onChange={(e) => setTanggal(e.target.value || today())}
             />
           ) : (
-            <input type="month" className="selectInset" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} aria-label="Bulan" />
+            <>
+              <label className="rentang">
+                <span>Dari bulan</span>
+                <input type="month" className="selectInset" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} aria-label="Dari bulan" />
+              </label>
+              <label className="rentang">
+                <span>Sampai bulan</span>
+                <input type="month" className="selectInset" value={bulanAkhir} onChange={(e) => e.target.value && setBulanAkhir(e.target.value)} aria-label="Sampai bulan" />
+              </label>
+            </>
           )}
 
           {mode === "catat" ? (
@@ -266,7 +284,7 @@ export default function Absensi() {
         {mode === "rekap" && (
           <>
             <p className="muted" style={{ margin: "4px 0 10px" }}>
-              Rekap absensi <b>{kelasNama ? `Kelas ${kelasNama}` : "kelas"}</b> bulan <b>{namaBulan}</b> · {hasil.hari} hari tercatat
+              Rekap absensi <b>{kelasNama ? `Kelas ${kelasNama}` : "kelas"}</b> {dari === sampai ? "bulan" : "periode"} <b>{namaBulan}</b> · {hasil.hari} hari tercatat
             </p>
             <div className="studentTable">
               <table>
