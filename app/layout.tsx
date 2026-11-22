@@ -7,10 +7,31 @@ import { Geist, Inter } from "next/font/google";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
+const SITUS = "https://www.mtsalqodiri1jember-administrasi.my.id";
+const DESKRIPSI = "Sistem administrasi MTs Al-Qodiri 1 Jember: data siswa, guru, persuratan, BK, dan piket.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITUS),
   title: "Administrasi Madrasah",
+  description: DESKRIPSI,
   // Logo di tab browser: file public/logo.png (ganti file itu untuk mengganti logo)
   icons: { icon: "/logo.png", shortcut: "/logo.png", apple: "/logo.png" },
+  // Tampilan saat link dibagikan (WhatsApp, Facebook, Telegram, dll)
+  openGraph: {
+    type: "website",
+    url: SITUS,
+    siteName: "Administrasi Madrasah",
+    title: "Administrasi Madrasah - MTs Al-Qodiri 1 Jember",
+    description: DESKRIPSI,
+    locale: "id_ID",
+    images: [{ url: "/logo.png", width: 472, height: 472, alt: "Logo MTs Al-Qodiri 1 Jember" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Administrasi Madrasah - MTs Al-Qodiri 1 Jember",
+    description: DESKRIPSI,
+    images: ["/logo.png"],
+  },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

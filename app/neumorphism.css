@@ -1368,3 +1368,8 @@ html[data-warna="jingga"][data-theme="dark"] {
 }
 html[data-warna] .tone-yellow { --t: var(--brand); --tink: var(--brand-ink); }
 html[data-warna] body { background: var(--background); }
+
+/* Logo madrasah (gambar) menggantikan inisial AM */
+.logo.logoImg { background: #fff; padding: 5px; box-shadow: var(--brand-glow); }
+.logo.logoImg img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.loginHead .logo.logoImg { width: 72px; height: 72px; padding: 8px; }

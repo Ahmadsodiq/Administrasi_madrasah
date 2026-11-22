@@ -30,6 +30,7 @@ import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
+import { LOGO_URL } from "../lib/identitas";
 import { Button } from "../components/arc/button/button";
 import { Input } from "../components/arc/input/input";
 import { PasswordField } from "../components/arc/password-field/password-field";
@@ -241,7 +242,10 @@ export default function Page() {
       <main className="loginShell">
         <section className="loginCard">
           <div className="loginHead">
-            <span className="logo">AM</span>
+            <span className="logo logoImg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LOGO_URL} alt="Logo madrasah" />
+            </span>
             <h1>Masuk ke Administrasi Madrasah</h1>
             <p className="muted">Kelola administrasi dan layanan BK dalam satu tempat.</p>
           </div>
@@ -336,7 +340,10 @@ export default function Page() {
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={open ? "side open" : "side"} aria-label="Menu utama">
         <div className="sideBrand">
-          <span className="logo">AM</span>
+          <span className="logo logoImg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LOGO_URL} alt="Logo madrasah" />
+            </span>
           <div>
             <b>Admin madrasah</b>
             <small>{isBK ? "Modul bimbingan konseling" : "Sistem administrasi"}</small>
