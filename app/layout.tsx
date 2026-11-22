@@ -7,7 +7,11 @@ import { Geist, Inter } from "next/font/google";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-export const metadata: Metadata = { title: "Administrasi Madrasah" };
+export const metadata: Metadata = {
+  title: "Administrasi Madrasah",
+  // Logo di tab browser: file public/logo.png (ganti file itu untuk mengganti logo)
+  icons: { icon: "/logo.png", shortcut: "/logo.png", apple: "/logo.png" },
+};
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 // Terapkan tema tersimpan (atau preferensi sistem) sebelum paint agar tidak berkedip.
