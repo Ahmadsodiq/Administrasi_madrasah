@@ -26,6 +26,7 @@ import DataGuru from "../components/DataGuru";
 import Piket from "../components/Piket";
 import WaliKelas from "../components/WaliKelas";
 import SideNav from "../components/SideNav";
+import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
@@ -372,6 +373,7 @@ export default function Page() {
             <Menu size={20} strokeWidth={1.75} />
           </button>
           <h1>{labelHalaman}</h1>
+          <WarnaTema />
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 

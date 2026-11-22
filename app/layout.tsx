@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Administrasi Madrasah" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 // Terapkan tema tersimpan (atau preferensi sistem) sebelum paint agar tidak berkedip.
-const temaAwal = `try{var t=localStorage.getItem("am-theme");if(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}`;
+const temaAwal = `try{var t=localStorage.getItem("am-theme");if(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var w=localStorage.getItem("am-warna");if(w&&/^(zamrud|samudra|ungu|mawar|jingga)$/.test(w))document.documentElement.setAttribute("data-warna",w)}catch(e){}`;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
