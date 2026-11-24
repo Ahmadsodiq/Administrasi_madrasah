@@ -28,9 +28,9 @@ const JENIS = [
   { key: "SAT", label: "SAT", penuh: "Sumatif Akhir Tahun" },
 ] as const;
 
-const NAMA_MADRASAH_KARTU = 'MTs. "UNGGULAN" AL-QODIRI I JEMBER';
+const NAMA_MADRASAH_KARTU = 'MTs. “UNGGULAN” AL-QODIRI I JEMBER';
 const KUNCI_TP = "ku-tahun";
-// Ukuran kertas: lebar x tinggi (cm), jumlah baris per lembar, margin atas dan kiri.
+
 const KERTAS = {
   A4: { nama: "A4", w: 21, h: 29.7, baris: 4, atas: 1.2, kiri: 0.65, size: "A4" },
   F4: { nama: "F4", w: 21.5, h: 33, baris: 5, atas: 1.0, kiri: 0.9, size: "21.5cm 33cm" },
@@ -38,7 +38,6 @@ const KERTAS = {
 type KodeKertas = keyof typeof KERTAS;
 
 const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-// "2026-11-24" menjadi "24 November 2026"; kosong menjadi titik-titik untuk diisi tangan.
 const tglId = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
   return y && m && d ? `${d} ${BLN[m - 1]} ${y}` : "";
@@ -48,52 +47,47 @@ const namaKelas = (m: Murid) => (Array.isArray(m.kelas) ? m.kelas[0]?.nama_kelas
 
 // Ukuran kartu 9,7 cm x 6 cm. Dipakai untuk pratinjau di layar dan untuk cetak.
 const KARTU_CSS = `
-.kartu{width:9.7cm;height:6cm;box-sizing:border-box;border-radius:3mm;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;border:.25mm solid #111;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kartu{width:9.7cm;height:6cm;box-sizing:border-box;border-radius:2.5mm;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;border:.25mm solid #222;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kartu *{box-sizing:border-box}
-.kartu .kxbg{position:absolute;right:.08cm;bottom:.48cm;width:4.35cm;height:auto;opacity:.14;pointer-events:none;z-index:0;filter:saturate(.85)}
-.kartu .kxlg{position:absolute;left:.4cm;top:.3cm;width:1.25cm;height:1.25cm;z-index:1}
+.kartu .kxbg{position:absolute;right:.12cm;bottom:.46cm;width:4.55cm;height:auto;opacity:.15;pointer-events:none;z-index:0;filter:saturate(.8)}
+.kartu .kxlg{position:absolute;left:.52cm;top:.28cm;width:1.3cm;height:1.3cm;z-index:2}
 .kartu .kxlg img{width:100%;height:100%;object-fit:contain}
-.kartu .kxhd{position:absolute;left:1.8cm;top:.3cm;width:6.1cm;height:1.25cm;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.2;z-index:1}
-.kartu .kxhd .t1{font-size:11pt;font-weight:800;letter-spacing:.2pt}
-.kartu .kxhd .t2{font-size:6.8pt;font-weight:700;margin-top:.04cm;white-space:nowrap}
-.kartu .kxhd .t3{font-size:6.8pt;margin-top:.02cm}
-.kartu .kxgr{position:absolute;left:.45cm;top:1.72cm;width:7.4cm;height:.4mm;background:#111;z-index:1}
-.kartu .kxsl{position:absolute;left:7.95cm;top:1.64cm;width:.5cm;height:.12cm;background:repeating-linear-gradient(115deg,#111 0 1mm,transparent 1mm 1.8mm);z-index:1}
-.kartu .kxrb{position:absolute;right:.4cm;top:0;width:1.1cm;height:1.55cm;background:#111;color:#fff;text-align:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);padding-top:.3cm;font-size:7pt;font-weight:800;line-height:1.2;z-index:1}
-.kartu .kxrb small{display:block;font-size:6pt;margin-top:.04cm}
-.kartu .kxdg{display:none;position:absolute;right:1.7cm;top:0;width:1.4cm;height:.6cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm)}
-.kartu .kxsp{position:absolute;left:0;top:3.2cm;width:.3cm;height:1.4cm;background:repeating-linear-gradient(135deg,#111 0 1.1mm,transparent 1.1mm 2.2mm);z-index:1}
-.kartu .kxrw{position:absolute;left:.45cm;display:flex;align-items:center;gap:.2cm;z-index:1}
-.kartu .kxic{width:.58cm;height:.58cm;border-radius:1.3mm;background:#111;display:flex;align-items:center;justify-content:center;flex:none}
-.kartu .kxic svg{width:.36cm;height:.36cm;fill:#fff}
-.kartu .kxtx{position:relative;width:4.6cm;border-bottom:.3mm solid #111;padding-bottom:.04cm;min-height:.58cm;display:flex;flex-direction:column;justify-content:flex-end}
-.kartu .kxtx:after{content:"";position:absolute;right:-.5mm;bottom:-.7mm;width:1.2mm;height:1.2mm;border-radius:50%;background:#111}
-.kartu .kxtx i{font-style:normal;font-size:4.6pt;letter-spacing:1pt;color:#555;font-weight:700;line-height:1}
-.kartu .kxtx b{font-size:7pt;line-height:1.1;font-weight:800;word-break:break-word}
-.kartu .kxnm .kxtx b{font-size:6.4pt}
-.kartu .kxtt{position:absolute;right:.15cm;top:2.7cm;width:3.5cm;height:2.4cm;text-align:center;font-size:6.5pt;line-height:1.25;z-index:1}
-.kartu .kxtt .tg{white-space:nowrap}
+.kartu .kxhd{position:absolute;left:1.85cm;top:.28cm;width:6.55cm;height:1.3cm;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.22;z-index:2}
+.kartu .kxhd .t1{font-size:12pt;font-weight:900;letter-spacing:.3pt;color:#000}
+.kartu .kxhd .t2{font-size:7.1pt;font-weight:800;margin-top:.03cm;white-space:nowrap;color:#111}
+.kartu .kxhd .t3{font-size:7.1pt;font-weight:500;margin-top:.03cm;color:#111}
+.kartu .kxgr{position:absolute;left:.48cm;right:.48cm;top:1.72cm;height:.35mm;background:#222;z-index:2}
+.kartu .kxrb{position:absolute;right:.48cm;top:0;width:.75cm;height:1.52cm;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);padding-bottom:.16cm;z-index:2}
+.kartu .kxrb span{writing-mode:vertical-rl;text-orientation:mixed;font-size:7.5pt;font-weight:800;letter-spacing:.8pt;line-height:1;white-space:nowrap}
+.kartu .kxrw{position:absolute;left:.52cm;display:flex;align-items:center;gap:.24cm;z-index:2}
+.kartu .kxic{width:.62cm;height:.62cm;border-radius:1.4mm;background:#111;display:flex;align-items:center;justify-content:center;flex:none}
+.kartu .kxic svg{width:.38cm;height:.38cm;fill:#fff}
+.kartu .kxtx{position:relative;width:4.45cm;border-bottom:.25mm solid #777;padding-bottom:.05cm;min-height:.62cm;display:flex;flex-direction:column;justify-content:center}
+.kartu .kxtx i{font-style:normal;font-size:5.2pt;letter-spacing:.6pt;color:#444;font-weight:600;line-height:1.1;margin-bottom:.03cm}
+.kartu .kxtx b{font-size:8pt;line-height:1.1;font-weight:800;color:#000;word-break:break-word}
+.kartu .kxnm .kxtx b{font-size:7.6pt}
+.kartu .kxtt{position:absolute;right:.35cm;top:3.18cm;width:3.5cm;height:2.1cm;text-align:center;font-size:6.3pt;line-height:1.25;color:#111;z-index:2}
+.kartu .kxtt .tg{white-space:nowrap;font-weight:700}
 .kartu .kxtt .jb{font-weight:700}
-.kartu .kxtt .st{position:absolute;left:.15cm;top:.5cm;width:2.5cm;mix-blend-mode:multiply;opacity:.92}
-.kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:6.1pt;white-space:nowrap}
-.kartu .kxbt{position:absolute;right:0;bottom:0;width:6.3cm;height:.5cm;background:#111;clip-path:polygon(.45cm 0,100% 0,100% 100%,0 100%);color:#fff;font-size:5.8pt;letter-spacing:1.6pt;font-weight:700;display:flex;align-items:center;justify-content:center;padding-left:.4cm;z-index:1}
-.kartu .kxbs{position:absolute;right:6.45cm;bottom:0;width:.7cm;height:.5cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm);z-index:1}
+.kartu .kxtt .st{position:absolute;left:.2cm;top:.38cm;width:2.35cm;mix-blend-mode:multiply;opacity:.92;pointer-events:none}
+.kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;font-size:6.4pt;white-space:nowrap;color:#000}
+.kartu .kxbt{position:absolute;left:0;right:0;bottom:0;height:.46cm;background:#111;color:#fff;font-size:6.3pt;letter-spacing:1.4pt;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
 `;
 
 function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string) {
   return `<div class="kartu">
   <img class="kxbg" src="/bg-kartu.png" alt=""/>
-  <div class="kxdg"></div><div class="kxrb">${esc(jenis)}<small>&#9733;</small></div>
+  <div class="kxrb"><span>${esc(jenis)} &#9733;</span></div>
   <div class="kxlg"><img src="${LOGO_URL}" alt=""/></div>
   <div class="kxhd"><div class="t1">KARTU PESERTA ${esc(jenis)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div>
-  <div class="kxgr"></div><div class="kxsl"></div><div class="kxsp"></div>
-  <div class="kxrw kxnm" style="top:1.95cm"><div class="kxic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.8-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg></div><div class="kxtx"><i>NAMA</i><b>${esc(m.nama_lengkap)}</b></div></div>
-  <div class="kxrw" style="top:2.75cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6 9h5v2H6zm0 4h8v2H6zm9-4h3v4h-3z" fill-rule="evenodd"/></svg></div><div class="kxtx"><i>NISN</i><b>${esc(m.nisn || "-")}</b></div></div>
-  <div class="kxrw" style="top:3.55cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M9 3 8 8H4v3h3.4l-.8 4H3v3h3l-.8 3h3L9 18h4l-.8 3h3l.8-3h4v-3h-3.4l.8-4H21V8h-3.4L18 3h-3l-.6 5h-4l.6-5z"/></svg></div><div class="kxtx"><i>NIM</i><b>${esc(m.nis || "-")}</b></div></div>
-  <div class="kxrw" style="top:4.35cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M6 3h12v9H6zM5 14h14v3h-2v4h-2v-4H9v4H7v-4H5z"/></svg></div><div class="kxtx"><i>KELAS</i><b>${esc(namaKelas(m) || "-")}</b></div></div>
+  <div class="kxgr"></div>
+  <div class="kxrw kxnm" style="top:1.94cm"><div class="kxic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c0-4.4 3.6-6.8 8-6.8s8 2.4 8 6.8z"/></svg></div><div class="kxtx"><i>NAMA</i><b>${esc(m.nama_lengkap)}</b></div></div>
+  <div class="kxrw" style="top:2.76cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5L14 3.5zM8 11h8v1.6H8V11zm0 3.2h8v1.6H8v-1.6zm0 3.2h5v1.6H8v-1.6z"/></svg></div><div class="kxtx"><i>NISN</i><b>${esc(m.nisn || "-")}</b></div></div>
+  <div class="kxrw" style="top:3.58cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm5.5 5a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM6 17h7c0-1.8-1.6-2.8-3.5-2.8S6 15.2 6 17zm9-7h4v1.6h-4V10zm0 3.2h4v1.6h-4v-1.6z"/></svg></div><div class="kxtx"><i>NIM</i><b>${esc(m.nis || "-")}</b></div></div>
+  <div class="kxrw" style="top:4.40cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M12 5.5C9.8 4.2 6.8 3.8 3.5 4.2A1 1 0 0 0 2.6 5.2v12.6a1 1 0 0 0 1.1 1c3.1-.4 6 0 8.3 1.4 2.3-1.4 5.2-1.8 8.3-1.4a1 1 0 0 0 1.1-1V5.2a1 1 0 0 0-.9-1c-3.3-.4-6.3 0-8.5 1.3zm-1 12.3c-1.9-.9-4.1-1.2-6.4-1V6.1c2.3-.2 4.5.1 6.4 1.1v10.6zm8.4-1c-2.3-.2-4.5.1-6.4 1V7.2c1.9-1 4.1-1.3 6.4-1.1v10.7z"/></svg></div><div class="kxtx"><i>KELAS</i><b>${esc(namaKelas(m) || "-")}</b></div></div>
   <div class="kxtt"><div class="tg">Jember, ${esc(tglId(tgl) || "............................")}</div><div class="jb">Kepala Madrasah</div>
     <img class="st" src="/stempel.png" alt=""/><div class="nk">${esc(kepala)}</div></div>
-  <div class="kxbs"></div><div class="kxbt">SELAMAT MENGERJAKAN</div>
+  <div class="kxbt">SELAMAT MENGERJAKAN</div>
 </div>`;
 }
 
