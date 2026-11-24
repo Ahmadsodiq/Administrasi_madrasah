@@ -50,19 +50,20 @@ const namaKelas = (m: Murid) => (Array.isArray(m.kelas) ? m.kelas[0]?.nama_kelas
 const KARTU_CSS = `
 .kartu{width:9.7cm;height:6cm;box-sizing:border-box;border-radius:3mm;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;border:.25mm solid #111;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kartu *{box-sizing:border-box}
-.kartu .kxlg{position:absolute;left:.4cm;top:.3cm;width:1.25cm;height:1.25cm}
+.kartu .kxbg{position:absolute;right:.08cm;bottom:.48cm;width:4.35cm;height:auto;opacity:.14;pointer-events:none;z-index:0;filter:saturate(.85)}
+.kartu .kxlg{position:absolute;left:.4cm;top:.3cm;width:1.25cm;height:1.25cm;z-index:1}
 .kartu .kxlg img{width:100%;height:100%;object-fit:contain}
-.kartu .kxhd{position:absolute;left:1.8cm;top:.3cm;width:6.1cm;height:1.25cm;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.2}
+.kartu .kxhd{position:absolute;left:1.8cm;top:.3cm;width:6.1cm;height:1.25cm;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.2;z-index:1}
 .kartu .kxhd .t1{font-size:11pt;font-weight:800;letter-spacing:.2pt}
 .kartu .kxhd .t2{font-size:6.8pt;font-weight:700;margin-top:.04cm;white-space:nowrap}
 .kartu .kxhd .t3{font-size:6.8pt;margin-top:.02cm}
-.kartu .kxgr{position:absolute;left:.45cm;top:1.72cm;width:7.4cm;height:.4mm;background:#111}
-.kartu .kxsl{position:absolute;left:7.95cm;top:1.64cm;width:.5cm;height:.12cm;background:repeating-linear-gradient(115deg,#111 0 1mm,transparent 1mm 1.8mm)}
-.kartu .kxrb{position:absolute;right:.4cm;top:0;width:1.1cm;height:1.55cm;background:#111;color:#fff;text-align:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);padding-top:.3cm;font-size:7pt;font-weight:800;line-height:1.2}
+.kartu .kxgr{position:absolute;left:.45cm;top:1.72cm;width:7.4cm;height:.4mm;background:#111;z-index:1}
+.kartu .kxsl{position:absolute;left:7.95cm;top:1.64cm;width:.5cm;height:.12cm;background:repeating-linear-gradient(115deg,#111 0 1mm,transparent 1mm 1.8mm);z-index:1}
+.kartu .kxrb{position:absolute;right:.4cm;top:0;width:1.1cm;height:1.55cm;background:#111;color:#fff;text-align:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);padding-top:.3cm;font-size:7pt;font-weight:800;line-height:1.2;z-index:1}
 .kartu .kxrb small{display:block;font-size:6pt;margin-top:.04cm}
 .kartu .kxdg{display:none;position:absolute;right:1.7cm;top:0;width:1.4cm;height:.6cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm)}
-.kartu .kxsp{position:absolute;left:0;top:3.2cm;width:.3cm;height:1.4cm;background:repeating-linear-gradient(135deg,#111 0 1.1mm,transparent 1.1mm 2.2mm)}
-.kartu .kxrw{position:absolute;left:.45cm;display:flex;align-items:center;gap:.2cm}
+.kartu .kxsp{position:absolute;left:0;top:3.2cm;width:.3cm;height:1.4cm;background:repeating-linear-gradient(135deg,#111 0 1.1mm,transparent 1.1mm 2.2mm);z-index:1}
+.kartu .kxrw{position:absolute;left:.45cm;display:flex;align-items:center;gap:.2cm;z-index:1}
 .kartu .kxic{width:.58cm;height:.58cm;border-radius:1.3mm;background:#111;display:flex;align-items:center;justify-content:center;flex:none}
 .kartu .kxic svg{width:.36cm;height:.36cm;fill:#fff}
 .kartu .kxtx{position:relative;width:4.6cm;border-bottom:.3mm solid #111;padding-bottom:.04cm;min-height:.58cm;display:flex;flex-direction:column;justify-content:flex-end}
@@ -70,17 +71,18 @@ const KARTU_CSS = `
 .kartu .kxtx i{font-style:normal;font-size:4.6pt;letter-spacing:1pt;color:#555;font-weight:700;line-height:1}
 .kartu .kxtx b{font-size:7pt;line-height:1.1;font-weight:800;word-break:break-word}
 .kartu .kxnm .kxtx b{font-size:6.4pt}
-.kartu .kxtt{position:absolute;right:.15cm;top:2.7cm;width:3.5cm;height:2.4cm;text-align:center;font-size:6.5pt;line-height:1.25}
+.kartu .kxtt{position:absolute;right:.15cm;top:2.7cm;width:3.5cm;height:2.4cm;text-align:center;font-size:6.5pt;line-height:1.25;z-index:1}
 .kartu .kxtt .tg{white-space:nowrap}
 .kartu .kxtt .jb{font-weight:700}
 .kartu .kxtt .st{position:absolute;left:.15cm;top:.5cm;width:2.5cm;mix-blend-mode:multiply;opacity:.92}
 .kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:6.1pt;white-space:nowrap}
-.kartu .kxbt{position:absolute;right:0;bottom:0;width:6.3cm;height:.5cm;background:#111;clip-path:polygon(.45cm 0,100% 0,100% 100%,0 100%);color:#fff;font-size:5.8pt;letter-spacing:1.6pt;font-weight:700;display:flex;align-items:center;justify-content:center;padding-left:.4cm}
-.kartu .kxbs{position:absolute;right:6.45cm;bottom:0;width:.7cm;height:.5cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm)}
+.kartu .kxbt{position:absolute;right:0;bottom:0;width:6.3cm;height:.5cm;background:#111;clip-path:polygon(.45cm 0,100% 0,100% 100%,0 100%);color:#fff;font-size:5.8pt;letter-spacing:1.6pt;font-weight:700;display:flex;align-items:center;justify-content:center;padding-left:.4cm;z-index:1}
+.kartu .kxbs{position:absolute;right:6.45cm;bottom:0;width:.7cm;height:.5cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm);z-index:1}
 `;
 
 function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string) {
   return `<div class="kartu">
+  <img class="kxbg" src="/bg-kartu.png" alt=""/>
   <div class="kxdg"></div><div class="kxrb">${esc(jenis)}<small>&#9733;</small></div>
   <div class="kxlg"><img src="${LOGO_URL}" alt=""/></div>
   <div class="kxhd"><div class="t1">KARTU PESERTA ${esc(jenis)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div>
@@ -140,7 +142,6 @@ export default function KartuUjian() {
       }
       setMurid(semua);
       setLoading(false);
-
     })();
   }, []);
 
