@@ -11,6 +11,7 @@ import {
   Hash,
   CalendarCheck,
   BookOpenCheck,
+  ClipboardList,
   GraduationCap,
   LogOut,
   Menu,
@@ -25,6 +26,7 @@ import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
 import Piket from "../components/Piket";
 import WaliKelas from "../components/WaliKelas";
+import KartuUjian from "../components/KartuUjian";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
@@ -57,6 +59,7 @@ const adminNav = [
   ["Data Guru", GraduationCap],
   ["Piket", CalendarCheck],
   ["Wali Kelas", BookOpenCheck],
+  ["Ujian", ClipboardList],
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
   ["Nomor & Klasifikasi", Hash],
@@ -333,7 +336,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Ujian" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -389,6 +392,7 @@ export default function Page() {
           {active === "Data Guru" && <DataGuru />}
           {active === "Piket" && <Piket />}
           {active === "Wali Kelas" && <WaliKelas />}
+          {active === "Ujian" && <KartuUjian />}
           {bkViews.includes(active) && <ModulBK view={active} />}
           {active === "Persuratan" && <ModulSurat />}
           {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
