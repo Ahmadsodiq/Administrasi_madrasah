@@ -48,44 +48,50 @@ const namaKelas = (m: Murid) => (Array.isArray(m.kelas) ? m.kelas[0]?.nama_kelas
 
 // Ukuran kartu 9,7 cm x 6 cm. Dipakai untuk pratinjau di layar dan untuk cetak.
 const KARTU_CSS = `
-.kartu{width:9.7cm;height:6cm;box-sizing:border-box;border:0.3mm solid #1d4ea8;border-radius:3mm;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f4a;display:flex;flex-direction:column;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kartu{width:9.7cm;height:6cm;box-sizing:border-box;border-radius:3mm;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111;border:.25mm solid #111;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kartu *{box-sizing:border-box}
-.kartu .kh{background:#1d4ea8;color:#fff;height:1.75cm;padding:0 .3cm;display:flex;align-items:center;gap:.25cm;flex:none}
-.kartu .kh .lg{width:1.3cm;height:1.3cm;border-radius:50%;background:#fff;padding:.07cm;flex:none;display:flex;align-items:center;justify-content:center}
-.kartu .kh .lg img{width:100%;height:100%;object-fit:contain}
-.kartu .kh .tx{flex:1;text-align:center;line-height:1.2;min-width:0}
-.kartu .kh .t1{font-size:13pt;font-weight:800;letter-spacing:.2pt}
-.kartu .kh .t2{font-size:8.2pt;font-weight:700;margin-top:.05cm}
-.kartu .kh .t3{font-size:8.2pt;margin-top:.03cm}
-.kartu .kb{flex:1;display:flex;padding:.2cm .5cm .1cm;min-height:0;position:relative;z-index:1}
-.kartu .kd{flex:none;width:5.5cm;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.14cm}
-.kartu .kr{display:flex;align-items:flex-start;font-size:10.5pt;line-height:1.2}
-.kartu .kr .l{width:1.4cm;flex:none;color:#1d4ea8;font-weight:700}
-.kartu .kr .s{width:.25cm;flex:none;font-weight:700}
-.kartu .kr .v{flex:1;min-width:0;font-weight:700;word-break:break-word}
-.kartu .kr.nm .v{font-size:10pt}
-.kartu .tt{position:absolute;right:.3cm;bottom:.45cm;width:3.5cm;height:2.05cm;text-align:center;font-size:6.2pt;line-height:1.25;z-index:2}
-.kartu .tt .tg{white-space:nowrap}
-.kartu .tt .jb{font-weight:700}
-.kartu .tt .st{position:absolute;left:.05cm;top:.4cm;width:2.5cm;opacity:.92;mix-blend-mode:multiply;z-index:0}
-.kartu .tt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:6.6pt;z-index:1}
-.kartu .kf{height:.34cm;background:#1d4ea8;flex:none}
-.kartu .wm{position:absolute;right:-.5cm;bottom:-.3cm;width:3.6cm;height:3.6cm;opacity:.07;z-index:0}
+.kartu .kxlg{position:absolute;left:.4cm;top:.3cm;width:1.25cm;height:1.25cm}
+.kartu .kxlg img{width:100%;height:100%;object-fit:contain}
+.kartu .kxhd{position:absolute;left:1.8cm;top:.3cm;width:6.1cm;height:1.25cm;display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.2}
+.kartu .kxhd .t1{font-size:11pt;font-weight:800;letter-spacing:.2pt}
+.kartu .kxhd .t2{font-size:6.8pt;font-weight:700;margin-top:.04cm;white-space:nowrap}
+.kartu .kxhd .t3{font-size:6.8pt;margin-top:.02cm}
+.kartu .kxgr{position:absolute;left:.45cm;top:1.72cm;width:7.4cm;height:.4mm;background:#111}
+.kartu .kxsl{position:absolute;left:7.95cm;top:1.64cm;width:.5cm;height:.12cm;background:repeating-linear-gradient(115deg,#111 0 1mm,transparent 1mm 1.8mm)}
+.kartu .kxrb{position:absolute;right:.4cm;top:0;width:1.1cm;height:1.55cm;background:#111;color:#fff;text-align:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);padding-top:.3cm;font-size:7pt;font-weight:800;line-height:1.2}
+.kartu .kxrb small{display:block;font-size:6pt;margin-top:.04cm}
+.kartu .kxdg{display:none;position:absolute;right:1.7cm;top:0;width:1.4cm;height:.6cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm)}
+.kartu .kxsp{position:absolute;left:0;top:3.2cm;width:.3cm;height:1.4cm;background:repeating-linear-gradient(135deg,#111 0 1.1mm,transparent 1.1mm 2.2mm)}
+.kartu .kxrw{position:absolute;left:.45cm;display:flex;align-items:center;gap:.2cm}
+.kartu .kxic{width:.58cm;height:.58cm;border-radius:1.3mm;background:#111;display:flex;align-items:center;justify-content:center;flex:none}
+.kartu .kxic svg{width:.36cm;height:.36cm;fill:#fff}
+.kartu .kxtx{position:relative;width:4.9cm;border-bottom:.3mm solid #111;padding-bottom:.04cm;min-height:.58cm;display:flex;flex-direction:column;justify-content:flex-end}
+.kartu .kxtx:after{content:"";position:absolute;right:-.5mm;bottom:-.7mm;width:1.2mm;height:1.2mm;border-radius:50%;background:#111}
+.kartu .kxtx i{font-style:normal;font-size:4.6pt;letter-spacing:1pt;color:#555;font-weight:700;line-height:1}
+.kartu .kxtx b{font-size:7pt;line-height:1.1;font-weight:800;word-break:break-word}
+.kartu .kxnm .kxtx b{font-size:6.4pt}
+.kartu .kxtt{position:absolute;right:.25cm;top:2.75cm;width:3cm;height:2.3cm;text-align:center;font-size:5.8pt;line-height:1.25}
+.kartu .kxtt .tg{white-space:nowrap}
+.kartu .kxtt .jb{font-weight:700}
+.kartu .kxtt .st{position:absolute;left:.1cm;top:.45cm;width:2.2cm;mix-blend-mode:multiply;opacity:.92}
+.kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:5.4pt;white-space:nowrap}
+.kartu .kxbt{position:absolute;right:0;bottom:0;width:6.3cm;height:.5cm;background:#111;clip-path:polygon(.45cm 0,100% 0,100% 100%,0 100%);color:#fff;font-size:5.8pt;letter-spacing:1.6pt;font-weight:700;display:flex;align-items:center;justify-content:center;padding-left:.4cm}
+.kartu .kxbs{position:absolute;right:6.45cm;bottom:0;width:.7cm;height:.5cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm)}
 `;
 
 function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string) {
   return `<div class="kartu">
-  <div class="kh"><div class="lg"><img src="${LOGO_URL}" alt=""/></div>
-    <div class="tx"><div class="t1">KARTU PESERTA ${esc(jenis)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div></div>
-  <div class="kb"><div class="kd">
-      <div class="kr nm"><span class="l">Nama</span><span class="s">:</span><span class="v">${esc(m.nama_lengkap)}</span></div>
-      <div class="kr"><span class="l">NISN</span><span class="s">:</span><span class="v">${esc(m.nisn || "-")}</span></div>
-      <div class="kr"><span class="l">NIM</span><span class="s">:</span><span class="v">${esc(m.nis || "-")}</span></div>
-      <div class="kr"><span class="l">Kelas</span><span class="s">:</span><span class="v">${esc(namaKelas(m) || "-")}</span></div>
-    </div></div>
-  <div class="tt"><div class="tg">Jember, ${esc(tglId(tgl) || "............................")}</div><div class="jb">Kepala Madrasah</div>
+  <div class="kxdg"></div><div class="kxrb">${esc(jenis)}<small>&#9733;</small></div>
+  <div class="kxlg"><img src="${LOGO_URL}" alt=""/></div>
+  <div class="kxhd"><div class="t1">KARTU PESERTA ${esc(jenis)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div>
+  <div class="kxgr"></div><div class="kxsl"></div><div class="kxsp"></div>
+  <div class="kxrw kxnm" style="top:1.95cm"><div class="kxic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.8-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg></div><div class="kxtx"><i>NAMA</i><b>${esc(m.nama_lengkap)}</b></div></div>
+  <div class="kxrw" style="top:2.75cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6 9h5v2H6zm0 4h8v2H6zm9-4h3v4h-3z" fill-rule="evenodd"/></svg></div><div class="kxtx"><i>NISN</i><b>${esc(m.nisn || "-")}</b></div></div>
+  <div class="kxrw" style="top:3.55cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M9 3 8 8H4v3h3.4l-.8 4H3v3h3l-.8 3h3L9 18h4l-.8 3h3l.8-3h4v-3h-3.4l.8-4H21V8h-3.4L18 3h-3l-.6 5h-4l.6-5z"/></svg></div><div class="kxtx"><i>NIM</i><b>${esc(m.nis || "-")}</b></div></div>
+  <div class="kxrw" style="top:4.35cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M6 3h12v9H6zM5 14h14v3h-2v4h-2v-4H9v4H7v-4H5z"/></svg></div><div class="kxtx"><i>KELAS</i><b>${esc(namaKelas(m) || "-")}</b></div></div>
+  <div class="kxtt"><div class="tg">Jember, ${esc(tglId(tgl) || "............................")}</div><div class="jb">Kepala Madrasah</div>
     <img class="st" src="/stempel.png" alt=""/><div class="nk">${esc(kepala)}</div></div>
-  <div class="kf"></div>
+  <div class="kxbs"></div><div class="kxbt">SELAMAT MENGERJAKAN</div>
 </div>`;
 }
 
