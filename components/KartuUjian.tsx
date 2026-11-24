@@ -24,8 +24,8 @@ type Murid = {
 
 const JENIS = [
   { key: "ASTS", label: "ASTS", penuh: "Asesmen Sumatif Tengah Semester" },
-  { key: "SAS", label: "SAS", penuh: "Sumatif Akhir Semester" },
-  { key: "SAT", label: "SAT", penuh: "Sumatif Akhir Tahun" },
+  { key: "ASAS", label: "ASAS", penuh: "Asesmen Sumatif Akhir Semester" },
+  { key: "ASAT", label: "ASAT", penuh: "Asesmen Sumatif Akhir Tahun" },
 ] as const;
 
 const NAMA_MADRASAH_KARTU = 'MTs. “UNGGULAN” AL-QODIRI I JEMBER';
