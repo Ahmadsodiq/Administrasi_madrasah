@@ -65,16 +65,16 @@ const KARTU_CSS = `
 .kartu .kxrw{position:absolute;left:.45cm;display:flex;align-items:center;gap:.2cm}
 .kartu .kxic{width:.58cm;height:.58cm;border-radius:1.3mm;background:#111;display:flex;align-items:center;justify-content:center;flex:none}
 .kartu .kxic svg{width:.36cm;height:.36cm;fill:#fff}
-.kartu .kxtx{position:relative;width:4.9cm;border-bottom:.3mm solid #111;padding-bottom:.04cm;min-height:.58cm;display:flex;flex-direction:column;justify-content:flex-end}
+.kartu .kxtx{position:relative;width:4.6cm;border-bottom:.3mm solid #111;padding-bottom:.04cm;min-height:.58cm;display:flex;flex-direction:column;justify-content:flex-end}
 .kartu .kxtx:after{content:"";position:absolute;right:-.5mm;bottom:-.7mm;width:1.2mm;height:1.2mm;border-radius:50%;background:#111}
 .kartu .kxtx i{font-style:normal;font-size:4.6pt;letter-spacing:1pt;color:#555;font-weight:700;line-height:1}
 .kartu .kxtx b{font-size:7pt;line-height:1.1;font-weight:800;word-break:break-word}
 .kartu .kxnm .kxtx b{font-size:6.4pt}
-.kartu .kxtt{position:absolute;right:.25cm;top:2.75cm;width:3cm;height:2.3cm;text-align:center;font-size:5.8pt;line-height:1.25}
+.kartu .kxtt{position:absolute;right:.15cm;top:2.7cm;width:3.5cm;height:2.4cm;text-align:center;font-size:6.5pt;line-height:1.25}
 .kartu .kxtt .tg{white-space:nowrap}
 .kartu .kxtt .jb{font-weight:700}
-.kartu .kxtt .st{position:absolute;left:.1cm;top:.45cm;width:2.2cm;mix-blend-mode:multiply;opacity:.92}
-.kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:5.4pt;white-space:nowrap}
+.kartu .kxtt .st{position:absolute;left:.15cm;top:.5cm;width:2.5cm;mix-blend-mode:multiply;opacity:.92}
+.kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:6.1pt;white-space:nowrap}
 .kartu .kxbt{position:absolute;right:0;bottom:0;width:6.3cm;height:.5cm;background:#111;clip-path:polygon(.45cm 0,100% 0,100% 100%,0 100%);color:#fff;font-size:5.8pt;letter-spacing:1.6pt;font-weight:700;display:flex;align-items:center;justify-content:center;padding-left:.4cm}
 .kartu .kxbs{position:absolute;right:6.45cm;bottom:0;width:.7cm;height:.5cm;background:repeating-linear-gradient(135deg,#111 0 .5mm,transparent .5mm 1.5mm)}
 `;
