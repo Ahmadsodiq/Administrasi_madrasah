@@ -8,6 +8,7 @@ import NavTabs from "./NavTabs";
 import Notice from "./Notice";
 import { esc } from "../lib/cetak";
 import { LOGO_URL } from "../lib/identitas";
+import { kepalaAktif } from "../lib/kepala";
 
 const db = supabase();
 
@@ -36,31 +37,43 @@ const KERTAS = {
 } as const;
 type KodeKertas = keyof typeof KERTAS;
 
+const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+// "2026-11-24" menjadi "24 November 2026"; kosong menjadi titik-titik untuk diisi tangan.
+const tglId = (s: string) => {
+  const [y, m, d] = s.split("-").map(Number);
+  return y && m && d ? `${d} ${BLN[m - 1]} ${y}` : "";
+};
+
 const namaKelas = (m: Murid) => (Array.isArray(m.kelas) ? m.kelas[0]?.nama_kelas : m.kelas?.nama_kelas) ?? "";
 
 // Ukuran kartu 9,7 cm x 6 cm. Dipakai untuk pratinjau di layar dan untuk cetak.
 const KARTU_CSS = `
 .kartu{width:9.7cm;height:6cm;box-sizing:border-box;border:0.3mm solid #1d4ea8;border-radius:3mm;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0b1f4a;display:flex;flex-direction:column;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kartu *{box-sizing:border-box}
-.kartu .kh{background:#1d4ea8;color:#fff;height:1.6cm;padding:0 .3cm;display:flex;align-items:center;gap:.25cm;flex:none}
-.kartu .kh .lg{width:1.15cm;height:1.15cm;border-radius:50%;background:#fff;padding:.07cm;flex:none;display:flex;align-items:center;justify-content:center}
+.kartu .kh{background:#1d4ea8;color:#fff;height:1.75cm;padding:0 .3cm;display:flex;align-items:center;gap:.25cm;flex:none}
+.kartu .kh .lg{width:1.3cm;height:1.3cm;border-radius:50%;background:#fff;padding:.07cm;flex:none;display:flex;align-items:center;justify-content:center}
 .kartu .kh .lg img{width:100%;height:100%;object-fit:contain}
 .kartu .kh .tx{flex:1;text-align:center;line-height:1.2;min-width:0}
-.kartu .kh .t1{font-size:10.5pt;font-weight:800;letter-spacing:.2pt}
-.kartu .kh .t2{font-size:6.6pt;font-weight:700;margin-top:.04cm}
-.kartu .kh .t3{font-size:6.6pt;margin-top:.02cm}
+.kartu .kh .t1{font-size:13pt;font-weight:800;letter-spacing:.2pt}
+.kartu .kh .t2{font-size:8.2pt;font-weight:700;margin-top:.05cm}
+.kartu .kh .t3{font-size:8.2pt;margin-top:.03cm}
 .kartu .kb{flex:1;display:flex;padding:.2cm .5cm .1cm;min-height:0;position:relative;z-index:1}
-.kartu .kd{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.17cm}
-.kartu .kr{display:flex;align-items:flex-start;font-size:9pt;line-height:1.2}
-.kartu .kr .l{width:1.3cm;flex:none;color:#1d4ea8;font-weight:700}
+.kartu .kd{flex:none;width:5.5cm;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.14cm}
+.kartu .kr{display:flex;align-items:flex-start;font-size:10.5pt;line-height:1.2}
+.kartu .kr .l{width:1.4cm;flex:none;color:#1d4ea8;font-weight:700}
 .kartu .kr .s{width:.25cm;flex:none;font-weight:700}
 .kartu .kr .v{flex:1;min-width:0;font-weight:700;word-break:break-word}
-.kartu .kr.nm .v{font-size:9.5pt}
+.kartu .kr.nm .v{font-size:10pt}
+.kartu .tt{position:absolute;right:.3cm;bottom:.45cm;width:3.5cm;height:2.05cm;text-align:center;font-size:6.2pt;line-height:1.25;z-index:2}
+.kartu .tt .tg{white-space:nowrap}
+.kartu .tt .jb{font-weight:700}
+.kartu .tt .st{position:absolute;left:.05cm;top:.4cm;width:2.5cm;opacity:.92;mix-blend-mode:multiply;z-index:0}
+.kartu .tt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;text-decoration:underline;font-size:6.6pt;z-index:1}
 .kartu .kf{height:.34cm;background:#1d4ea8;flex:none}
 .kartu .wm{position:absolute;right:-.5cm;bottom:-.3cm;width:3.6cm;height:3.6cm;opacity:.07;z-index:0}
 `;
 
-function kartuHtml(m: Murid, jenis: string, tp: string) {
+function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string) {
   return `<div class="kartu">
   <div class="kh"><div class="lg"><img src="${LOGO_URL}" alt=""/></div>
     <div class="tx"><div class="t1">KARTU PESERTA ${esc(jenis)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div></div>
@@ -70,7 +83,8 @@ function kartuHtml(m: Murid, jenis: string, tp: string) {
       <div class="kr"><span class="l">NIM</span><span class="s">:</span><span class="v">${esc(m.nis || "-")}</span></div>
       <div class="kr"><span class="l">Kelas</span><span class="s">:</span><span class="v">${esc(namaKelas(m) || "-")}</span></div>
     </div></div>
-  <img class="wm" src="${LOGO_URL}" alt=""/>
+  <div class="tt"><div class="tg">Jember, ${esc(tglId(tgl) || "............................")}</div><div class="jb">Kepala Madrasah</div>
+    <img class="st" src="/stempel.png" alt=""/><div class="nk">${esc(kepala)}</div></div>
   <div class="kf"></div>
 </div>`;
 }
@@ -82,6 +96,8 @@ export default function KartuUjian() {
   const [kelasId, setKelasId] = useState("");
   const [murid, setMurid] = useState<Murid[]>([]);
   const [q, setQ] = useState("");
+  const [tgl, setTgl] = useState("");
+  const kepala = kepalaAktif();
   const [kertas, setKertas] = useState<KodeKertas>("A4");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
@@ -157,7 +173,7 @@ export default function KartuUjian() {
       lembar.push(
         `<div class="lembar">${tampil
           .slice(i, i + per)
-          .map((m) => kartuHtml(m, jenis, tp))
+          .map((m) => kartuHtml(m, jenis, tp, kepala.nama, tgl))
           .join("")}</div>`
       );
     }
@@ -218,6 +234,15 @@ ${KARTU_CSS}
             aria-label="Tahun pelajaran"
             style={{ minWidth: 200 }}
           />
+          <input
+            type="date"
+            className="selectInset"
+            value={tgl}
+            onChange={(e) => setTgl(e.target.value)}
+            aria-label="Tanggal pembuatan (kosongkan untuk titik-titik)"
+            title="Tanggal pembuatan (kosongkan untuk titik-titik)"
+            style={{ minWidth: 150 }}
+          />
           <span className="sumChip">
             Jumlah kartu: <b>{tampil.length}</b>
           </span>
@@ -231,7 +256,7 @@ ${KARTU_CSS}
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
           {tampil.slice(0, 40).map((m) => (
-            <div key={m.id} dangerouslySetInnerHTML={{ __html: kartuHtml(m, jenis, tp) }} />
+            <div key={m.id} dangerouslySetInnerHTML={{ __html: kartuHtml(m, jenis, tp, kepala.nama, tgl) }} />
           ))}
           {tampil.length > 40 && (
             <p className="muted" style={{ width: "100%" }}>
