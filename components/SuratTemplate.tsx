@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, X, Save, RefreshCw, Printer, ExternalLink } from "lucide-react";
 import DriveButton from "./DriveButton";
+import StempelButton from "./StempelButton";
 import Combobox from "./Combobox";
 import { supabase } from "../lib/supabase";
 import { KODE_MADRASAH } from "../lib/identitas";
@@ -428,6 +429,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
                         judul={r.nomor_surat || template.label}
                         keterangan={r.perihal}
                       />
+                      <StempelButton id={r.id} />
                       <DriveButton
                         row={r}
                         jenisLabel={template.sp && r.data?.sp_ke ? `${template.label} SP ${r.data.sp_ke}` : template.label}
