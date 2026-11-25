@@ -1,3 +1,4 @@
+import { stempelAktif } from "./stempel";
 import { qrSurat, qrBlokHtml, QR_CSS } from "./qrData";
 import { getQrAktif } from "./qrPref";
 import { qrSvg } from "./qr";
@@ -98,9 +99,13 @@ export type SuratPrint = {
   qr?: string; // isi QR; bila kosong dibuat otomatis dari data surat
   jenis_surat?: string | null; // kunci template (untuk format cetak khusus)
   data?: Record<string, any> | null; // isian form surat
+  stempel?: boolean; // bila kosong, mengikuti tombol "Tambah stempel" pada surat ini
 };
 
 /** Isi surat (judul, isi, tanda tangan, QR) tanpa kop. */
+// Semua dokumen persuratan memakai font Arial.
+const pakaiArial = (html: string) => `<div style="font-family:Arial,Helvetica,sans-serif">${html}</div>`;
+
 export function suratBody(r: SuratPrint) {
   const tgl = r.tanggal
     ? new Date(r.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
@@ -115,8 +120,12 @@ export function suratBody(r: SuratPrint) {
        ${r.pihak ? `<p style="text-align:left">Kepada Yth.<br/>${esc(r.pihak)}<br/>di Tempat</p>` : ""}`;
 
   const kp = kepalaAktif();
+  const pakaiStempel = r.stempel ?? stempelAktif(r.id);
+  const gbrStempel = pakaiStempel
+    ? `<img src="${location.origin}/stempel.png" alt="" style="position:absolute;left:-6px;top:1.1em;width:150px;height:auto"/>`
+    : "";
   const buatTtd = (o?: { tanggal?: boolean; jabatan?: string }) =>
-    `<div class="ttd">${o?.tanggal === false ? "" : `${esc(KOTA)}, ${esc(tgl)}<br/>`}${o?.jabatan ?? "Kepala Madrasah"}<br/><br/><br/><br/>
+    `<div class="ttd"${pakaiStempel ? ' style="position:relative"' : ""}>${gbrStempel}${o?.tanggal === false ? "" : `${esc(KOTA)}, ${esc(tgl)}<br/>`}${o?.jabatan ?? "Kepala Madrasah"}<br/><br/><br/><br/>
     <b><u>${esc(kp.nama)}</u></b><br/>${esc(kp.nip)}</div>`;
   const ttd = buatTtd();
 
@@ -133,12 +142,12 @@ export function suratBody(r: SuratPrint) {
       kepala: kp,
       ttd: buatTtd,
     });
-    return `${out.main}<div class="foot">${qr}${out.ttd ?? ttd}</div>${out.after ?? ""}`;
+    return pakaiArial(`${out.main}<div class="foot">${qr}${out.ttd ?? ttd}</div>${out.after ?? ""}`);
   }
 
   const foot = `<div class="foot">${qr}${ttd}</div>`;
 
-  return head + isiHtml(r.isi) + foot;
+  return pakaiArial(head + isiHtml(r.isi) + foot);
 }
 
 export function cetakSurat(r: SuratPrint) {
