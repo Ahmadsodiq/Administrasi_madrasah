@@ -122,7 +122,7 @@ export function suratBody(r: SuratPrint) {
   const kp = kepalaAktif();
   const pakaiStempel = r.stempel ?? stempelAktif(r.id);
   const gbrStempel = pakaiStempel
-    ? `<img src="${location.origin}/stempel.png" alt="" style="position:absolute;left:-6px;top:1.1em;width:150px;height:auto"/>`
+    ? `<img src="${location.origin}/stempel.png" alt="" style="position:absolute;left:-30px;bottom:23px;width:170px;height:auto"/>`
     : "";
   const buatTtd = (o?: { tanggal?: boolean; jabatan?: string }) =>
     `<div class="ttd"${pakaiStempel ? ' style="position:relative"' : ""}>${gbrStempel}${o?.tanggal === false ? "" : `${esc(KOTA)}, ${esc(tgl)}<br/>`}${o?.jabatan ?? "Kepala Madrasah"}<br/><br/><br/><br/>
