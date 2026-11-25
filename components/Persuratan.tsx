@@ -7,6 +7,7 @@ import { getTemplate } from "../lib/templateSurat";
 import QrButton from "./QrButton";
 import DriveButton from "./DriveButton";
 import QrToggle from "./QrToggle";
+import StempelButton from "./StempelButton";
 import { qrSurat } from "../lib/qrData";
 
 export default function Persuratan({ kategori }: { kategori?: "BK" }) {
@@ -70,6 +71,7 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
             judul={r.nomor_surat || r.perihal || "Dokumen"}
             keterangan={r.perihal}
           />
+          {r.jenis === "Surat Keluar" && <StempelButton id={r.id} />}
           {r.jenis === "Surat Keluar" && r.isi && (
             <DriveButton
               row={r}
