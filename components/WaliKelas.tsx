@@ -99,7 +99,7 @@ export default function WaliKelas() {
       <div className="titleRow">
         <div>
           <h2>Wali kelas</h2>
-          <p className="muted">Catat setoran mufradhat dan kehadiran pembacaan khulasoh untuk kelas yang Anda ampu.</p>
+          <p className="muted">Catat setoran mufradhat, setoran vocabulary, dan kehadiran pembacaan khulasoh untuk kelas yang Anda ampu.</p>
         </div>
       </div>
 
@@ -123,7 +123,8 @@ export default function WaliKelas() {
 
       <NavTabs
         tabs={[
-          { key: "mufradhat", label: "Setor Mufradhat" },
+          { key: "mufradhat", label: "Setoran Mufradhat" },
+          { key: "vocabulary", label: "Setoran Vocabulary" },
           { key: "khulasoh", label: "Kehadiran Khulasoh" },
         ]}
         value={tab}
@@ -141,9 +142,27 @@ export default function WaliKelas() {
           pilihan={["Setor", "Belum setor"]}
           awal="Belum setor"
           utama="Setor"
-          judul="Rekap Setor Mufradhat"
+          judul="Rekap Setoran Mufradhat"
           semuaLabel="Setor semua"
           pakaiMateri
+          materiLabel="mufradhat"
+        />
+      )}
+      {tab === "vocabulary" && (
+        <CatatHarian
+          key="vocabulary"
+          kelasId={kelasId}
+          kelasNama={kelasNama}
+          murid={murid}
+          setMsg={setMsg}
+          tabel="vocabulary_harian"
+          pilihan={["Setor", "Belum setor"]}
+          awal="Belum setor"
+          utama="Setor"
+          judul="Rekap Setoran Vocabulary"
+          semuaLabel="Setor semua"
+          pakaiMateri
+          materiLabel="vocabulary"
         />
       )}
       {tab === "khulasoh" && (
@@ -165,25 +184,26 @@ export default function WaliKelas() {
   );
 }
 
-/* -------- Pencatatan harian per siswa (dipakai mufradhat & khulasoh) -------- */
+/* -------- Pencatatan harian per siswa (dipakai mufradhat, vocabulary & khulasoh) -------- */
 
 type Props = {
   kelasId: string;
   kelasNama: string;
   murid: Murid[];
   setMsg: (m: string) => void;
-  tabel: "mufradhat_harian" | "khulasoh_hadir";
+  tabel: "mufradhat_harian" | "vocabulary_harian" | "khulasoh_hadir";
   pilihan: string[];
   awal: string; // status bawaan sebelum dicatat
   utama: string; // status yang dihitung sebagai persen
   judul: string;
   semuaLabel: string;
   pakaiMateri?: boolean;
+  materiLabel?: string;
 };
 
 const kelasSeg = (s: string) => s.split(" ")[0]; // "Belum setor" -> "Belum"
 
-function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, utama, judul, semuaLabel, pakaiMateri }: Props) {
+function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, utama, judul, semuaLabel, pakaiMateri, materiLabel }: Props) {
   const hariIni = iso(new Date());
   const [mode, setMode] = useState<"catat" | "rekap">("catat");
   const [tanggal, setTanggal] = useState(hariIni);
@@ -373,7 +393,7 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
           </div>
           {pakaiMateri && (
             <div className="recess" style={{ margin: "10px 0 0" }}>
-              <input value={materi} onChange={(e) => setMateri(e.target.value)} placeholder="Materi / bab mufradhat hari ini (opsional)" aria-label="Materi" />
+              <input value={materi} onChange={(e) => setMateri(e.target.value)} placeholder={`Materi / bab ${materiLabel ?? "setoran"} hari ini (opsional)`} aria-label="Materi" />
             </div>
           )}
           <p className="muted" style={{ margin: "8px 0" }}>
