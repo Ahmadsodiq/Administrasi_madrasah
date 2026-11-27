@@ -86,11 +86,27 @@ export default function SuratTemplate({ template }: { template: Template }) {
     db.from("siswa")
       .select("id,nama_lengkap,nis,nisn,tempat_lahir,tanggal_lahir,alamat,kelas(nama_kelas)")
       .order("nama_lengkap")
-      .then((res: any) => {
+      .then(async (res: any) => {
+        // data orang tua/wali dari Data Siswa (tidak fatal bila gagal)
+        const ortu: Record<string, { nama: string; kerja: string }> = {};
+        try {
+          for (let dari = 0; ; dari += 1000) {
+            const o: any = await db.from("orang_tua_wali").select("*").range(dari, dari + 999);
+            if (o.error) break;
+            (o.data ?? []).forEach((r: any) => {
+              const nama = r.nama_ayah || r.nama_ibu || r.nama_wali || "";
+              const kerja = r.nama_ayah ? r.pekerjaan_ayah : r.nama_ibu ? r.pekerjaan_ibu : r.pekerjaan_wali;
+              ortu[r.siswa_id] = { nama, kerja: kerja || "" };
+            });
+            if ((o.data ?? []).length < 1000) break;
+          }
+        } catch {}
         setSiswa(
           (res.data ?? []).map((s: any) => ({
             ...s,
             kelas: Array.isArray(s.kelas) ? s.kelas[0]?.nama_kelas ?? null : s.kelas?.nama_kelas ?? null,
+            nama_ortu: ortu[s.id]?.nama || null,
+            pekerjaan_ortu: ortu[s.id]?.kerja || null,
           }))
         );
       });
@@ -364,7 +380,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
             </div>
 
             <p className="eyebrow" style={{ marginTop: 16 }}>PRATINJAU ISI SURAT</p>
-            <pre className="preview">{preview.replace(/ :: /g, " : ")}</pre>
+            <pre className="preview">{preview.replace(/ :: /g, " : ").replace(/\*\*/g, "")}</pre>
 
             <div className="actions">
               <button type="button" className="secondary" onClick={() => setModal(false)}>
