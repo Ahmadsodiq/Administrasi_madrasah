@@ -74,7 +74,7 @@ function isiHtml(isi?: string | null) {
     .forEach((line) => {
       if (line.includes("::")) {
         const [a, ...b] = line.split("::");
-        rows += `<tr><td class="l">${esc(a.trim())}</td><td>: ${esc(b.join("::").trim())}</td></tr>`;
+        rows += `<tr><td class="l">${esc(a.trim())}</td><td>: ${esc(b.join("::").trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</td></tr>`;
       } else {
         flush();
         if (line.trim()) html += `<p>${esc(line)}</p>`;
