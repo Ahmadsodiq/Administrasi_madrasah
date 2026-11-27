@@ -1,4 +1,5 @@
 import { NAMA_MADRASAH } from "./identitas";
+import { kepalaAktif } from "./kepala";
 
 type Rec = Record<string, string>;
 
@@ -10,6 +11,8 @@ export type SiswaInfo = {
   tanggal_lahir: string | null;
   alamat: string | null;
   kelas: string | null;
+  nama_ortu?: string | null; // dari Data Siswa > orang tua/wali (ayah, bila kosong ibu/wali)
+  pekerjaan_ortu?: string | null;
 };
 
 export type TField = {
@@ -98,21 +101,32 @@ export const TEMPLATES: Template[] = [
     label: "Ket. Siswa Aktif",
     kode: "KET",
     kategori: "Umum",
-    judul: "SURAT KETERANGAN SISWA AKTIF",
+    judul: "SURAT KETERANGAN AKTIF",
     perihal: "Surat Keterangan Siswa Aktif",
     needSiswa: true,
     fields: [
       { name: "tahun_ajaran", label: "Tahun Pelajaran", default: "2026/2027" },
       { name: "keperluan", label: "Keperluan", full: true },
     ],
-    body: (d, s) =>
-      [
-        `Yang bertanda tangan di bawah ini, Kepala ${NAMA_MADRASAH}, menerangkan dengan sebenarnya bahwa:`,
-        identSiswa(s),
+    body: (d, s) => {
+      const kp = kepalaAktif();
+      const lahir = [s?.tempat_lahir, s?.tanggal_lahir ? tglIndo(s.tanggal_lahir) : ""].filter(Boolean).join(", ") || "-";
+      return [
+        `Yang bertandatangan dibawah ini :`,
+        `Nama :: ${kp.nama}`,
+        `Jabatan :: Kepala Madrasah`,
+        `Menerangkan dengan sebenarnya :`,
+        `Nama :: **${(s?.nama_lengkap ?? "...").toUpperCase()}**`,
+        `Tempat Tanggal lahir :: ${lahir}`,
+        `NISN :: ${s?.nisn || "-"}`,
+        `Nama Orang Tua :: ${s?.nama_ortu || "-"}`,
+        `Pekerjaan :: ${s?.pekerjaan_ortu || "-"}`,
+        `Alamat :: ${s?.alamat || "-"}`,
         `Adalah benar siswa aktif pada ${NAMA_MADRASAH} pada Tahun Pelajaran ${d.tahun_ajaran || "..."}.`,
         `Surat keterangan ini dibuat untuk keperluan ${d.keperluan || "..."}.`,
         `Demikian surat keterangan ini dibuat untuk dapat dipergunakan sebagaimana mestinya.`,
-      ].join("\n"),
+      ].join("\n");
+    },
   },
   {
     key: "panggilan_ortu",
