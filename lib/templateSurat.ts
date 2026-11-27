@@ -120,7 +120,6 @@ export const TEMPLATES: Template[] = [
         `Tempat Tanggal lahir :: ${lahir}`,
         `NISN :: ${s?.nisn || "-"}`,
         `Nama Orang Tua :: ${s?.nama_ortu || "-"}`,
-        `Pekerjaan :: ${s?.pekerjaan_ortu || "-"}`,
         `Alamat :: ${s?.alamat || "-"}`,
         `Adalah benar siswa aktif pada ${NAMA_MADRASAH} pada Tahun Pelajaran ${d.tahun_ajaran || "..."}.`,
         `Surat keterangan ini dibuat untuk keperluan ${d.keperluan || "..."}.`,
