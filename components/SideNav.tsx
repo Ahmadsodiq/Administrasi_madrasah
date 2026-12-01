@@ -42,7 +42,7 @@ function kelompokkan(items: readonly Item[]) {
   return urutan.map((label) => ({ label, items: isi.get(label)! }));
 }
 
-export default function SideNav({ items, active, onSelect, collapsed = false }: { items: readonly Item[]; active: string; onSelect: (name: string) => void; collapsed?: boolean }) {
+export default function SideNav({ items, active, onSelect, collapsed = false, onPrefetch }: { items: readonly Item[]; active: string; onSelect: (name: string) => void; collapsed?: boolean; onPrefetch?: (name: string) => void }) {
   const box = useRef<HTMLElement>(null);
   const prev = useRef<{ top: number; bottom: number } | null>(null);
   const [pill, setPill] = useState<Pill | null>(null);
@@ -88,7 +88,7 @@ export default function SideNav({ items, active, onSelect, collapsed = false }: 
             {g.label}
           </p>
           {g.items.map(([n, I]) => (
-            <button key={n} className={active === n ? "nav active" : "nav"} aria-current={active === n ? "page" : undefined} aria-label={collapsed ? n : undefined} title={collapsed ? n : undefined} onClick={() => onSelect(n)}>
+            <button key={n} className={active === n ? "nav active" : "nav"} aria-current={active === n ? "page" : undefined} aria-label={collapsed ? n : undefined} title={collapsed ? n : undefined} onClick={() => onSelect(n)} onMouseEnter={() => onPrefetch?.(n)} onFocus={() => onPrefetch?.(n)}>
               <span className="navIcon" aria-hidden="true">
                 <I size={19} strokeWidth={1.75} />
               </span>
