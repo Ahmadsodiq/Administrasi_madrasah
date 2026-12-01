@@ -99,7 +99,10 @@ export default function DataSiswa() {
   async function load() {
     setBusy(true);
 
-    const [{ data: siswaData, error }, { data: kelasData }] = await Promise.all([
+    // Ketiga query jalan paralel (sebelumnya foto diambil berurutan setelah
+    // daftar siswa, jadi tambah satu round-trip). Foto tetap dimuat terpisah
+    // agar daftar tetap tampil walau kolom foto_url belum ada.
+    const [{ data: siswaData, error }, { data: kelasData }, f] = await Promise.all([
       db
         .from("siswa")
         .select(
@@ -107,6 +110,7 @@ export default function DataSiswa() {
         )
         .order("nama_lengkap"),
       db.from("kelas").select("id,nama_kelas").eq("aktif", true).order("nama_kelas"),
+      db.from("siswa").select("id,foto_url"),
     ]);
 
     setBusy(false);
@@ -124,11 +128,9 @@ export default function DataSiswa() {
     setRows(normalized);
     setKelas((kelasData ?? []) as Kelas[]);
 
-    // foto dimuat terpisah agar daftar tetap tampil walau kolom foto_url belum ada
-    const f: any = await db.from("siswa").select("id,foto_url");
-    if (!f.error) {
+    if (!(f as any).error) {
       const m: Record<string, string> = {};
-      (f.data ?? []).forEach((r: any) => r.foto_url && (m[r.id] = r.foto_url));
+      ((f as any).data ?? []).forEach((r: any) => r.foto_url && (m[r.id] = r.foto_url));
       setFoto(m);
     }
   }
