@@ -99,6 +99,12 @@ const tone = (s: Status) => ({ Hadir: "ok", Terlambat: "warn", Izin: "info", Sak
 
 export default function Piket() {
   const [tab, setTab] = useState("pantau");
+  // Keep-alive: tab piket yang sudah dibuka tetap terpasang, datanya
+  // tidak di-fetch ulang saat pindah antar tab.
+  const [tabDikunjungi, setTabDikunjungi] = useState<string[]>(["pantau"]);
+  useEffect(() => {
+    setTabDikunjungi((d) => (d.includes(tab) ? d : [...d, tab]));
+  }, [tab]);
   const [guru, setGuru] = useState<Guru[]>([]);
   const [kelas, setKelas] = useState<Kelas[]>([]);
   const [jadwal, setJadwal] = useState<Jadwal[]>([]);
@@ -152,10 +158,22 @@ export default function Piket() {
         label="Bagian piket"
       />
 
-      <div className="view" key={tab}>
-        {tab === "pantau" && <Pantau guru={guru} jadwal={jadwal} kelas={kelas} loading={loading} setMsg={setMsg} />}
-        {tab === "jadwal" && <JadwalPelajaran guru={guru} kelas={kelas} jadwal={jadwal} reload={muat} setMsg={setMsg} />}
-        {tab === "rekap" && <Rekap guru={guru} jadwal={jadwal} kelas={kelas} setMsg={setMsg} />}
+      <div className="view">
+        {tabDikunjungi.includes("pantau") && (
+          <div style={{ display: tab === "pantau" ? undefined : "none" }}>
+            <Pantau guru={guru} jadwal={jadwal} kelas={kelas} loading={loading} setMsg={setMsg} />
+          </div>
+        )}
+        {tabDikunjungi.includes("jadwal") && (
+          <div style={{ display: tab === "jadwal" ? undefined : "none" }}>
+            <JadwalPelajaran guru={guru} kelas={kelas} jadwal={jadwal} reload={muat} setMsg={setMsg} />
+          </div>
+        )}
+        {tabDikunjungi.includes("rekap") && (
+          <div style={{ display: tab === "rekap" ? undefined : "none" }}>
+            <Rekap guru={guru} jadwal={jadwal} kelas={kelas} setMsg={setMsg} />
+          </div>
+        )}
       </div>
     </section>
   );
