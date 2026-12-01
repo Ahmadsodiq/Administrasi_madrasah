@@ -410,3 +410,17 @@
     transition: none;
   }
 }
+
+/* =========================================================
+   Percepatan: animasi masuk konten dipersingkat (560ms -> 220ms)
+   supaya menu yang baru pertama dibuka terasa lebih cepat.
+   Kunjungan berikutnya sudah tanpa animasi berkat keep-alive.
+   ========================================================= */
+.view {
+  animation-duration: 220ms;
+}
+.cards > *,
+.view > section,
+.view > .panel {
+  animation-duration: 220ms;
+}
