@@ -21,14 +21,34 @@ const tingkatDari = (nama?: string | null) => {
 
 // Supabase membatasi 1000 baris per permintaan; ambil bertahap sampai habis.
 async function ambilSemua(buat: () => any) {
-  const out: any[] = [];
-  for (let dari = 0; dari < 30000; dari += 1000) {
-    const { data, error } = await buat().range(dari, dari + 999);
-    if (error) throw error;
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
+  // Sebelumnya halaman diambil berurutan (satu round-trip demi satu).
+  // Absensi 20 hari bisa ~5000 baris = 5 round-trip berurutan.
+  // Sekarang: hitung total dulu, lalu ambil semua halaman secara paralel.
+  // Kalau hitung total gagal, kembali ke cara lama supaya tetap jalan.
+  try {
+    const { count, error } = await buat().select("*", { count: "exact", head: true });
+    if (error || count == null) throw error ?? new Error("tanpa count");
+    if (count === 0) return [];
+    const halaman: number[] = [];
+    for (let dari = 0; dari < count; dari += 1000) halaman.push(dari);
+    const hasil = await Promise.all(
+      halaman.map(async (dari: number) => {
+        const { data, error: e2 } = await buat().range(dari, dari + 999);
+        if (e2) throw e2;
+        return data ?? [];
+      })
+    );
+    return hasil.flat();
+  } catch {
+    const out: any[] = [];
+    for (let dari = 0; dari < 30000; dari += 1000) {
+      const { data, error } = await buat().range(dari, dari + 999);
+      if (error) throw error;
+      out.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    return out;
   }
-  return out;
 }
 
 type Hari = { tgl: string; hadir: number; izin: number; sakit: number; alpa: number; total: number; persen: number };
