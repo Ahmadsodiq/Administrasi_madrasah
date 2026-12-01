@@ -15,6 +15,8 @@ import {
   GraduationCap,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
@@ -93,6 +95,7 @@ export default function Page() {
   const [profileError, setProfileError] = useState("");
   const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
+  const [ciut, setCiut] = useState(false);
   const [masuk, setMasuk] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
@@ -112,6 +115,14 @@ export default function Page() {
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
   }, []);
 
+  // Sidebar lipat: render pertama selalu terbentang (sama dengan server),
+  // lalu disinkronkan dari localStorage agar pilihanmu ingat setelah refresh.
+  useEffect(() => {
+    try {
+      setCiut(localStorage.getItem("am-sidebar-ciut") === "1");
+    } catch {}
+  }, []);
+
   function gantiTema(next: Theme) {
     const terapkan = () => {
       document.documentElement.setAttribute("data-theme", next);
@@ -124,6 +135,13 @@ export default function Page() {
     const vt = (document as any).startViewTransition;
     if (!kurangiGerak && vt) vt.call(document, terapkan);
     else terapkan();
+  }
+
+  function aturCiut(next: boolean) {
+    setCiut(next);
+    try {
+      localStorage.setItem("am-sidebar-ciut", next ? "1" : "0");
+    } catch {}
   }
 
   // 1. Auth
@@ -339,18 +357,27 @@ export default function Page() {
     active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Ujian" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
-    <div className="shell">
+    <div className={ciut ? "shell collapsed" : "shell"}>
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
-      <aside className={open ? "side open" : "side"} aria-label="Menu utama">
+      <aside className={["side", open && "open", ciut && "collapsed"].filter(Boolean).join(" ")} aria-label="Menu utama">
         <div className="sideBrand">
           <span className="logo logoImg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={LOGO_URL} alt="Logo madrasah" />
             </span>
           <div>
-            <b>Admin madrasah</b>
-            <small>{isBK ? "Modul bimbingan konseling" : "Sistem administrasi"}</small>
+            <b>Administrasi Madrasah</b>
+            <small>MTs Al-Qodiri 1 Jember</small>
           </div>
+          <button
+            className="collapseBtn"
+            onClick={() => aturCiut(!ciut)}
+            aria-label={ciut ? "Bentangkan menu" : "Lipatkan menu"}
+            aria-expanded={!ciut}
+            title={ciut ? "Bentangkan menu" : "Lipatkan menu"}
+          >
+            {ciut ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
+          </button>
           <button className="mobileX" onClick={() => setOpen(false)} aria-label="Tutup menu">
             <X size={20} strokeWidth={1.75} />
           </button>
@@ -359,6 +386,7 @@ export default function Page() {
         <SideNav
           items={nav}
           active={active}
+          collapsed={ciut}
           onSelect={(n) => {
             setActive(n);
             setOpen(false);
@@ -369,12 +397,14 @@ export default function Page() {
           <Avatar name={profile.nama_lengkap || "Pengguna"} size="sm" />
           <div>
             <b>{profile.nama_lengkap || "Pengguna"}</b>
-            <small>{profile.role?.replace("_", " ")}</small>
+            <span className="userRole">{profile.role?.replace("_", " ") || "Pengguna"}</span>
           </div>
           <button onClick={() => db.auth.signOut()} title="Keluar" aria-label="Keluar dari akun">
             <LogOut size={18} strokeWidth={1.75} />
           </button>
         </div>
+
+        <p className="sideFoot">MTs Al-Qodiri 1 Jember</p>
       </aside>
 
       <main className="content">
