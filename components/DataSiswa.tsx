@@ -360,6 +360,7 @@ export default function DataSiswa() {
                     onChange={(e) => setPilih(e.target.checked ? new Set(shown.map((x) => x.id)) : new Set())}
                   />
                 </th>
+                <th style={{ width: 44 }}>No</th>
                 <th>Siswa</th>
                 <th>NISN</th>
                 <th>Kelas</th>
@@ -369,11 +370,12 @@ export default function DataSiswa() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((s) => (
+              {shown.map((s, i) => (
                 <tr key={s.id} className={pilih.has(s.id) ? "picked" : undefined}>
                   <td>
                     <input type="checkbox" aria-label={`Pilih ${s.nama_lengkap}`} checked={pilih.has(s.id)} onChange={() => togglePilih(s.id)} />
                   </td>
+                  <td>{i + 1}</td>
                   <td>
                     <div className="studentName">
                       <span className="avatar" style={{ overflow: "hidden" }}>
@@ -414,7 +416,7 @@ export default function DataSiswa() {
 
               {!shown.length && !busy && (
                 <tr>
-                  <td colSpan={7} className="emptyRow">
+                  <td colSpan={8} className="emptyRow">
                     Belum ada data siswa.
                   </td>
                 </tr>
