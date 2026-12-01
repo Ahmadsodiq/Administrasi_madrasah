@@ -248,6 +248,27 @@ export default function ModulBK({ view }: { view: string }) {
     setDikunjungi((d) => (d.includes(current) ? d : [...d, current]));
   }, [current]);
 
+  // Prefetch: setelah ModulBK terpasang, pasang juga tampilan BK lain
+  // di belakang layar supaya pindah menu BK pertama kali tidak loading.
+  useEffect(() => {
+    let batal = false;
+    const timer: ReturnType<typeof setTimeout>[] = [];
+    tabs
+      .filter((t) => t !== current)
+      .forEach((t, i) => {
+        timer.push(
+          setTimeout(() => {
+            if (!batal) setDikunjungi((d) => (d.includes(t) ? d : [...d, t]));
+          }, 900 + i * 500)
+        );
+      });
+    return () => {
+      batal = true;
+      timer.forEach(clearTimeout);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <>
       {view === "BK" && (
