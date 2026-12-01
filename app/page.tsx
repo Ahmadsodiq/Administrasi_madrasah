@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Home,
   Users,
@@ -17,6 +17,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   X,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
@@ -96,6 +97,12 @@ export default function Page() {
   const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
   const [ciut, setCiut] = useState(false);
+  // Keep-alive: menu yang sudah dibuka tetap terpasang di belakang layar,
+  // jadi pindah menu tidak fetch ulang dari Supabase. "BK" dan "Dashboard"
+  // adalah kunci bersama untuk sub-menu BK dan kedua varian dashboard.
+  const [dikunjungi, setDikunjungi] = useState<string[]>(["Dashboard"]);
+  const [segar, setSegar] = useState<Record<string, number>>({});
+  const kunjungTerakhir = useRef<Record<string, number>>({});
   const [masuk, setMasuk] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
@@ -142,6 +149,35 @@ export default function Page() {
     try {
       localStorage.setItem("am-sidebar-ciut", next ? "1" : "0");
     } catch {}
+  }
+
+  const BATAS_BASI_MS = 5 * 60 * 1000; // kembali setelah >5 menit: muat ulang sekali
+
+  function kunciUntuk(menu: string) {
+    if (bkViews.includes(menu)) return "BK";
+    if (menu === "Dashboard" || menu === "Dashboard BK") return "Dashboard";
+    return menu;
+  }
+
+  function pilihMenu(n: string) {
+    const kunci = kunciUntuk(n);
+    const sekarang = Date.now();
+    const terakhir = kunjungTerakhir.current[kunci] ?? 0;
+    kunjungTerakhir.current[kunci] = sekarang;
+    // Menu yang terakhir dibuka lebih dari 5 menit lalu dianggap basi:
+    // pasang ulang modul itu saja, yang lain tetap hidup.
+    if (terakhir && sekarang - terakhir > BATAS_BASI_MS) {
+      setSegar((s) => ({ ...s, [kunci]: (s[kunci] ?? 0) + 1 }));
+    }
+    setDikunjungi((d) => (d.includes(kunci) ? d : [...d, kunci]));
+    setActive(n);
+    setOpen(false);
+  }
+
+  // Tombol "Muat ulang" di header: pasang ulang menu yang sedang dibuka saja.
+  function muatUlangAktif() {
+    const kunci = kunciUntuk(active);
+    setSegar((s) => ({ ...s, [kunci]: (s[kunci] ?? 0) + 1 }));
   }
 
   // 1. Auth
@@ -387,10 +423,7 @@ export default function Page() {
           items={nav}
           active={active}
           collapsed={ciut}
-          onSelect={(n) => {
-            setActive(n);
-            setOpen(false);
-          }}
+          onSelect={pilihMenu}
         />
 
         <div className="user">
@@ -413,19 +446,61 @@ export default function Page() {
             <Menu size={20} strokeWidth={1.75} />
           </button>
           <h1>{labelHalaman}</h1>
+          <button
+            type="button"
+            className="arc-btn arc-btn-secondary arc-btn-md arc-icon"
+            onClick={muatUlangAktif}
+            disabled={!isDashboard && !known}
+            title="Muat ulang menu ini"
+            aria-label="Muat ulang menu ini"
+          >
+            <RefreshCw size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
           <WarnaTema />
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 
-        <div className={isDashboard ? "view dash" : "view"} key={active}>
-          {active === "Data Siswa" && <ModulSiswa />}
-          {active === "Data Guru" && <DataGuru />}
-          {active === "Piket" && <Piket />}
-          {active === "Wali Kelas" && <WaliKelas />}
-          {active === "Ujian" && <KartuUjian />}
-          {bkViews.includes(active) && <ModulBK view={active} />}
-          {active === "Persuratan" && <ModulSurat />}
-          {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
+        <div className={isDashboard ? "view dash" : "view"}>
+          {dikunjungi.includes("Data Siswa") && (
+            <div key={`Data Siswa-${segar["Data Siswa"] ?? 0}`} style={{ display: active === "Data Siswa" ? undefined : "none" }}>
+              <ModulSiswa />
+            </div>
+          )}
+          {dikunjungi.includes("Data Guru") && (
+            <div key={`Data Guru-${segar["Data Guru"] ?? 0}`} style={{ display: active === "Data Guru" ? undefined : "none" }}>
+              <DataGuru />
+            </div>
+          )}
+          {dikunjungi.includes("Piket") && (
+            <div key={`Piket-${segar["Piket"] ?? 0}`} style={{ display: active === "Piket" ? undefined : "none" }}>
+              <Piket />
+            </div>
+          )}
+          {dikunjungi.includes("Wali Kelas") && (
+            <div key={`Wali Kelas-${segar["Wali Kelas"] ?? 0}`} style={{ display: active === "Wali Kelas" ? undefined : "none" }}>
+              <WaliKelas />
+            </div>
+          )}
+          {dikunjungi.includes("Ujian") && (
+            <div key={`Ujian-${segar["Ujian"] ?? 0}`} style={{ display: active === "Ujian" ? undefined : "none" }}>
+              <KartuUjian />
+            </div>
+          )}
+          {dikunjungi.includes("BK") && (
+            <div key={`BK-${segar["BK"] ?? 0}`} style={{ display: bkViews.includes(active) ? undefined : "none" }}>
+              <ModulBK view={active} />
+            </div>
+          )}
+          {dikunjungi.includes("Persuratan") && (
+            <div key={`Persuratan-${segar["Persuratan"] ?? 0}`} style={{ display: active === "Persuratan" ? undefined : "none" }}>
+              <ModulSurat />
+            </div>
+          )}
+          {dikunjungi.includes("Nomor & Klasifikasi") && (
+            <div key={`Nomor & Klasifikasi-${segar["Nomor & Klasifikasi"] ?? 0}`} style={{ display: active === "Nomor & Klasifikasi" ? undefined : "none" }}>
+              <PengaturanSurat />
+            </div>
+          )}
 
           {isDashboard && (
             <>
@@ -456,10 +531,12 @@ export default function Page() {
                 ))}
               </section>
 
-              <div className="grid">
-                <AnalitikDashboard />
-              </div>
             </>
+          )}
+          {dikunjungi.includes("Dashboard") && (
+            <div className="grid" key={`Dashboard-${segar["Dashboard"] ?? 0}`} style={{ display: isDashboard ? undefined : "none" }}>
+              <AnalitikDashboard />
+            </div>
           )}
 
           {!isDashboard && !known && (
