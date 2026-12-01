@@ -334,6 +334,18 @@ export default function DataSiswa() {
           </button>
         </div>
 
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, margin: "12px 0 4px" }} aria-label="Jumlah putra dan putri">
+          <span className="sumChip">
+            Total <b>{shown.length}</b>
+          </span>
+          <span className="sumChip">
+            Putra (L) <b>{shown.filter((x) => String(x.jenis_kelamin ?? "").trim().toUpperCase().startsWith("L")).length}</b>
+          </span>
+          <span className="sumChip">
+            Putri (P) <b>{shown.filter((x) => String(x.jenis_kelamin ?? "").trim().toUpperCase().startsWith("P")).length}</b>
+          </span>
+        </div>
+
         {pilih.size > 0 && (
           <div className="bulkBar" role="status">
             <span>{pilih.size} siswa dipilih</span>
