@@ -103,6 +103,7 @@ export default function Page() {
   const [dikunjungi, setDikunjungi] = useState<string[]>(["Dashboard"]);
   const [segar, setSegar] = useState<Record<string, number>>({});
   const kunjungTerakhir = useRef<Record<string, number>>({});
+  const prefetchJalan = useRef(false);
   const [masuk, setMasuk] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
@@ -242,6 +243,35 @@ export default function Page() {
       cancelled = true;
     };
   }, [userId]);
+
+  // Prefetch: setelah masuk, pasang semua menu peran ini satu per satu
+  // di belakang layar (berjarak 500ms supaya tidak berebut koneksi).
+  // Jadi kunjungan pertama ke tiap menu pun sudah tidak loading lagi.
+  // Dilewati kalau pengguna menghemat data atau sinyalnya sangat lambat.
+  useEffect(() => {
+    if (!profile || prefetchJalan.current) return;
+    prefetchJalan.current = true;
+    try {
+      const conn = (navigator as any)?.connection;
+      if (conn?.saveData || conn?.effectiveType === "slow-2g" || conn?.effectiveType === "2g") return;
+    } catch {}
+    const daftarNav: readonly (readonly [string, unknown])[] = profile.role === "bk" ? bkNav : profile.role === "piket" ? piketNav : profile.role === "wali_kelas" ? waliNav : adminNav;
+    const kunci: string[] = [...new Set(daftarNav.map((item) => kunciUntuk(item[0])))].filter((k) => k !== "Dashboard");
+    if (!kunci.length) return;
+    let batal = false;
+    const timer: ReturnType<typeof setTimeout>[] = [];
+    kunci.forEach((k, i) => {
+      timer.push(
+        setTimeout(() => {
+          if (!batal) setDikunjungi((d) => (d.includes(k) ? d : [...d, k]));
+        }, 1500 + i * 500)
+      );
+    });
+    return () => {
+      batal = true;
+      timer.forEach(clearTimeout);
+    };
+  }, [profile]);
 
   // 3. Statistik
   useEffect(() => {
@@ -424,6 +454,10 @@ export default function Page() {
           active={active}
           collapsed={ciut}
           onSelect={pilihMenu}
+          onPrefetch={(n) => {
+            const k = kunciUntuk(n);
+            setDikunjungi((d) => (d.includes(k) ? d : [...d, k]));
+          }}
         />
 
         <div className="user">
@@ -488,7 +522,7 @@ export default function Page() {
           )}
           {dikunjungi.includes("BK") && (
             <div key={`BK-${segar["BK"] ?? 0}`} style={{ display: bkViews.includes(active) ? undefined : "none" }}>
-              <ModulBK view={active} />
+              <ModulBK view={bkViews.includes(active) ? active : "BK"} />
             </div>
           )}
           {dikunjungi.includes("Persuratan") && (
