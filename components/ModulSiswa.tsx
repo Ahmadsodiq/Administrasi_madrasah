@@ -5,9 +5,10 @@ import { useState } from "react";
 import DataSiswa from "./DataSiswa";
 import BukuInduk from "./BukuInduk";
 import DataKelas from "./DataKelas";
+import EksporSiswa from "./EksporSiswa";
 import Crud from "./Crud";
 
-const tabs = ["Data Siswa", "Kelas", "Tahun Pelajaran", "Buku Induk"];
+const tabs = ["Data Siswa", "Kelas", "Tahun Pelajaran", "Buku Induk", "Ekspor Siswa"];
 
 export default function ModulSiswa() {
   const [tab, setTab] = useState(tabs[0]);
@@ -39,6 +40,7 @@ export default function ModulSiswa() {
         />
       )}
       {tab === "Buku Induk" && <BukuInduk />}
+      {tab === "Ekspor Siswa" && <EksporSiswa />}
     </>
   );
 }
