@@ -1,0 +1,412 @@
+/* =========================================================
+   Sidebar Premium — Administrasi Madrasah
+   File BARU. Simpan sebagai: app/sidebar-premium.css
+   Lalu tambahkan 1 baris import di app/layout.tsx,
+   setelah import "./neumorphism.css":
+     import "./sidebar-premium.css";
+   File ini dimuat paling akhir, jadi menimpa gaya sidebar
+   lama tanpa mengubah styles.css / neumorphism.css.
+   Mengikuti warna tema yang dipilih (WarnaTema): memakai
+   --brand, --brand-ink, --brand-glow, dan --side-bg yang
+   sudah ada, jadi ganti warna tema tetap jalan.
+   ========================================================= */
+
+:root {
+  --sidebar-w: 272px;
+  --sidebar-collapsed-w: 84px;
+}
+
+/* --- Rangka sidebar: gelap bergradasi, garis halus, bayangan dalam --- */
+.side {
+  top: 20px;
+  height: calc(100vh - 40px);
+  padding: 20px 14px 14px;
+  gap: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--side-bg) 82%, #ffffff 18%) 0%,
+      var(--side-bg) 34%,
+      color-mix(in srgb, var(--side-bg) 78%, #000000 22%) 100%
+    );
+  box-shadow:
+    0 24px 48px rgba(10, 14, 20, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  color: #aeb6c2;
+  overflow: hidden;
+}
+
+/* Kilau warna tema di atas sidebar */
+.side::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 180px;
+  background: radial-gradient(
+    120% 100% at 50% 0%,
+    color-mix(in srgb, var(--brand) 26%, transparent) 0%,
+    transparent 62%
+  );
+  pointer-events: none;
+}
+.side > * {
+  position: relative;
+}
+
+/* --- Brand: logo lebih besar, judul + nama madrasah --- */
+.sideBrand {
+  gap: 12px;
+  padding: 2px 8px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.sideBrand .logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    var(--brand) 0%,
+    color-mix(in srgb, var(--brand) 72%, #ffffff 28%) 100%
+  );
+  color: var(--brand-ink);
+  box-shadow:
+    var(--brand-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.sideBrand .logo.logoImg {
+  background: #ffffff;
+  padding: 6px;
+  box-shadow:
+    var(--brand-glow),
+    0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+.sideBrand b {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.sideBrand small {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+/* --- Label kelompok menu --- */
+.side nav {
+  gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+.side nav::-webkit-scrollbar {
+  width: 4px;
+}
+.side nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+.navGroup {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.navSection {
+  margin: 0;
+  padding: 14px 12px 6px;
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.navGroup:first-child .navSection {
+  padding-top: 6px;
+}
+
+/* --- Item menu: ikon dalam tile, hover geser halus --- */
+.nav {
+  min-height: 46px;
+  padding: 0 10px;
+  gap: 12px;
+  border-radius: 12px;
+  color: #aeb6c2;
+  font-size: 14px;
+  font-weight: 500;
+}
+.navIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+.nav svg {
+  color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+    transform: translateX(2px);
+  }
+  .nav:hover .navIcon {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+  }
+}
+.nav:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* --- Item aktif: pill kaca + garis aksen + tile ikon berwarna --- */
+.navPill {
+  left: 6px;
+  right: 6px;
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--brand) 26%, transparent) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  box-shadow:
+    inset 3px 0 0 var(--brand),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+}
+.side nav .nav.active {
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+}
+.side nav .nav.active .navIcon {
+  background: var(--brand);
+  border-color: transparent;
+  color: var(--brand-ink);
+  box-shadow: var(--brand-glow);
+}
+.side nav .nav.active svg {
+  color: var(--brand-ink);
+}
+
+/* --- Kartu pengguna di bawah: kaca, avatar ber-ring, badge peran --- */
+.user {
+  margin-top: 4px;
+  padding: 12px;
+  gap: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.07),
+    rgba(255, 255, 255, 0.03)
+  );
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+}
+.user b {
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.user .arc-avatar {
+  box-shadow:
+    0 0 0 2px var(--side-bg),
+    0 0 0 3.5px var(--brand);
+}
+.userRole {
+  display: inline-flex;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand) 32%, transparent);
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  color: var(--brand);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.user button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #aeb6c2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .user button:hover {
+    background: rgba(255, 107, 107, 0.14);
+    color: #ff9a9a;
+  }
+}
+.user button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Kaki sidebar: nama madrasah kecil di bawah kartu pengguna */
+.sideFoot {
+  margin: 0;
+  padding: 2px 4px 0;
+  color: rgba(255, 255, 255, 0.32);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* --- Mobile: drawer tetap premium, sudut kanan membulat --- */
+@media (max-width: 950px) {
+  .side {
+    top: 0;
+    height: 100vh;
+    border-radius: 0 24px 24px 0;
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .navIcon {
+    transition: none;
+  }
+}
+
+/* =========================================================
+   Sidebar bisa dilipat (collapse)
+   Keadaan dilipat disimpan di localStorage ("am-sidebar-ciut")
+   oleh app/page.tsx, jadi pilihanmu ingat setelah refresh.
+   Di layar kecil (<=950px) sidebar jadi drawer, jadi keadaan
+   dilipat diabaikan dan menu tampil lengkap lagi.
+   ========================================================= */
+.shell {
+  transition: grid-template-columns 280ms var(--ease);
+}
+.shell.collapsed {
+  grid-template-columns: var(--sidebar-collapsed-w) minmax(0, 1fr);
+}
+
+/* Tombol lipat di samping judul brand */
+.collapseBtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #aeb6c2;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease), color 200ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .collapseBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+}
+.collapseBtn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Keadaan dilipat: hanya logo + ikon yang terlihat */
+.side.collapsed {
+  padding: 20px 10px 14px;
+  gap: 14px;
+}
+.side.collapsed .sideBrand {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 14px;
+}
+.side.collapsed .sideBrand > div {
+  display: none;
+}
+.side.collapsed .collapseBtn {
+  margin-left: 0;
+}
+.side.collapsed .navSection {
+  display: none;
+}
+.side.collapsed .nav {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+}
+.side.collapsed .navLabel {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .side.collapsed .nav:hover {
+    transform: none;
+  }
+}
+.side.collapsed .user {
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px;
+  gap: 10px;
+}
+.side.collapsed .user > div {
+  display: none;
+}
+.side.collapsed .sideFoot {
+  display: none;
+}
+
+/* Mobile: drawer selalu tampil lengkap, tombol lipat disembunyikan */
+@media (max-width: 950px) {
+  .shell.collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side.collapsed {
+    width: min(var(--sidebar-w), 86vw);
+    padding: 20px 14px 14px;
+  }
+  .side.collapsed .sideBrand {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 8px 14px;
+  }
+  .side.collapsed .sideBrand > div,
+  .side.collapsed .navSection,
+  .side.collapsed .navLabel,
+  .side.collapsed .user > div,
+  .side.collapsed .sideFoot {
+    display: revert;
+  }
+  .side.collapsed .nav {
+    justify-content: flex-start;
+    padding: 0 10px;
+    gap: 12px;
+  }
+  .side.collapsed .user {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px;
+    gap: 12px;
+  }
+  .collapseBtn {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell {
+    transition: none;
+  }
+}
