@@ -7,7 +7,42 @@ import { sc } from "../lib/teks";
 type Item = readonly [string, ComponentType<any>];
 type Pill = { top: number; bottom: number; lead: "top" | "bottom"; first: boolean };
 
-export default function SideNav({ items, active, onSelect }: { items: readonly Item[]; active: string; onSelect: (name: string) => void }) {
+/* Kelompok menu premium. Menu yang tidak ada di daftar ini
+   otomatis masuk kelompok "Menu". Urutan kelompok mengikuti
+   urutan kemunculan pertama di daftar menu tiap peran. */
+const KELOMPOK: Record<string, string> = {
+  Dashboard: "Utama",
+  "Dashboard BK": "Utama",
+  "Data Siswa": "Data Master",
+  "Data Guru": "Data Master",
+  "Wali Kelas": "Data Master",
+  Piket: "Operasional",
+  Ujian: "Operasional",
+  "Absensi Harian": "Bimbingan Konseling",
+  BK: "Layanan",
+  Pelanggaran: "Bimbingan Konseling",
+  "Layanan BK": "Bimbingan Konseling",
+  "Riwayat Siswa": "Bimbingan Konseling",
+  "Dokumen BK": "Bimbingan Konseling",
+  Persuratan: "Persuratan",
+  "Nomor & Klasifikasi": "Persuratan",
+};
+
+function kelompokkan(items: readonly Item[]) {
+  const urutan: string[] = [];
+  const isi = new Map<string, Item[]>();
+  for (const item of items) {
+    const label = KELOMPOK[item[0]] ?? "Menu";
+    if (!isi.has(label)) {
+      isi.set(label, []);
+      urutan.push(label);
+    }
+    isi.get(label)!.push(item);
+  }
+  return urutan.map((label) => ({ label, items: isi.get(label)! }));
+}
+
+export default function SideNav({ items, active, onSelect, collapsed = false }: { items: readonly Item[]; active: string; onSelect: (name: string) => void; collapsed?: boolean }) {
   const box = useRef<HTMLElement>(null);
   const prev = useRef<{ top: number; bottom: number } | null>(null);
   const [pill, setPill] = useState<Pill | null>(null);
@@ -27,9 +62,10 @@ export default function SideNav({ items, active, onSelect }: { items: readonly I
     const resize = () => ukur(false);
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [active, items.length]);
+  }, [active, items.length, collapsed]);
 
   const trail = pill?.lead === "bottom" ? "top" : "bottom";
+  const groups = kelompokkan(items);
 
   return (
     <nav ref={box}>
@@ -46,11 +82,20 @@ export default function SideNav({ items, active, onSelect }: { items: readonly I
           }}
         />
       )}
-      {items.map(([n, I]) => (
-        <button key={n} className={active === n ? "nav active" : "nav"} aria-current={active === n ? "page" : undefined} onClick={() => onSelect(n)}>
-          <I size={20} strokeWidth={1.75} aria-hidden="true" />
-          <span>{sc(n)}</span>
-        </button>
+      {groups.map((g) => (
+        <div className="navGroup" key={g.label}>
+          <p className="navSection" aria-hidden="true">
+            {g.label}
+          </p>
+          {g.items.map(([n, I]) => (
+            <button key={n} className={active === n ? "nav active" : "nav"} aria-current={active === n ? "page" : undefined} aria-label={collapsed ? n : undefined} title={collapsed ? n : undefined} onClick={() => onSelect(n)}>
+              <span className="navIcon" aria-hidden="true">
+                <I size={19} strokeWidth={1.75} />
+              </span>
+              <span className="navLabel">{sc(n)}</span>
+            </button>
+          ))}
+        </div>
       ))}
     </nav>
   );
