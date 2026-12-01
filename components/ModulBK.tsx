@@ -241,17 +241,44 @@ export default function ModulBK({ view }: { view: string }) {
   // Menu "BK" (admin) menampilkan tab; menu BK lain langsung ke halamannya
   const current = view === "BK" ? tab : view;
 
+  // Keep-alive: tampilan BK yang sudah dibuka tetap terpasang, datanya
+  // tidak di-fetch ulang saat pindah antar menu BK.
+  const [dikunjungi, setDikunjungi] = useState<string[]>([current]);
+  useEffect(() => {
+    setDikunjungi((d) => (d.includes(current) ? d : [...d, current]));
+  }, [current]);
+
   return (
     <>
       {view === "BK" && (
         <NavTabs tabs={tabs} value={current} onChange={setTab} />
       )}
 
-      {current === "Absensi Harian" && <Absensi />}
-      {current === "Pelanggaran" && <Pelanggaran />}
-      {current === "Layanan BK" && <LayananBK />}
-      {current === "Riwayat Siswa" && <RiwayatSiswa />}
-      {current === "Dokumen BK" && <DokumenBK />}
+      {dikunjungi.includes("Absensi Harian") && (
+        <div style={{ display: current === "Absensi Harian" ? undefined : "none" }}>
+          <Absensi />
+        </div>
+      )}
+      {dikunjungi.includes("Pelanggaran") && (
+        <div style={{ display: current === "Pelanggaran" ? undefined : "none" }}>
+          <Pelanggaran />
+        </div>
+      )}
+      {dikunjungi.includes("Layanan BK") && (
+        <div style={{ display: current === "Layanan BK" ? undefined : "none" }}>
+          <LayananBK />
+        </div>
+      )}
+      {dikunjungi.includes("Riwayat Siswa") && (
+        <div style={{ display: current === "Riwayat Siswa" ? undefined : "none" }}>
+          <RiwayatSiswa />
+        </div>
+      )}
+      {dikunjungi.includes("Dokumen BK") && (
+        <div style={{ display: current === "Dokumen BK" ? undefined : "none" }}>
+          <DokumenBK />
+        </div>
+      )}
     </>
   );
 }
