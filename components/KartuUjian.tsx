@@ -100,14 +100,14 @@ function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: str
 const TITIK = "..............................";
 const DAFTAR = {
   // sisa tinggi (cm) untuk baris siswa setelah dikurangi margin, judul, tabel kepala, dan tanda tangan guru
-  A4: { w: 21, h: 29.7, sisa: 20, size: "A4" },
-  F4: { w: 21.5, h: 33, sisa: 23.3, size: "21.5cm 33cm" },
+  A4: { w: 21, h: 29.7, sisa: 18.8, size: "A4" },
+  F4: { w: 21.5, h: 33, sisa: 22.1, size: "21.5cm 33cm" },
 } as const;
 
 const DAFTAR_CSS = `
 @page{margin:10mm}
 html,body{margin:0;padding:0;background:#fff}
-.dh{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;page-break-after:always;break-after:page}
+.dh{box-sizing:border-box;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;page-break-after:always;break-after:page}
 .dh:last-child{page-break-after:auto;break-after:auto}
 .dh .jd{text-align:center;font-weight:700;font-size:10pt;line-height:1.35;margin-bottom:10px}
 .dh .info{width:100%;border-collapse:collapse;margin-bottom:8px;font-weight:700;font-size:9pt}
@@ -115,7 +115,7 @@ html,body{margin:0;padding:0;background:#fff}
 .dh .info td.k{width:2.3cm}.dh .info td.k2{width:3.4cm}.dh .info td.s{width:.4cm}
 .dh table.tb{width:100%;border-collapse:collapse;table-layout:fixed}
 .dh table.tb th,.dh table.tb td{border:1px solid #000;padding:2px 4px}
-.dh table.tb tbody td{height:calc(var(--rh,.8cm) - .14cm)}
+.dh table.tb tbody td{height:calc(var(--rh,.8cm) - .14cm);line-height:1.1}
 .dh table.tb th{font-weight:700;text-align:center;background:#fff;font-size:8pt}
 .dh table.tb td{text-align:center}
 .dh table.tb td.n{text-align:left}
@@ -125,7 +125,7 @@ html,body{margin:0;padding:0;background:#fff}
 .dh .ft .gr{margin-top:46px;letter-spacing:.5px}
 `;
 
-function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: string; mapel: string; pengawas: string; siswa: { urut: number; nisn: string; nama: string }[]; perHal: number; rh: number }) {
+function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: string; mapel: string; pengawas: string; siswa: { urut: number; nisn: string; nama: string }[]; perHal: number; rh: number; tinggi: number }) {
   const halaman: string[] = [];
   const jumlah = Math.max(1, Math.ceil(opt.siswa.length / opt.perHal));
   for (let h = 0; h < jumlah; h++) {
@@ -142,7 +142,7 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
       baris += `<tr><td>${m.urut}</td><td>${esc(m.nisn)}</td><td class="n">${esc(m.nama.toUpperCase())}</td><td></td>${ttd}<td></td></tr>`;
     });
     const terakhir = h === jumlah - 1;
-    halaman.push(`<div class="dh" style="--rh:${opt.rh}cm">
+    halaman.push(`<div class="dh" style="--rh:${opt.rh}cm;height:${opt.tinggi}cm">
   <div class="jd">DAFTAR HADIR DAN DAFTAR NILAI<br>${esc(opt.judul)}<br>${esc(NAMA_MADRASAH_KARTU)}<br>TAHUN PELAJARAN ${esc(opt.tp || "....................")}</div>
   <table class="info">
     <tr><td class="k">RUANG</td><td class="s">:</td><td>${esc(opt.ruang || TITIK)}</td><td class="k2">MATA PELAJARAN</td><td class="s">:</td><td>${esc(opt.mapel || TITIK)}</td></tr>
@@ -260,7 +260,7 @@ export default function KartuUjian() {
         // Satu kelas satu kertas: tinggi baris menyesuaikan jumlah siswa (lebih lega bila siswanya sedikit).
         const rh = Math.round(Math.min(1.1, Math.max(0.5, D.sisa / siswa.length)) * 100) / 100;
         const ruangOtomatis = String(urutanKelas.indexOf(k.id) + 1).padStart(2, "0");
-        return daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang: ruang.trim() || ruangOtomatis, mapel, pengawas, siswa, perHal: siswa.length, rh });
+        return daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang: ruang.trim() || ruangOtomatis, mapel, pengawas, siswa, perHal: siswa.length, rh, tinggi: D.h - 2.3 });
       })
       .join("");
     if (!bagian) {
