@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Printer, Search } from "lucide-react";
+import { ClipboardList, Printer, Search } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Button } from "./arc/button/button";
 import NavTabs from "./NavTabs";
@@ -95,6 +95,71 @@ function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: str
 </div>`;
 }
 
+
+// ===== Daftar hadir dan daftar nilai =====
+const TITIK = "..............................";
+const DAFTAR = {
+  A4: { w: 21, h: 29.7, baris: 32, size: "A4" },
+  F4: { w: 21.5, h: 33, baris: 38, size: "21.5cm 33cm" },
+} as const;
+
+const DAFTAR_CSS = `
+@page{margin:10mm}
+html,body{margin:0;padding:0;background:#fff}
+.dh{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;page-break-after:always;break-after:page}
+.dh:last-child{page-break-after:auto;break-after:auto}
+.dh .jd{text-align:center;font-weight:700;font-size:10pt;line-height:1.35;margin-bottom:10px}
+.dh .info{width:100%;border-collapse:collapse;margin-bottom:8px;font-weight:700;font-size:9pt}
+.dh .info td{padding:3px 0;vertical-align:top}
+.dh .info td.k{width:2.3cm}.dh .info td.k2{width:3.4cm}.dh .info td.s{width:.4cm}
+.dh table.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.dh table.tb th,.dh table.tb td{border:1px solid #000;padding:2px 4px;height:.62cm}
+.dh table.tb th{font-weight:700;text-align:center;background:#fff;font-size:8pt}
+.dh table.tb td{text-align:center}
+.dh table.tb td.n{text-align:left}
+.dh table.tb td.t1{vertical-align:top;text-align:left;font-size:7pt;padding:1px 3px}
+.dh table.tb td.t2{vertical-align:bottom;text-align:right;font-size:7pt;padding:1px 3px}
+.dh .ft{margin:18px 0 0 62%;font-size:9pt}
+.dh .ft .gr{margin-top:46px;letter-spacing:.5px}
+`;
+
+function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: string; mapel: string; pengawas: string; siswa: { urut: number; nisn: string; nama: string }[]; perHal: number }) {
+  const halaman: string[] = [];
+  const jumlah = Math.max(1, Math.ceil(opt.siswa.length / opt.perHal));
+  for (let h = 0; h < jumlah; h++) {
+    const potong = opt.siswa.slice(h * opt.perHal, (h + 1) * opt.perHal);
+    let baris = "";
+    potong.forEach((m, i) => {
+      const ada = potong[i + 1];
+      const ttd =
+        i % 2 === 0
+          ? ada
+            ? `<td class="t1" rowspan="2">${m.urut}</td><td class="t2" rowspan="2">${ada.urut}</td>`
+            : `<td class="t1">${m.urut}</td><td class="t2"></td>`
+          : "";
+      baris += `<tr><td>${m.urut}</td><td>${esc(m.nisn)}</td><td class="n">${esc(m.nama.toUpperCase())}</td><td></td>${ttd}<td></td></tr>`;
+    });
+    const terakhir = h === jumlah - 1;
+    halaman.push(`<div class="dh">
+  <div class="jd">DAFTAR HADIR DAN DAFTAR NILAI<br>${esc(opt.judul)}<br>${esc(NAMA_MADRASAH_KARTU)}<br>TAHUN PELAJARAN ${esc(opt.tp || "....................")}</div>
+  <table class="info">
+    <tr><td class="k">RUANG</td><td class="s">:</td><td>${esc(opt.ruang || TITIK)}</td><td class="k2">MATA PELAJARAN</td><td class="s">:</td><td>${esc(opt.mapel || TITIK)}</td></tr>
+    <tr><td class="k">KELAS</td><td class="s">:</td><td>${esc(opt.kelas)}</td><td class="k2">PENGAWAS UJIAN</td><td class="s">:</td><td>${esc(opt.pengawas || TITIK)}</td></tr>
+  </table>
+  <table class="tb">
+    <colgroup><col style="width:1.15cm"><col style="width:1.8cm"><col><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.4cm"></colgroup>
+    <thead>
+      <tr><th colspan="2">NO.</th><th rowspan="2">NAMA</th><th rowspan="2">NILAI</th><th rowspan="2" colspan="2">TANDA TANGAN</th><th rowspan="2">KET.</th></tr>
+      <tr><th>URUT</th><th>NISN</th></tr>
+    </thead>
+    <tbody>${baris}</tbody>
+  </table>
+  ${terakhir ? `<div class="ft">Guru Mata Pelajaran<div class="gr">${TITIK}</div></div>` : ""}
+</div>`);
+  }
+  return halaman.join("");
+}
+
 export default function KartuUjian() {
   const [jenis, setJenis] = useState<string>("ASTS");
   const [tp, setTp] = useState("");
@@ -105,6 +170,12 @@ export default function KartuUjian() {
   const [tgl, setTgl] = useState("");
   const kepala = kepalaAktif();
   const [kertas, setKertas] = useState<KodeKertas>("A4");
+  const [panelDaftar, setPanelDaftar] = useState(false);
+  const [ruang, setRuang] = useState("");
+  const [mapel, setMapel] = useState("");
+  const [pengawas, setPengawas] = useState("");
+  const [semester, setSemester] = useState("GANJIL");
+  const [kertasDaftar, setKertasDaftar] = useState<KodeKertas>("A4");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -171,6 +242,35 @@ export default function KartuUjian() {
 
   const info = JENIS.find((j) => j.key === jenis)!;
 
+  function cetakDaftar() {
+    // Satu daftar per kelas: kelas yang dipilih, atau semua kelas bila filter kosong.
+    const kelasCetak = kelas.filter((k) => !kelasId || k.id === kelasId).sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true }));
+    const D = DAFTAR[kertasDaftar];
+    const judul = `${info.penuh.toUpperCase()}${jenis === "ASAT" ? "" : " " + semester}`;
+    const bagian = kelasCetak
+      .map((k) => {
+        const siswa = murid
+          .filter((m) => m.kelas_id === k.id)
+          .sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, "id"))
+          .map((m) => ({ urut: urutMap[m.id], nisn: m.nisn || "", nama: m.nama_lengkap }));
+        return siswa.length ? daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang, mapel, pengawas, siswa, perHal: D.baris }) : "";
+      })
+      .join("");
+    if (!bagian) {
+      setMsg("Tidak ada siswa untuk dicetak.");
+      return;
+    }
+    const w = window.open("", "_blank");
+    if (!w) {
+      alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
+      return;
+    }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Daftar hadir ${esc(jenis)}</title>
+<style>@page{size:${D.size};margin:10mm}${DAFTAR_CSS}</style></head><body>${bagian}
+<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    w.document.close();
+  }
+
   function cetak() {
     if (!tampil.length) {
       setMsg("Tidak ada siswa untuk dicetak.");
@@ -215,10 +315,44 @@ ${KARTU_CSS}
           <h2>Kartu ujian</h2>
           <p className="muted">Kartu peserta {info.penuh} ({info.label}), ukuran 9,7 x 6 cm. Cetak {KERTAS[kertas].baris * 2} kartu per lembar {kertas}.</p>
         </div>
-        <Button onClick={cetak} disabled={!tampil.length}>
-          <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
-        </Button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Button variant="secondary" onClick={() => setPanelDaftar((v) => !v)} aria-expanded={panelDaftar}>
+            <ClipboardList size={16} /> Daftar hadir / nilai
+          </Button>
+          <Button onClick={cetak} disabled={!tampil.length}>
+            <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
+          </Button>
+        </div>
       </div>
+
+      {panelDaftar && (
+        <div className="studentPanel formInline" style={{ marginBottom: 16 }}>
+          <h3 style={{ margin: "0 0 4px" }}>Daftar hadir dan daftar nilai {info.label}</h3>
+          <p className="muted" style={{ margin: "0 0 12px" }}>
+            {kelasId ? `Kelas ${kelas.find((k) => k.id === kelasId)?.nama_kelas ?? ""}.` : "Semua kelas: dicetak satu daftar per kelas."} Kolom yang dikosongkan akan tercetak titik-titik untuk diisi tangan.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+            <input className="selectInset" value={ruang} onChange={(e) => setRuang(e.target.value)} placeholder="Ruang" aria-label="Ruang" />
+            <input className="selectInset" value={mapel} onChange={(e) => setMapel(e.target.value)} placeholder="Mata pelajaran" aria-label="Mata pelajaran" />
+            <input className="selectInset" value={pengawas} onChange={(e) => setPengawas(e.target.value)} placeholder="Pengawas ujian" aria-label="Pengawas ujian" />
+            {jenis !== "ASAT" && (
+              <select className="selectInset" value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester">
+                <option value="GANJIL">Semester Ganjil</option>
+                <option value="GENAP">Semester Genap</option>
+              </select>
+            )}
+            <select className="selectInset" value={kertasDaftar} onChange={(e) => setKertasDaftar(e.target.value as KodeKertas)} aria-label="Ukuran kertas daftar">
+              <option value="A4">Kertas A4</option>
+              <option value="F4">Kertas F4</option>
+            </select>
+          </div>
+          <div style={{ marginTop: 12 }}>
+            <Button onClick={cetakDaftar}>
+              <Printer size={16} /> Cetak daftar
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Notice message={msg} onDismiss={() => setMsg("")} />
 
