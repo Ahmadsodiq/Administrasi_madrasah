@@ -1101,6 +1101,7 @@ function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => 
   const [def, setDef] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [buka, setBuka] = useState(false);
+  const [ttdTgl, setTtdTgl] = useState<string | null>(null);
   const uid = useRef<string | null>(null);
 
   const [th, bl] = bulan.split("-").map(Number);
@@ -1163,6 +1164,7 @@ function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => 
       keterangan: lama.keterangan ?? null,
       ttd_at: lama.ttd_at ?? null,
       ttd_oleh: lama.ttd_oleh ?? null,
+      ttd_img: lama.ttd_img ?? null,
       ...patch,
       updated_at: new Date().toISOString(),
     };
@@ -1183,6 +1185,11 @@ function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => 
   }
 
   const namaOf = (id?: string | null) => (id ? namaGuru(guruMap.get(id)) : "-");
+  // yang menandatangani: pengganti bila tidak hadir dan ada penggantinya, selain itu petugas asli
+  const penandaOf = (t: string) => {
+    const r = rec[t] ?? {};
+    return r.status === "Tidak Hadir" && r.pengganti_id ? r.pengganti_id : petugasDari(t);
+  };
   const jamTtd = (v?: string | null) => (v ? new Date(v).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) : "");
   const tglTampil = (t: string) => `${HARI_PENDEK[hariDari(t)]}, ${t.split("-")[2]} ${BULAN[bl - 1]} ${th}`;
 
@@ -1214,7 +1221,7 @@ table.dh tr{height:24px}
         const pengganti = r.pengganti_id && r.pengganti_id !== asli ? namaOf(r.pengganti_id) : "";
         const ket = [r.status === "Tidak Hadir" && pengganti ? `Diganti ${pengganti}` : "", r.keterangan ?? ""].filter(Boolean).join(" | ");
         const nama = r.status === "Tidak Hadir" && r.pengganti_id ? namaOf(r.pengganti_id) : namaOf(asli);
-        return `<tr><td class="c">${i + 1}</td><td>${esc(tglTampil(t))}</td><td>${esc(nama)}</td><td class="c">${r.status === "Hadir" ? "✓" : ""}</td><td class="c">${r.status === "Tidak Hadir" ? "✓" : ""}</td><td class="sm">${esc(ket)}</td><td class="c sm">${r.ttd_at ? "TTD " + esc(jamTtd(r.ttd_at)) : ""}</td></tr>`;
+        return `<tr><td class="c">${i + 1}</td><td>${esc(tglTampil(t))}</td><td>${esc(nama)}</td><td class="c">${r.status === "Hadir" ? "✓" : ""}</td><td class="c">${r.status === "Tidak Hadir" ? "✓" : ""}</td><td class="sm">${esc(ket)}</td><td class="c sm">${r.ttd_img ? `<img src="${r.ttd_img}" style="height:30px;display:block;margin:0 auto"/>` : ""}${r.ttd_at ? esc(jamTtd(r.ttd_at)) : ""}</td></tr>`;
       })
       .join("");
     const body = `<div class="kop"><img src="${origin}/logo.png" alt=""><div class="t">DAFTAR HADIR GURU PIKET<br/>BULAN ${esc(BULAN[bl - 1].toUpperCase())}<br/>TAHUN ${esc(tahunAjaran(th, bl))}</div></div>
@@ -1305,12 +1312,9 @@ table.dh tr{height:24px}
                     </select>
                   )}
                   <input key={t + ":" + (r.keterangan ?? "")} defaultValue={r.keterangan ?? ""} placeholder="Keterangan (opsional)" aria-label="Keterangan" onBlur={(e) => e.target.value !== (r.keterangan ?? "") && simpan(t, { keterangan: e.target.value || null })} />
-                  <Button
-                    variant={sudahTtd ? "secondary" : "primary"}
-                    size="sm"
-                    onClick={() => simpan(t, sudahTtd ? { ttd_at: null, ttd_oleh: null } : { ttd_at: new Date().toISOString(), ttd_oleh: uid.current })}
-                  >
-                    {sudahTtd ? `TTD ${jamTtd(r.ttd_at)}` : "TTD"}
+                  {sudahTtd && r.ttd_img && <img src={r.ttd_img} alt={`Tanda tangan ${namaOf(penandaOf(t))}`} style={{ height: 36, background: "#fff", borderRadius: 4 }} />}
+                  <Button variant={sudahTtd ? "secondary" : "primary"} size="sm" onClick={() => (sudahTtd ? simpan(t, { ttd_at: null, ttd_oleh: null, ttd_img: null }) : setTtdTgl(t))}>
+                    {sudahTtd ? `Hapus TTD (${jamTtd(r.ttd_at)})` : "Tanda tangan"}
                   </Button>
                 </div>
               </div>
@@ -1318,9 +1322,105 @@ table.dh tr{height:24px}
           })}
         </div>
       )}
+      <Dialog open={!!ttdTgl} onOpenChange={(o) => !o && setTtdTgl(null)}>
+        <DialogContent title="Tanda tangan petugas piket" description={ttdTgl ? `${tglTampil(ttdTgl)} | ${namaOf(penandaOf(ttdTgl))}` : ""} style={{ width: "min(calc(100vw - 32px), 560px)" }}>
+          {ttdTgl && (
+            <PadTtd
+              onBatal={() => setTtdTgl(null)}
+              onSimpan={(img) => {
+                const t = ttdTgl;
+                setTtdTgl(null);
+                simpan(t, { ttd_at: new Date().toISOString(), ttd_oleh: uid.current, ttd_img: img });
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
       <p className="muted" style={{ marginTop: 8 }}>
         Jika petugas tidak hadir, pilih "Tidak Hadir" lalu pilih pengganti. Tombol TTD dipakai petugas (atau penggantinya) untuk menandai sudah hadir dan menandatangani. Untuk PDF, pilih "Simpan sebagai PDF" di jendela cetak.
       </p>
+    </div>
+  );
+}
+
+// Kanvas tanda tangan: digambar dengan jari (layar sentuh) atau mouse.
+function PadTtd({ onSimpan, onBatal }: { onSimpan: (img: string) => void; onBatal: () => void }) {
+  const kanvas = useRef<HTMLCanvasElement>(null);
+  const menggambar = useRef(false);
+  const [ada, setAda] = useState(false);
+
+  const posisi = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const c = kanvas.current!;
+    const r = c.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+  };
+
+  function mulai(e: React.PointerEvent<HTMLCanvasElement>) {
+    const c = kanvas.current;
+    const ctx = c?.getContext("2d");
+    if (!c || !ctx) return;
+    c.setPointerCapture(e.pointerId);
+    menggambar.current = true;
+    const { x, y } = posisi(e);
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#111";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 0.1, y + 0.1);
+    ctx.stroke();
+    setAda(true);
+  }
+
+  function gambar(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!menggambar.current) return;
+    const ctx = kanvas.current?.getContext("2d");
+    if (!ctx) return;
+    const { x, y } = posisi(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  }
+
+  function selesai() {
+    menggambar.current = false;
+  }
+
+  function hapus() {
+    const c = kanvas.current;
+    c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
+    setAda(false);
+  }
+
+  return (
+    <div className="formStack">
+      <canvas
+        ref={kanvas}
+        width={800}
+        height={320}
+        aria-label="Area tanda tangan"
+        onPointerDown={mulai}
+        onPointerMove={gambar}
+        onPointerUp={selesai}
+        onPointerLeave={selesai}
+        onPointerCancel={selesai}
+        style={{ width: "100%", height: "auto", aspectRatio: "800 / 320", background: "#fff", border: "1px dashed var(--border, #999)", borderRadius: 8, touchAction: "none", cursor: "crosshair" }}
+      />
+      <p className="muted" style={{ margin: 0 }}>Tanda tangan dengan jari atau mouse di dalam kotak.</p>
+      <div className="actions">
+        <Button variant="secondary" onClick={hapus} disabled={!ada}>
+          Ulangi
+        </Button>
+        <Button variant="secondary" onClick={onBatal}>
+          Batal
+        </Button>
+        <Button variant="primary" disabled={!ada} onClick={() => onSimpan(kanvas.current!.toDataURL("image/png"))}>
+          Simpan tanda tangan
+        </Button>
+      </div>
     </div>
   );
 }
