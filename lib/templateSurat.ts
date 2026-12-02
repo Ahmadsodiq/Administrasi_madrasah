@@ -464,14 +464,14 @@ ${rows}
 <tr><td>Perihal</td><td colspan="2">: Surat Keterangan Selesai Penelitian</td></tr></table>
 <p style="text-align:left;margin-top:18px">Yang bertanda tangan dibawah ini:</p>
 <table>
-<tr><td style="width:150px">Nama</td><td>: ${h(c.kepala.nama)}</td></tr>
-<tr><td>Jabatan</td><td>: Kepala MTs Al Qodiri I Jember</td></tr></table>
+<tr><td style="width:150px">Nama</td><td style="width:14px">:</td><td>${h(c.kepala.nama)}</td></tr>
+<tr><td>Jabatan</td><td>:</td><td>Kepala MTs Al Qodiri I Jember</td></tr></table>
 <p style="text-align:left;margin-top:18px">Menerangkan bahwa :</p>
 <table>
-<tr><td style="width:150px">Nama</td><td>: ${d.nama ? h(d.nama) : kosong}</td></tr>
-<tr><td>NIM</td><td>: ${d.nim ? h(d.nim) : kosong}</td></tr>
-<tr><td>Program Studi</td><td>: ${d.prodi ? h(d.prodi) : kosong}</td></tr>
-<tr><td>Judul Penelitian</td><td style="text-align:justify">: ${d.judul_penelitian ? h(d.judul_penelitian) : kosong}</td></tr></table>
+<tr><td style="width:150px">Nama</td><td style="width:14px">:</td><td>${d.nama ? h(d.nama) : kosong}</td></tr>
+<tr><td>NIM</td><td>:</td><td>${d.nim ? h(d.nim) : kosong}</td></tr>
+<tr><td>Program Studi</td><td>:</td><td>${d.prodi ? h(d.prodi) : kosong}</td></tr>
+<tr><td style="vertical-align:top">Judul Penelitian</td><td style="vertical-align:top">:</td><td style="text-align:left">${d.judul_penelitian ? h(d.judul_penelitian) : kosong}</td></tr></table>
 <p style="margin-top:26px">benar-benar telah melakukan penelitian di lembaga kami sejak ${h(tglPenelitian(d.tanggal_mulai, d.tanggal_selesai))}.</p>
 <p>Demikian surat keterangan ini dibuat untuk digunakan sebagaimana mestinya.</p>
 </div>`;
