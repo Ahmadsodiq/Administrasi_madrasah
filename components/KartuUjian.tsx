@@ -99,8 +99,9 @@ function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: str
 // ===== Daftar hadir dan daftar nilai =====
 const TITIK = "..............................";
 const DAFTAR = {
-  A4: { w: 21, h: 29.7, baris: 32, size: "A4" },
-  F4: { w: 21.5, h: 33, baris: 38, size: "21.5cm 33cm" },
+  // sisa tinggi (cm) untuk baris siswa setelah dikurangi margin, judul, tabel kepala, dan tanda tangan guru
+  A4: { w: 21, h: 29.7, sisa: 20, size: "A4" },
+  F4: { w: 21.5, h: 33, sisa: 23.3, size: "21.5cm 33cm" },
 } as const;
 
 const DAFTAR_CSS = `
@@ -113,7 +114,8 @@ html,body{margin:0;padding:0;background:#fff}
 .dh .info td{padding:3px 0;vertical-align:top}
 .dh .info td.k{width:2.3cm}.dh .info td.k2{width:3.4cm}.dh .info td.s{width:.4cm}
 .dh table.tb{width:100%;border-collapse:collapse;table-layout:fixed}
-.dh table.tb th,.dh table.tb td{border:1px solid #000;padding:2px 4px;height:.62cm}
+.dh table.tb th,.dh table.tb td{border:1px solid #000;padding:2px 4px}
+.dh table.tb tbody td{height:calc(var(--rh,.8cm) - .14cm)}
 .dh table.tb th{font-weight:700;text-align:center;background:#fff;font-size:8pt}
 .dh table.tb td{text-align:center}
 .dh table.tb td.n{text-align:left}
@@ -123,7 +125,7 @@ html,body{margin:0;padding:0;background:#fff}
 .dh .ft .gr{margin-top:46px;letter-spacing:.5px}
 `;
 
-function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: string; mapel: string; pengawas: string; siswa: { urut: number; nisn: string; nama: string }[]; perHal: number }) {
+function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: string; mapel: string; pengawas: string; siswa: { urut: number; nisn: string; nama: string }[]; perHal: number; rh: number }) {
   const halaman: string[] = [];
   const jumlah = Math.max(1, Math.ceil(opt.siswa.length / opt.perHal));
   for (let h = 0; h < jumlah; h++) {
@@ -140,7 +142,7 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
       baris += `<tr><td>${m.urut}</td><td>${esc(m.nisn)}</td><td class="n">${esc(m.nama.toUpperCase())}</td><td></td>${ttd}<td></td></tr>`;
     });
     const terakhir = h === jumlah - 1;
-    halaman.push(`<div class="dh">
+    halaman.push(`<div class="dh" style="--rh:${opt.rh}cm">
   <div class="jd">DAFTAR HADIR DAN DAFTAR NILAI<br>${esc(opt.judul)}<br>${esc(NAMA_MADRASAH_KARTU)}<br>TAHUN PELAJARAN ${esc(opt.tp || "....................")}</div>
   <table class="info">
     <tr><td class="k">RUANG</td><td class="s">:</td><td>${esc(opt.ruang || TITIK)}</td><td class="k2">MATA PELAJARAN</td><td class="s">:</td><td>${esc(opt.mapel || TITIK)}</td></tr>
@@ -247,13 +249,18 @@ export default function KartuUjian() {
     const kelasCetak = kelas.filter((k) => !kelasId || k.id === kelasId).sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true }));
     const D = DAFTAR[kertasDaftar];
     const judul = `${info.penuh.toUpperCase()}${jenis === "ASAT" ? "" : " " + semester}`;
+    const urutanKelas = [...kelas].sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true })).map((k) => k.id);
     const bagian = kelasCetak
       .map((k) => {
         const siswa = murid
           .filter((m) => m.kelas_id === k.id)
           .sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, "id"))
           .map((m) => ({ urut: urutMap[m.id], nisn: m.nisn || "", nama: m.nama_lengkap }));
-        return siswa.length ? daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang, mapel, pengawas, siswa, perHal: D.baris }) : "";
+        if (!siswa.length) return "";
+        // Satu kelas satu kertas: tinggi baris menyesuaikan jumlah siswa (lebih lega bila siswanya sedikit).
+        const rh = Math.round(Math.min(1.1, Math.max(0.5, D.sisa / siswa.length)) * 100) / 100;
+        const ruangOtomatis = String(urutanKelas.indexOf(k.id) + 1).padStart(2, "0");
+        return daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang: ruang.trim() || ruangOtomatis, mapel, pengawas, siswa, perHal: siswa.length, rh });
       })
       .join("");
     if (!bagian) {
@@ -329,10 +336,10 @@ ${KARTU_CSS}
         <div className="studentPanel formInline" style={{ marginBottom: 16 }}>
           <h3 style={{ margin: "0 0 4px" }}>Daftar hadir dan daftar nilai {info.label}</h3>
           <p className="muted" style={{ margin: "0 0 12px" }}>
-            {kelasId ? `Kelas ${kelas.find((k) => k.id === kelasId)?.nama_kelas ?? ""}.` : "Semua kelas: dicetak satu daftar per kelas."} Kolom yang dikosongkan akan tercetak titik-titik untuk diisi tangan.
+            {kelasId ? `Kelas ${kelas.find((k) => k.id === kelasId)?.nama_kelas ?? ""}.` : "Semua kelas: dicetak satu daftar per kelas."} Ruang terisi otomatis sesuai urutan kelas (7A = 01, 7B = 02, dst). Satu kelas dicetak di satu kertas. Mata pelajaran dan pengawas yang dikosongkan tercetak titik-titik.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
-            <input className="selectInset" value={ruang} onChange={(e) => setRuang(e.target.value)} placeholder="Ruang" aria-label="Ruang" />
+            <input className="selectInset" value={ruang} onChange={(e) => setRuang(e.target.value)} placeholder="Ruang (kosong = otomatis 01, 02, ... sesuai urutan kelas)" aria-label="Ruang" />
             <input className="selectInset" value={mapel} onChange={(e) => setMapel(e.target.value)} placeholder="Mata pelajaran" aria-label="Mata pelajaran" />
             <input className="selectInset" value={pengawas} onChange={(e) => setPengawas(e.target.value)} placeholder="Pengawas ujian" aria-label="Pengawas ujian" />
             {jenis !== "ASAT" && (
