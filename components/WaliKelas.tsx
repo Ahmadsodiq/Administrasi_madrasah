@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CheckCheck, Save, Download, Printer } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { catat } from "../lib/log";
 import { Button } from "./arc/button/button";
 import NavTabs from "./NavTabs";
 import Notice from "./Notice";
@@ -292,6 +293,7 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
     setBusy(false);
     if (error) setMsg(salahTabel(error.message));
     else {
+      catat("Wali kelas", `Simpan ${tabel}`, `${tanggal}: ${rows.length} siswa`);
       setSudahAda(true);
       setMsg("Data berhasil disimpan.");
     }
