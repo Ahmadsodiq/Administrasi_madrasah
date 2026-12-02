@@ -6,6 +6,7 @@ import DriveButton from "./DriveButton";
 import StempelButton from "./StempelButton";
 import Combobox from "./Combobox";
 import { supabase } from "../lib/supabase";
+import { catat } from "../lib/log";
 import { KODE_MADRASAH } from "../lib/identitas";
 import { formatNomor, FORMAT_DEFAULT } from "../lib/nomorSurat";
 import { cetakSurat } from "../lib/cetak";
@@ -236,6 +237,7 @@ export default function SuratTemplate({ template }: { template: Template }) {
       setMsg(res.error.message);
       return;
     }
+    catat("Persuratan", editId ? "Ubah surat" : "Buat surat", `${template.label} | ${payload.nomor_surat ?? "tanpa nomor"} | ${payload.pihak ?? ""}`);
     setModal(false);
     setMsg(editId ? "Surat berhasil diperbarui." : "Surat berhasil disimpan.");
     load();
