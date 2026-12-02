@@ -25,6 +25,7 @@ import NavTabs from "./NavTabs";
 import Notice from "./Notice";
 import { bukaCetak, esc } from "../lib/cetak";
 import { kepalaAktif } from "../lib/kepala";
+import { catat } from "../lib/log";
 
 const db = supabase();
 
@@ -241,6 +242,11 @@ function Pantau({ guru, jadwal, kelas, loading, setMsg }: { guru: Guru[]; jadwal
     });
     const { data, error } = await db.from("kehadiran_guru").upsert(payload, { onConflict: "tanggal,jadwal_id" }).select();
     if (error) return setMsg("Gagal menyimpan: " + error.message);
+    catat(
+      "Piket",
+      "Catat kehadiran guru",
+      `${tglPanjang(tanggal)}: ` + items.slice(0, 5).map((x) => `${namaGuru(guruMap.get(x.j.guru_id))} (${x.status})`).join("; ") + (items.length > 5 ? ` dan ${items.length - 5} lainnya` : ""),
+    );
     setRec((r) => {
       const n = { ...r };
       (data ?? []).forEach((x: any) => x.jadwal_id && (n[x.jadwal_id] = x));
@@ -1170,6 +1176,11 @@ function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => 
     };
     const { data, error } = await db.from("piket_harian").upsert(payload, { onConflict: "tanggal" }).select().single();
     if (error) return setMsg("Gagal menyimpan: " + error.message);
+    catat(
+      "Piket",
+      "Daftar hadir petugas",
+      `${tglTampil(t)}: ${data.status ?? "belum diisi"}${data.pengganti_id ? `, pengganti ${namaOf(data.pengganti_id)}` : ""}${data.ttd_at ? ", TTD" : ""}`,
+    );
     setRec((r) => ({ ...r, [t]: data }));
   }
 
