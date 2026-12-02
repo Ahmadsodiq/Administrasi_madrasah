@@ -6,6 +6,7 @@ import { Button } from "./arc/button/button";
 import { Dialog, DialogClose, DialogContent } from "./arc/dialog/dialog";
 import PrestasiPenyakit from "./PrestasiPenyakit";
 import { supabase } from "../lib/supabase";
+import { catat } from "../lib/log";
 import ImportSiswa from "./ImportSiswa";
 import { fotoSrc } from "../lib/foto";
 import { ORTU_TEXT, SISWA_DATE, SISWA_INT, SISWA_TEXT } from "../lib/siswaLengkap";
@@ -99,10 +100,7 @@ export default function DataSiswa() {
   async function load() {
     setBusy(true);
 
-    // Ketiga query jalan paralel (sebelumnya foto diambil berurutan setelah
-    // daftar siswa, jadi tambah satu round-trip). Foto tetap dimuat terpisah
-    // agar daftar tetap tampil walau kolom foto_url belum ada.
-    const [{ data: siswaData, error }, { data: kelasData }, f] = await Promise.all([
+    const [{ data: siswaData, error }, { data: kelasData }] = await Promise.all([
       db
         .from("siswa")
         .select(
@@ -110,7 +108,6 @@ export default function DataSiswa() {
         )
         .order("nama_lengkap"),
       db.from("kelas").select("id,nama_kelas").eq("aktif", true).order("nama_kelas"),
-      db.from("siswa").select("id,foto_url"),
     ]);
 
     setBusy(false);
@@ -128,9 +125,11 @@ export default function DataSiswa() {
     setRows(normalized);
     setKelas((kelasData ?? []) as Kelas[]);
 
-    if (!(f as any).error) {
+    // foto dimuat terpisah agar daftar tetap tampil walau kolom foto_url belum ada
+    const f: any = await db.from("siswa").select("id,foto_url");
+    if (!f.error) {
       const m: Record<string, string> = {};
-      ((f as any).data ?? []).forEach((r: any) => r.foto_url && (m[r.id] = r.foto_url));
+      (f.data ?? []).forEach((r: any) => r.foto_url && (m[r.id] = r.foto_url));
       setFoto(m);
     }
   }
@@ -268,6 +267,7 @@ export default function DataSiswa() {
     }
 
     setModal(false);
+    catat("Data siswa", editId ? "Ubah data siswa" : "Tambah siswa", String(form.nama_lengkap ?? ""));
     setMsg(editId ? "Data siswa berhasil diperbarui." : "Data siswa berhasil ditambahkan.");
     load();
   }
