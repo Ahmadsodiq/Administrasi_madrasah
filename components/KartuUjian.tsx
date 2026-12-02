@@ -98,10 +98,11 @@ function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: str
 
 // ===== Daftar hadir dan daftar nilai =====
 const TITIK = "..............................";
+const TITIK_PANJANG = ".".repeat(90);
 const DAFTAR = {
   // sisa tinggi (cm) untuk baris siswa setelah dikurangi margin, judul, tabel kepala, dan tanda tangan guru
-  A4: { w: 21, h: 29.7, sisa: 18.8, size: "A4" },
-  F4: { w: 21.5, h: 33, sisa: 22.1, size: "21.5cm 33cm" },
+  A4: { w: 21, h: 29.7, sisa: 18, size: "A4" },
+  F4: { w: 21.5, h: 33, sisa: 21.3, size: "21.5cm 33cm" },
 } as const;
 
 const DAFTAR_CSS = `
@@ -110,15 +111,15 @@ html,body{margin:0;padding:0;background:#fff}
 .dh{box-sizing:border-box;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;page-break-after:always;break-after:page}
 .dh:last-child{page-break-after:auto;break-after:auto}
 .dh .jd{text-align:center;font-weight:700;font-size:10pt;line-height:1.35;margin-bottom:10px}
-.dh .info{width:100%;border-collapse:collapse;margin-bottom:8px;font-weight:700;font-size:9pt}
-.dh .info td{padding:3px 0;vertical-align:top}
-.dh .info td.k{width:2.3cm}.dh .info td.k2{width:3.4cm}.dh .info td.s{width:.4cm}
+.dh .info{width:100%;border-collapse:collapse;table-layout:fixed;margin:2px 0 8px;font-weight:700;font-size:9pt}
+.dh .info td{padding:6px 0;vertical-align:top;overflow:hidden;white-space:nowrap}
+.dh .info td.k{width:13%}.dh .info td.v{width:33.5%}.dh .info td.k2{width:24.5%}.dh .info td.s{width:1.5%}
 .dh table.tb{width:100%;border-collapse:collapse;table-layout:fixed}
 .dh table.tb th,.dh table.tb td{border:1px solid #000;padding:2px 4px}
 .dh table.tb tbody td{height:calc(var(--rh,.8cm) - .14cm);line-height:1.1}
 .dh table.tb th{font-weight:700;text-align:center;background:#fff;font-size:8pt}
-.dh table.tb td{text-align:center}
-.dh table.tb td.n{text-align:left}
+.dh table.tb td{text-align:center;font-size:9pt}
+.dh table.tb td.n{text-align:left;font-size:9.5pt}
 .dh table.tb td.t1{vertical-align:top;text-align:left;font-size:7pt;padding:1px 3px}
 .dh table.tb td.t2{vertical-align:bottom;text-align:right;font-size:7pt;padding:1px 3px}
 .dh .ft{margin:18px 0 0 62%;font-size:9pt}
@@ -145,8 +146,8 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
     halaman.push(`<div class="dh" style="--rh:${opt.rh}cm;height:${opt.tinggi}cm">
   <div class="jd">DAFTAR HADIR DAN DAFTAR NILAI<br>${esc(opt.judul)}<br>${esc(NAMA_MADRASAH_KARTU)}<br>TAHUN PELAJARAN ${esc(opt.tp || "....................")}</div>
   <table class="info">
-    <tr><td class="k">RUANG</td><td class="s">:</td><td>${esc(opt.ruang || TITIK)}</td><td class="k2">MATA PELAJARAN</td><td class="s">:</td><td>${esc(opt.mapel || TITIK)}</td></tr>
-    <tr><td class="k">KELAS</td><td class="s">:</td><td>${esc(opt.kelas)}</td><td class="k2">PENGAWAS UJIAN</td><td class="s">:</td><td>${esc(opt.pengawas || TITIK)}</td></tr>
+    <tr><td class="k">RUANG</td><td class="s">:</td><td class="v">${esc(opt.ruang || TITIK)}</td><td class="k2">MATA PELAJARAN</td><td class="s">:</td><td>${esc(opt.mapel || TITIK_PANJANG)}</td></tr>
+    <tr><td class="k">KELAS</td><td class="s">:</td><td class="v">${esc(opt.kelas)}</td><td class="k2">PENGAWAS UJIAN</td><td class="s">:</td><td>${esc(opt.pengawas || TITIK_PANJANG)}</td></tr>
   </table>
   <table class="tb">
     <colgroup><col style="width:1.15cm"><col style="width:1.8cm"><col><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.4cm"></colgroup>
