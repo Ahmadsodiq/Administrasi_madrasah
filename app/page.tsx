@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Home,
   Users,
@@ -15,9 +15,6 @@ import {
   GraduationCap,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RefreshCw,
   X,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
@@ -33,6 +30,7 @@ import KartuUjian from "../components/KartuUjian";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
+import KalenderAgenda from "../components/KalenderAgenda";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -96,14 +94,6 @@ export default function Page() {
   const [profileError, setProfileError] = useState("");
   const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
-  const [ciut, setCiut] = useState(false);
-  // Keep-alive: menu yang sudah dibuka tetap terpasang di belakang layar,
-  // jadi pindah menu tidak fetch ulang dari Supabase. "BK" dan "Dashboard"
-  // adalah kunci bersama untuk sub-menu BK dan kedua varian dashboard.
-  const [dikunjungi, setDikunjungi] = useState<string[]>(["Dashboard"]);
-  const [segar, setSegar] = useState<Record<string, number>>({});
-  const kunjungTerakhir = useRef<Record<string, number>>({});
-  const prefetchJalan = useRef(false);
   const [masuk, setMasuk] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
@@ -123,14 +113,6 @@ export default function Page() {
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
   }, []);
 
-  // Sidebar lipat: render pertama selalu terbentang (sama dengan server),
-  // lalu disinkronkan dari localStorage agar pilihanmu ingat setelah refresh.
-  useEffect(() => {
-    try {
-      setCiut(localStorage.getItem("am-sidebar-ciut") === "1");
-    } catch {}
-  }, []);
-
   function gantiTema(next: Theme) {
     const terapkan = () => {
       document.documentElement.setAttribute("data-theme", next);
@@ -143,42 +125,6 @@ export default function Page() {
     const vt = (document as any).startViewTransition;
     if (!kurangiGerak && vt) vt.call(document, terapkan);
     else terapkan();
-  }
-
-  function aturCiut(next: boolean) {
-    setCiut(next);
-    try {
-      localStorage.setItem("am-sidebar-ciut", next ? "1" : "0");
-    } catch {}
-  }
-
-  const BATAS_BASI_MS = 5 * 60 * 1000; // kembali setelah >5 menit: muat ulang sekali
-
-  function kunciUntuk(menu: string) {
-    if (bkViews.includes(menu)) return "BK";
-    if (menu === "Dashboard" || menu === "Dashboard BK") return "Dashboard";
-    return menu;
-  }
-
-  function pilihMenu(n: string) {
-    const kunci = kunciUntuk(n);
-    const sekarang = Date.now();
-    const terakhir = kunjungTerakhir.current[kunci] ?? 0;
-    kunjungTerakhir.current[kunci] = sekarang;
-    // Menu yang terakhir dibuka lebih dari 5 menit lalu dianggap basi:
-    // pasang ulang modul itu saja, yang lain tetap hidup.
-    if (terakhir && sekarang - terakhir > BATAS_BASI_MS) {
-      setSegar((s) => ({ ...s, [kunci]: (s[kunci] ?? 0) + 1 }));
-    }
-    setDikunjungi((d) => (d.includes(kunci) ? d : [...d, kunci]));
-    setActive(n);
-    setOpen(false);
-  }
-
-  // Tombol "Muat ulang" di header: pasang ulang menu yang sedang dibuka saja.
-  function muatUlangAktif() {
-    const kunci = kunciUntuk(active);
-    setSegar((s) => ({ ...s, [kunci]: (s[kunci] ?? 0) + 1 }));
   }
 
   // 1. Auth
@@ -243,35 +189,6 @@ export default function Page() {
       cancelled = true;
     };
   }, [userId]);
-
-  // Prefetch: setelah masuk, pasang semua menu peran ini satu per satu
-  // di belakang layar (berjarak 500ms supaya tidak berebut koneksi).
-  // Jadi kunjungan pertama ke tiap menu pun sudah tidak loading lagi.
-  // Dilewati kalau pengguna menghemat data atau sinyalnya sangat lambat.
-  useEffect(() => {
-    if (!profile || prefetchJalan.current) return;
-    prefetchJalan.current = true;
-    try {
-      const conn = (navigator as any)?.connection;
-      if (conn?.saveData || conn?.effectiveType === "slow-2g" || conn?.effectiveType === "2g") return;
-    } catch {}
-    const daftarNav: readonly (readonly [string, unknown])[] = profile.role === "bk" ? bkNav : profile.role === "piket" ? piketNav : profile.role === "wali_kelas" ? waliNav : adminNav;
-    const kunci: string[] = [...new Set(daftarNav.map((item) => kunciUntuk(item[0])))].filter((k) => k !== "Dashboard");
-    if (!kunci.length) return;
-    let batal = false;
-    const timer: ReturnType<typeof setTimeout>[] = [];
-    kunci.forEach((k, i) => {
-      timer.push(
-        setTimeout(() => {
-          if (!batal) setDikunjungi((d) => (d.includes(k) ? d : [...d, k]));
-        }, 1500 + i * 500)
-      );
-    });
-    return () => {
-      batal = true;
-      timer.forEach(clearTimeout);
-    };
-  }, [profile]);
 
   // 3. Statistik
   useEffect(() => {
@@ -423,27 +340,18 @@ export default function Page() {
     active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Ujian" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
-    <div className={ciut ? "shell collapsed" : "shell"}>
+    <div className="shell">
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
-      <aside className={["side", open && "open", ciut && "collapsed"].filter(Boolean).join(" ")} aria-label="Menu utama">
+      <aside className={open ? "side open" : "side"} aria-label="Menu utama">
         <div className="sideBrand">
           <span className="logo logoImg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={LOGO_URL} alt="Logo madrasah" />
             </span>
           <div>
-            <b>Administrasi Madrasah</b>
-            <small>MTs Al-Qodiri 1 Jember</small>
+            <b>Admin madrasah</b>
+            <small>{isBK ? "Modul bimbingan konseling" : "Sistem administrasi"}</small>
           </div>
-          <button
-            className="collapseBtn"
-            onClick={() => aturCiut(!ciut)}
-            aria-label={ciut ? "Bentangkan menu" : "Lipatkan menu"}
-            aria-expanded={!ciut}
-            title={ciut ? "Bentangkan menu" : "Lipatkan menu"}
-          >
-            {ciut ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
-          </button>
           <button className="mobileX" onClick={() => setOpen(false)} aria-label="Tutup menu">
             <X size={20} strokeWidth={1.75} />
           </button>
@@ -452,11 +360,9 @@ export default function Page() {
         <SideNav
           items={nav}
           active={active}
-          collapsed={ciut}
-          onSelect={pilihMenu}
-          onPrefetch={(n) => {
-            const k = kunciUntuk(n);
-            setDikunjungi((d) => (d.includes(k) ? d : [...d, k]));
+          onSelect={(n) => {
+            setActive(n);
+            setOpen(false);
           }}
         />
 
@@ -464,14 +370,12 @@ export default function Page() {
           <Avatar name={profile.nama_lengkap || "Pengguna"} size="sm" />
           <div>
             <b>{profile.nama_lengkap || "Pengguna"}</b>
-            <span className="userRole">{profile.role?.replace("_", " ") || "Pengguna"}</span>
+            <small>{profile.role?.replace("_", " ")}</small>
           </div>
           <button onClick={() => db.auth.signOut()} title="Keluar" aria-label="Keluar dari akun">
             <LogOut size={18} strokeWidth={1.75} />
           </button>
         </div>
-
-        <p className="sideFoot">MTs Al-Qodiri 1 Jember</p>
       </aside>
 
       <main className="content">
@@ -480,61 +384,19 @@ export default function Page() {
             <Menu size={20} strokeWidth={1.75} />
           </button>
           <h1>{labelHalaman}</h1>
-          <button
-            type="button"
-            className="arc-btn arc-btn-secondary arc-btn-md arc-icon"
-            onClick={muatUlangAktif}
-            disabled={!isDashboard && !known}
-            title="Muat ulang menu ini"
-            aria-label="Muat ulang menu ini"
-          >
-            <RefreshCw size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
           <WarnaTema />
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 
-        <div className={isDashboard ? "view dash" : "view"}>
-          {dikunjungi.includes("Data Siswa") && (
-            <div key={`Data Siswa-${segar["Data Siswa"] ?? 0}`} style={{ display: active === "Data Siswa" ? undefined : "none" }}>
-              <ModulSiswa />
-            </div>
-          )}
-          {dikunjungi.includes("Data Guru") && (
-            <div key={`Data Guru-${segar["Data Guru"] ?? 0}`} style={{ display: active === "Data Guru" ? undefined : "none" }}>
-              <DataGuru />
-            </div>
-          )}
-          {dikunjungi.includes("Piket") && (
-            <div key={`Piket-${segar["Piket"] ?? 0}`} style={{ display: active === "Piket" ? undefined : "none" }}>
-              <Piket />
-            </div>
-          )}
-          {dikunjungi.includes("Wali Kelas") && (
-            <div key={`Wali Kelas-${segar["Wali Kelas"] ?? 0}`} style={{ display: active === "Wali Kelas" ? undefined : "none" }}>
-              <WaliKelas />
-            </div>
-          )}
-          {dikunjungi.includes("Ujian") && (
-            <div key={`Ujian-${segar["Ujian"] ?? 0}`} style={{ display: active === "Ujian" ? undefined : "none" }}>
-              <KartuUjian />
-            </div>
-          )}
-          {dikunjungi.includes("BK") && (
-            <div key={`BK-${segar["BK"] ?? 0}`} style={{ display: bkViews.includes(active) ? undefined : "none" }}>
-              <ModulBK view={bkViews.includes(active) ? active : "BK"} />
-            </div>
-          )}
-          {dikunjungi.includes("Persuratan") && (
-            <div key={`Persuratan-${segar["Persuratan"] ?? 0}`} style={{ display: active === "Persuratan" ? undefined : "none" }}>
-              <ModulSurat />
-            </div>
-          )}
-          {dikunjungi.includes("Nomor & Klasifikasi") && (
-            <div key={`Nomor & Klasifikasi-${segar["Nomor & Klasifikasi"] ?? 0}`} style={{ display: active === "Nomor & Klasifikasi" ? undefined : "none" }}>
-              <PengaturanSurat />
-            </div>
-          )}
+        <div className={isDashboard ? "view dash" : "view"} key={active}>
+          {active === "Data Siswa" && <ModulSiswa />}
+          {active === "Data Guru" && <DataGuru />}
+          {active === "Piket" && <Piket />}
+          {active === "Wali Kelas" && <WaliKelas />}
+          {active === "Ujian" && <KartuUjian />}
+          {bkViews.includes(active) && <ModulBK view={active} />}
+          {active === "Persuratan" && <ModulSurat />}
+          {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
 
           {isDashboard && (
             <>
@@ -565,12 +427,12 @@ export default function Page() {
                 ))}
               </section>
 
+              <KalenderAgenda />
+
+              <div className="grid">
+                <AnalitikDashboard />
+              </div>
             </>
-          )}
-          {dikunjungi.includes("Dashboard") && (
-            <div className="grid" key={`Dashboard-${segar["Dashboard"] ?? 0}`} style={{ display: isDashboard ? undefined : "none" }}>
-              <AnalitikDashboard />
-            </div>
           )}
 
           {!isDashboard && !known && (
