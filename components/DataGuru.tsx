@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Plus, Pencil, Trash2, UserRound, X, Save, RefreshCw, Upload, Download } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { catat } from "../lib/log";
 import { fotoSrc } from "../lib/foto";
 import { pecahTTL, toJK } from "../lib/siswaLengkap";
 import { GURU_ALIAS, GURU_DATE, GURU_TEXT, bacaTabelGuru, toDate, txt } from "../lib/guruFields";
@@ -94,6 +95,7 @@ export default function DataGuru() {
     setBusy(false);
     if (res.error) return setMsg(res.error.message);
     setModal(false);
+    catat("Data guru", editId ? "Ubah data guru" : "Tambah guru", String(payload.nama_lengkap ?? ""));
     setMsg(editId ? "Data guru diperbarui." : "Data guru ditambahkan.");
     load();
   }
