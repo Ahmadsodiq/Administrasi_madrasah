@@ -12,7 +12,7 @@ export const esc = (s: any) =>
   );
 
 /** Dokumen HTML lengkap (kop + isi). Dipakai untuk cetak dan untuk membuat PDF ke Google Drive. */
-export function dokumenHtml(title: string, body: string, css = "", origin = location.origin) {
+export function dokumenHtml(title: string, body: string, css = "", origin = location.origin, kop = true) {
   return `<!doctype html><html><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <style>
@@ -40,20 +40,20 @@ export function dokumenHtml(title: string, body: string, css = "", origin = loca
   @media print{body{padding:0}}
   ${css}
 </style></head><body>
-<div class="kopw"><div class="kop"><img src="${origin}${LOGO_URL}" alt=""/>
+${kop ? `<div class="kopw"><div class="kop"><img src="${origin}${LOGO_URL}" alt=""/>
   <p class="k k1">${esc(NAMA_YAYASAN)}</p><p class="k k2">${esc(NAMA_MADRASAH)}</p>
   <p class="k k3">${esc(ALAMAT)}</p><p class="k k4">NPSN : ${esc(NPSN)} &nbsp; NSM : ${esc(NSM)}</p>
-  <p class="k k5">${esc(KONTAK)}</p></div></div>
+  <p class="k k5">${esc(KONTAK)}</p></div></div>` : ""}
 ${body}`;
 }
 
-export function bukaCetak(title: string, body: string, css = "") {
+export function bukaCetak(title: string, body: string, css = "", kop = true) {
   const w = window.open("", "_blank");
   if (!w) {
     alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
     return;
   }
-  w.document.write(`${dokumenHtml(title, body, css)}
+  w.document.write(`${dokumenHtml(title, body, css, undefined, kop)}
 <script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,4000)}<\/script>
 </body></html>`);
   w.document.close();
