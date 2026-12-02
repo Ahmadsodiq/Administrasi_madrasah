@@ -80,6 +80,16 @@ const baris = (v?: string | null) =>
     .map((x) => x.trim())
     .filter(Boolean);
 const hariSaja = (v?: string | null) => (v ? new Date(v).toLocaleDateString("id-ID", { weekday: "long" }) : "");
+// "05 Juli sampai 10 September 2022" (tahun hanya ditulis bila beda tahun)
+const tglPenelitian = (a?: string | null, b?: string | null) => {
+  if (!a && !b) return "...";
+  const bln = (v: string) => new Date(v).toLocaleDateString("id-ID", { month: "long" });
+  const tgl2 = (v: string) => String(new Date(v).getDate()).padStart(2, "0");
+  const thn = (v: string) => new Date(v).getFullYear();
+  if (a && b) return `${tgl2(a)} ${bln(a)}${thn(a) !== thn(b) ? " " + thn(a) : ""} sampai ${tgl2(b)} ${bln(b)} ${thn(b)}`;
+  const x = (a || b) as string;
+  return `${tgl2(x)} ${bln(x)} ${thn(x)}`;
+};
 const LT_CSS = `<style>
 .lt{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.4;color:#000}
 .lt table{border-collapse:collapse}
@@ -418,6 +428,54 @@ ${rows}
 <p><i>Wassalamu’alaikum Wr. Wb.</i></p>
 </div></div>`;
       return { main, ttd: c.ttd({ tanggal: true, jabatan: "Kepala Madrasah" }) };
+    },
+  },
+  {
+    key: "selesai_meneliti",
+    label: "Selesai Meneliti",
+    kode: "PEN",
+    kategori: "Umum",
+    perihal: "Surat Keterangan Selesai Penelitian",
+    needSiswa: false,
+    fields: [
+      { name: "nama", label: "Nama peneliti", full: true },
+      { name: "nim", label: "NIM" },
+      { name: "prodi", label: "Program Studi", default: "Pendidikan Agama Islam" },
+      { name: "judul_penelitian", label: "Judul penelitian", type: "textarea", full: true },
+      { name: "tanggal_mulai", label: "Mulai penelitian", type: "date" },
+      { name: "tanggal_selesai", label: "Selesai penelitian", type: "date" },
+    ],
+    pihak: (d) => d.nama || "",
+    body: (d) =>
+      [
+        `Yang bertanda tangan di bawah ini, Kepala ${NAMA_MADRASAH}, menerangkan bahwa:`,
+        `Nama :: ${d.nama || "..."}`,
+        `NIM :: ${d.nim || "..."}`,
+        `Program Studi :: ${d.prodi || "..."}`,
+        `Judul Penelitian :: ${d.judul_penelitian || "..."}`,
+        `benar-benar telah melakukan penelitian di lembaga kami sejak ${tglPenelitian(d.tanggal_mulai, d.tanggal_selesai)}.`,
+        `Demikian surat keterangan ini dibuat untuk digunakan sebagaimana mestinya.`,
+      ].join("\n"),
+    layout: (d, c) => {
+      const kosong = "……………………………………";
+      const main = `${LT_CSS}<div class="lt">
+<table style="width:100%;margin-bottom:14px">
+<tr><td style="width:84px">Nomor</td><td>: ${h(c.nomor || "-")}</td><td style="text-align:right;white-space:nowrap">${h(c.tgl)}</td></tr>
+<tr><td>Perihal</td><td colspan="2">: Surat Keterangan Selesai Penelitian</td></tr></table>
+<p style="text-align:left;margin-top:18px">Yang bertanda tangan dibawah ini:</p>
+<table>
+<tr><td style="width:150px">Nama</td><td>: ${h(c.kepala.nama)}</td></tr>
+<tr><td>Jabatan</td><td>: Kepala MTs Al Qodiri I Jember</td></tr></table>
+<p style="text-align:left;margin-top:18px">Menerangkan bahwa :</p>
+<table>
+<tr><td style="width:150px">Nama</td><td>: ${d.nama ? h(d.nama) : kosong}</td></tr>
+<tr><td>NIM</td><td>: ${d.nim ? h(d.nim) : kosong}</td></tr>
+<tr><td>Program Studi</td><td>: ${d.prodi ? h(d.prodi) : kosong}</td></tr>
+<tr><td>Judul Penelitian</td><td style="text-align:justify">: ${d.judul_penelitian ? h(d.judul_penelitian) : kosong}</td></tr></table>
+<p style="margin-top:26px">benar-benar telah melakukan penelitian di lembaga kami sejak ${h(tglPenelitian(d.tanggal_mulai, d.tanggal_selesai))}.</p>
+<p>Demikian surat keterangan ini dibuat untuk digunakan sebagaimana mestinya.</p>
+</div>`;
+      return { main, ttd: c.ttd({ tanggal: false, jabatan: "Kepala<br/>MTs. Al Qodiri I Jember" }) };
     },
   },
 ];
