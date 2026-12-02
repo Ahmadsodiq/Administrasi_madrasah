@@ -118,7 +118,7 @@ html,body{margin:0;padding:0;background:#fff}
 .dh table.tb th,.dh table.tb td{border:1px solid #000;padding:2px 4px}
 .dh table.tb tbody td{height:calc(var(--rh,.8cm) - .14cm);line-height:1.1}
 .dh table.tb th{font-weight:700;text-align:center;background:#fff;font-size:8pt}
-.dh table.tb td{text-align:center;font-size:9pt}
+.dh table.tb td{text-align:center;font-size:9pt;white-space:nowrap}.dh table.tb td.n{white-space:normal}
 .dh table.tb td.n{text-align:left;font-size:9.5pt}
 .dh table.tb td.t1{vertical-align:top;text-align:left;font-size:7pt;padding:1px 3px}
 .dh table.tb td.t2{vertical-align:bottom;text-align:right;font-size:7pt;padding:1px 3px}
@@ -150,7 +150,7 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
     <tr><td class="k">KELAS</td><td class="s">:</td><td class="v">${esc(opt.kelas)}</td><td class="k2">PENGAWAS UJIAN</td><td class="s">:</td><td>${esc(opt.pengawas || TITIK_PANJANG)}</td></tr>
   </table>
   <table class="tb">
-    <colgroup><col style="width:1.15cm"><col style="width:1.8cm"><col><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.4cm"></colgroup>
+    <colgroup><col style="width:1.15cm"><col style="width:2.5cm"><col><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.2cm"><col style="width:2.4cm"></colgroup>
     <thead>
       <tr><th colspan="2">NO.</th><th rowspan="2">NAMA</th><th rowspan="2">NILAI</th><th rowspan="2" colspan="2">TANDA TANGAN</th><th rowspan="2">KET.</th></tr>
       <tr><th>URUT</th><th>NISN</th></tr>
