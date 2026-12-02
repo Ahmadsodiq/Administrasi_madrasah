@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, Trash2, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { catat } from "../lib/log";
 
 const db = supabase();
 
@@ -39,6 +40,7 @@ export default function PrestasiPenyakit({ siswaId, nama, onClose }: { siswaId: 
     Object.entries(fp).forEach(([k, v]) => (row[k] = v.trim() || null));
     const { error } = await db.from("prestasi_siswa").insert(row);
     if (error) return setMsg(error.message);
+    catat("BK", "Catat prestasi siswa", `${row.nama_prestasi ?? "-"} (${row.tanggal ?? "tanpa tanggal"})`);
     setFp({ tanggal: "", nama_prestasi: "", tingkat: "", peringkat: "", penyelenggara: "" });
     load();
   }
@@ -49,6 +51,7 @@ export default function PrestasiPenyakit({ siswaId, nama, onClose }: { siswaId: 
     Object.entries(fk).forEach(([k, v]) => (row[k] = v.trim() || null));
     const { error } = await db.from("riwayat_penyakit").insert(row);
     if (error) return setMsg(error.message);
+    catat("BK", "Catat riwayat penyakit", `${row.nama_penyakit ?? "-"} (${row.tanggal ?? "tanpa tanggal"})`);
     setFk({ nama_penyakit: "", tanggal: "", keterangan: "" });
     load();
   }
