@@ -427,10 +427,11 @@ export default function Page() {
                 ))}
               </section>
 
-              <KalenderAgenda />
-
-              <div className="grid">
-                <AnalitikDashboard />
+              <div style={{ gridRow: 3, minHeight: 0, display: "flex", flexDirection: "column", gap: 16, overflowY: "auto" }}>
+                <KalenderAgenda />
+                <div className="grid" style={{ flex: "none", minHeight: 460 }}>
+                  <AnalitikDashboard />
+                </div>
               </div>
             </>
           )}
