@@ -6,6 +6,12 @@ import { supabase } from "../lib/supabase";
 import { Button } from "./arc/button/button";
 import { Input } from "./arc/input/input";
 import Notice from "./Notice";
+import { profilSaya } from "../lib/log";
+
+type Kegiatan = { id: string; created_at: string; nama_pelaku: string | null; role: string | null; modul: string; aksi: string; ringkasan: string | null };
+
+const jamWib = (v: string) => new Date(v).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+const ROLE_LABEL: Record<string, string> = { admin: "Admin", kepala_madrasah: "Kepala madrasah", tu: "TU", piket: "Piket", bk: "Guru BK", wali_kelas: "Wali kelas", guru: "Guru" };
 
 const db = supabase();
 
@@ -36,6 +42,34 @@ export default function KalenderAgenda() {
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [msg, setMsg] = useState("");
+  const [bisaLihatLog, setBisaLihatLog] = useState(false);
+  const [kegiatan, setKegiatan] = useState<Kegiatan[]>([]);
+  const [logBusy, setLogBusy] = useState(false);
+
+  useEffect(() => {
+    profilSaya().then((p) => setBisaLihatLog(p?.role === "admin" || p?.role === "kepala_madrasah"));
+  }, []);
+
+  // log kegiatan pada tanggal yang dipilih (hanya admin dan kepala madrasah)
+  useEffect(() => {
+    if (!bisaLihatLog) return;
+    let batal = false;
+    setLogBusy(true);
+    db
+      .from("log_kegiatan")
+      .select("id,created_at,nama_pelaku,role,modul,aksi,ringkasan")
+      .eq("tanggal", pilih)
+      .order("created_at")
+      .then(({ data: d, error }) => {
+        if (batal) return;
+        setLogBusy(false);
+        if (!error) setKegiatan((d ?? []) as Kegiatan[]);
+        else setKegiatan([]);
+      });
+    return () => {
+      batal = true;
+    };
+  }, [pilih, bisaLihatLog, reload]);
 
   const th = bulan.getFullYear();
   const bl = bulan.getMonth();
@@ -195,6 +229,29 @@ export default function KalenderAgenda() {
               </li>
             ))}
           </ul>
+        )}
+
+        {bisaLihatLog && (
+          <div style={{ marginBottom: 14 }}>
+            <h4 style={{ margin: "0 0 6px", fontSize: 14 }}>Kegiatan pada tanggal ini</h4>
+            {logBusy ? (
+              <p className="muted" style={{ margin: 0 }}>Memuat...</p>
+            ) : kegiatan.length === 0 ? (
+              <p className="muted" style={{ margin: 0 }}>Belum ada kegiatan tercatat.</p>
+            ) : (
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
+                {kegiatan.map((k) => (
+                  <li key={k.id} style={{ fontSize: 13, padding: "6px 8px", borderRadius: 8, border: "1px solid var(--border, #ddd)" }}>
+                    <span className="muted">{jamWib(k.created_at)}</span> <b>{k.nama_pelaku ?? "-"}</b>
+                    {k.role ? <span className="muted"> ({ROLE_LABEL[k.role] ?? k.role})</span> : null}
+                    {": "}
+                    {k.aksi} <span className="muted">| {k.modul}</span>
+                    {k.ringkasan && <div className="muted" style={{ marginTop: 2 }}>{k.ringkasan}</div>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
 
         <form onSubmit={simpan} className="formStack">
