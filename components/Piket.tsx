@@ -1201,9 +1201,9 @@ function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => 
     const k = kepalaAktif();
     const origin = typeof location !== "undefined" ? location.origin : "";
     const css = `@page{size:A4;margin:14mm}
-.hdr{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px}
+.hdr{display:flex;align-items:center;justify-content:flex-start;gap:16px;margin-bottom:8px}
 .hdr img{width:78px;height:auto;flex:none}
-.hdr .t{text-align:center;font-weight:700;line-height:1.35;font-size:12pt;font-family:Arial,Helvetica,sans-serif}
+.hdr .t{text-align:left;font-weight:700;line-height:1.35;font-size:12pt;font-family:Arial,Helvetica,sans-serif}
 table.dh{border-collapse:collapse;width:100%;font-size:9.5pt;margin-top:8px}
 table.dh th,table.dh td{border:1px solid #000;padding:3px 5px;vertical-align:middle}
 table.dh th{background:#fff;font-weight:700;text-align:center}
