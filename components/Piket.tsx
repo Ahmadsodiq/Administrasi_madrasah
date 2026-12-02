@@ -1201,9 +1201,9 @@ function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => 
     const k = kepalaAktif();
     const origin = typeof location !== "undefined" ? location.origin : "";
     const css = `@page{size:A4;margin:14mm}
-.kop{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px}
-.kop img{width:70px;height:auto}
-.kop .t{text-align:center;font-weight:700;line-height:1.35;font-size:12pt}
+.hdr{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px}
+.hdr img{width:78px;height:auto;flex:none}
+.hdr .t{text-align:center;font-weight:700;line-height:1.35;font-size:12pt;font-family:Arial,Helvetica,sans-serif}
 table.dh{border-collapse:collapse;width:100%;font-size:9.5pt;margin-top:8px}
 table.dh th,table.dh td{border:1px solid #000;padding:3px 5px;vertical-align:middle}
 table.dh th{background:#fff;font-weight:700;text-align:center}
@@ -1224,7 +1224,7 @@ table.dh tr{height:24px}
         return `<tr><td class="c">${i + 1}</td><td>${esc(tglTampil(t))}</td><td>${esc(nama)}</td><td class="c">${r.status === "Hadir" ? "✓" : ""}</td><td class="c">${r.status === "Tidak Hadir" ? "✓" : ""}</td><td class="sm">${esc(ket)}</td><td class="c sm">${r.ttd_img ? `<img src="${r.ttd_img}" style="height:30px;display:block;margin:0 auto"/>` : ""}${r.ttd_at ? esc(jamTtd(r.ttd_at)) : ""}</td></tr>`;
       })
       .join("");
-    const body = `<div class="kop"><img src="${origin}/logo.png" alt=""><div class="t">DAFTAR HADIR GURU PIKET<br/>BULAN ${esc(BULAN[bl - 1].toUpperCase())}<br/>TAHUN ${esc(tahunAjaran(th, bl))}</div></div>
+    const body = `<div class="hdr"><img src="${origin}/logo.png" alt=""><div class="t">DAFTAR HADIR GURU PIKET<br/>BULAN ${esc(BULAN[bl - 1].toUpperCase())}<br/>TAHUN ${esc(tahunAjaran(th, bl))}</div></div>
 <table class="dh"><thead><tr><th>No</th><th>Hari, Tanggal</th><th>Nama Guru Piket</th><th>Hadir</th><th>Tidak Hadir</th><th>Keterangan</th><th>TTD</th></tr></thead><tbody>${baris}</tbody></table>
 <div class="ft">
 <div>Kepala<br/>MTs. "Unggulan" Al-Qodiri I Jember<div class="gr"></div><b>${esc(k.nama)}</b><br/>NIP. ${esc(k.nip)}</div>
@@ -1232,7 +1232,7 @@ table.dh tr{height:24px}
 <div>Koordinator Piket<div class="gr"></div><b>(...................................)</b></div>
 </div>`;
     // Pada jendela cetak pilih "Simpan sebagai PDF" untuk mendapatkan file PDF.
-    bukaCetak(`Daftar Hadir Guru Piket ${judul}`, body, css);
+    bukaCetak(`Daftar Hadir Guru Piket ${judul}`, body, css, false);
   }
 
   return (
