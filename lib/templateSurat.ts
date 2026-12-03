@@ -478,6 +478,63 @@ ${rows}
       return { main, ttd: c.ttd({ tanggal: false, jabatan: "Kepala<br/>MTs. Al Qodiri I Jember" }) };
     },
   },
+  {
+    key: "permohonan_izin",
+    label: "Permohonan Izin",
+    kode: "PI",
+    kategori: "Umum",
+    perihal: "Permohonan Izin",
+    needSiswa: false,
+    fields: [
+      { name: "kepada", label: "Yth. (pengurus)", default: "Pengurus Putri PP Al-Qodiri I" },
+      { name: "kegiatan", label: "Nama kegiatan", full: true },
+      { name: "hari_tanggal", label: "Hari/Tanggal" },
+      { name: "jam", label: "Jam (contoh: 08.00)" },
+      { name: "acara", label: "Acara" },
+      { name: "peserta", label: "Peserta yang diizinkan (satu nama per baris)", type: "textarea", full: true },
+    ],
+    pihak: (d) => d.kegiatan || "",
+    body: (d) =>
+      [
+        `Sehubungan dengan kegiatan ${d.kegiatan || "..."} yang akan dilaksanakan pada`,
+        `Hari/Tanggal :: ${d.hari_tanggal || "..."}`,
+        `Jam :: ${d.jam ? d.jam + " s/d selesai" : "..."}`,
+        `Acara :: ${d.acara || "..."}`,
+        `Oleh karena itu, kami mohon agar memberikan ijin kepada :`,
+        ...(String(d.peserta ?? "").trim() ? String(d.peserta).split("\n").filter((x) => x.trim()).map((x, i) => `${i + 1}. ${x.trim()}`) : ["1. ......", "2. ......"]),
+        `Untuk mengikuti kegiatan tersebut`,
+        `Demikian surat ini kami buat, atas ijinnya kami sampaikan terima kasih.`,
+      ].join("\n"),
+    layout: (d, c) => {
+      const peserta = String(d.peserta ?? "")
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const daftar = peserta.length ? peserta.map((x) => `<li>${h(x)}</li>`).join("") : "<li>.......</li><li>.......</li>";
+      const main = `${LT_CSS}<div class="lt">
+<table style="margin-bottom:12px">
+<tr><td style="width:60px">Nomor</td><td>: ${h(c.nomor || "-")}</td></tr>
+<tr><td>Lamp.</td><td>: -</td></tr>
+<tr><td>Hal</td><td>: <b><u>Permohonan Izin</u></b></td></tr></table>
+<p style="margin-top:22px;text-align:left;letter-spacing:2px">Kepada</p>
+<p style="margin:0;text-align:left">Yth. <b>${h(d.kepada || "Pengurus Putri PP Al-Qodiri I")}</b></p>
+<p style="margin:0;text-align:left">Di – <u>Tempat</u></p>
+<p style="margin-top:22px;text-align:left"><i>Assalaamu’alaikum Wr. Wb.</i></p>
+<p>Puji syukur kehadirat Alloh SWT, Sholawat dan Salam tetap tercurah limpahkan kepada Nabi Muhammad SAW.</p>
+<p style="text-align:left;margin-bottom:0">Sehubungan dengan kegiatan ${d.kegiatan ? h(d.kegiatan) : "……………………"} yang akan dilaksanakan pada</p>
+<table class="in" style="margin-left:24px">
+<tr><td style="width:110px">Hari/Tanggal</td><td>: ${d.hari_tanggal ? h(d.hari_tanggal) : "……………"}</td></tr>
+<tr><td>Jam</td><td>: ${d.jam ? h(d.jam) + " s/d selesai" : "………s/d selesai"}</td></tr>
+<tr><td>Acara</td><td>: ${d.acara ? h(d.acara) : "……………"}</td></tr></table>
+<p style="text-align:left;margin-top:10px">Oleh karena itu, kami mohon agar memberikan ijin kepada :</p>
+<ol style="list-style:decimal;padding-left:26px;margin:0 0 12px">${daftar}</ol>
+<p style="text-align:left">Untuk mengikuti kegiatan tersebut</p>
+<p>Demikian surat ini kami buat, atas ijinnya kami sampaikan terima kasih.</p>
+<p style="text-align:left"><i>Wassalaamu’alaikum Wr. Wb.</i></p>
+</div>`;
+      return { main, ttd: c.ttd() };
+    },
+  },
 ];
 
 export const getTemplate = (key?: string | null) => TEMPLATES.find((t) => t.key === key);
