@@ -427,10 +427,21 @@ export default function Page() {
                 ))}
               </section>
 
-              <div style={{ gridRow: 3, minHeight: 0, display: "flex", flexDirection: "column", gap: 16, overflowY: "auto" }}>
-                <KalenderAgenda />
-                <div className="grid" style={{ flex: "none", minHeight: 460 }}>
-                  <AnalitikDashboard />
+              <style>{`
+.dashBawah { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 951px) and (min-height: 560px) {
+  .dashBawah { grid-row: 3; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+  .dashBawah > .dashAnalitik { grid-column: 1 / span 3; min-height: 0; overflow-y: auto; }
+  .dashBawah > .dashKalender { grid-column: 4; min-height: 0; overflow-y: auto; }
+}`}</style>
+              <div className="dashBawah">
+                <div className="dashAnalitik">
+                  <div className="grid">
+                    <AnalitikDashboard />
+                  </div>
+                </div>
+                <div className="dashKalender">
+                  <KalenderAgenda />
                 </div>
               </div>
             </>
