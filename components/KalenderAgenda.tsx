@@ -164,7 +164,7 @@ export default function KalenderAgenda() {
 
       <Notice message={msg} onDismiss={() => setMsg("")} />
 
-      <div role="grid" aria-label={`Kalender ${BULAN[bl]} ${th}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, marginTop: 10 }}>
+      <div role="grid" aria-label={`Kalender ${BULAN[bl]} ${th}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3, marginTop: 8 }}>
         {HARI.map((h) => (
           <div key={h} className="muted" style={{ textAlign: "center", fontSize: 12, fontWeight: 600 }}>
             {h}
@@ -179,9 +179,9 @@ export default function KalenderAgenda() {
               aria-pressed={pilih === t}
               aria-label={`${tglPanjang(t)}${perTgl[t]?.length ? `, ${perTgl[t].length} agenda` : ""}`}
               style={{
-                minHeight: 58,
-                padding: 4,
-                borderRadius: 8,
+                minHeight: 36,
+                padding: "3px 5px",
+                borderRadius: 6,
                 textAlign: "left",
                 cursor: "pointer",
                 border: t === hariIni ? "2px solid var(--brand, #d4a017)" : "1px solid var(--border, #ccc)",
@@ -190,14 +190,14 @@ export default function KalenderAgenda() {
                 overflow: "hidden",
               }}
             >
-              <span style={{ fontSize: 13, fontWeight: t === hariIni ? 700 : 500 }}>{Number(t.slice(8))}</span>
-              {(perTgl[t] ?? []).slice(0, 2).map((a) => (
-                <span key={a.id} style={{ display: "block", fontSize: 10, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {a.jam ? hm(a.jam) + " " : ""}
-                  {a.judul}
+              <span style={{ fontSize: 12, fontWeight: t === hariIni ? 700 : 500 }}>{Number(t.slice(8))}</span>
+              {(perTgl[t]?.length ?? 0) > 0 && (
+                <span style={{ display: "flex", gap: 2, marginTop: 2 }} aria-hidden="true">
+                  {perTgl[t].slice(0, 3).map((a) => (
+                    <i key={a.id} style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--brand, #d4a017)" }} />
+                  ))}
                 </span>
-              ))}
-              {(perTgl[t]?.length ?? 0) > 2 && <span style={{ fontSize: 10 }}>+{perTgl[t].length - 2} lagi</span>}
+              )}
             </button>
           ) : (
             <div key={"k" + i} />
