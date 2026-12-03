@@ -1229,9 +1229,10 @@ table.dh tr{height:24px}
       .map((t, i) => {
         const r = rec[t] ?? {};
         const asli = petugasDari(t);
-        const pengganti = r.pengganti_id && r.pengganti_id !== asli ? namaOf(r.pengganti_id) : "";
-        const ket = [r.status === "Tidak Hadir" && pengganti ? `Diganti ${pengganti}` : "", r.keterangan ?? ""].filter(Boolean).join(" | ");
-        const nama = r.status === "Tidak Hadir" && r.pengganti_id ? namaOf(r.pengganti_id) : namaOf(asli);
+        // kolom nama = petugas yang terjadwal; pengganti dicatat di keterangan
+        const adaPengganti = r.status === "Tidak Hadir" && r.pengganti_id && r.pengganti_id !== asli;
+        const ket = [adaPengganti ? `Diganti ${namaOf(r.pengganti_id)}` : "", r.keterangan ?? ""].filter(Boolean).join(" | ");
+        const nama = namaOf(asli);
         return `<tr><td class="c">${i + 1}</td><td>${esc(tglTampil(t))}</td><td>${esc(nama)}</td><td class="c">${r.status === "Hadir" ? "✓" : ""}</td><td class="c">${r.status === "Tidak Hadir" ? "✓" : ""}</td><td class="sm">${esc(ket)}</td><td class="c sm">${r.ttd_img ? `<img src="${r.ttd_img}" style="height:30px;display:block;margin:0 auto"/>` : ""}${r.ttd_at ? esc(jamTtd(r.ttd_at)) : ""}</td></tr>`;
       })
       .join("");
