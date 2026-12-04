@@ -164,9 +164,9 @@ export default function KalenderAgenda() {
 
       <Notice message={msg} onDismiss={() => setMsg("")} />
 
-      <div role="grid" aria-label={`Kalender ${BULAN[bl]} ${th}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 3, marginTop: 8 }}>
+      <div role="grid" aria-label={`Kalender ${BULAN[bl]} ${th}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 5, marginTop: 8 }}>
         {HARI.map((h) => (
-          <div key={h} className="muted" style={{ textAlign: "center", fontSize: 12, fontWeight: 600 }}>
+          <div key={h} className="muted" style={{ textAlign: "center", fontSize: 11, fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "clip", whiteSpace: "nowrap", letterSpacing: 0 }}>
             {h}
           </div>
         ))}
