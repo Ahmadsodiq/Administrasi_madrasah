@@ -16,6 +16,7 @@ import {
   LogOut,
   Menu,
   X,
+  Trophy,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -31,6 +32,7 @@ import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
 import KalenderAgenda from "../components/KalenderAgenda";
+import Ekstrakurikuler from "../components/Ekstrakurikuler";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -61,6 +63,7 @@ const adminNav = [
   ["Piket", CalendarCheck],
   ["Wali Kelas", BookOpenCheck],
   ["Ujian", ClipboardList],
+  ["Ekstrakurikuler", Trophy],
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
   ["Nomor & Klasifikasi", Hash],
@@ -337,7 +340,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Ujian" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Ujian" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -394,6 +397,7 @@ export default function Page() {
           {active === "Piket" && <Piket />}
           {active === "Wali Kelas" && <WaliKelas />}
           {active === "Ujian" && <KartuUjian />}
+          {active === "Ekstrakurikuler" && <Ekstrakurikuler />}
           {bkViews.includes(active) && <ModulBK view={active} />}
           {active === "Persuratan" && <ModulSurat />}
           {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
