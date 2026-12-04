@@ -26,6 +26,7 @@ import ModulSurat from "../components/ModulSurat";
 import PengaturanSurat from "../components/PengaturanSurat";
 import DataGuru from "../components/DataGuru";
 import Piket from "../components/Piket";
+import PengingatPiket from "../components/PengingatPiket";
 import WaliKelas from "../components/WaliKelas";
 import KartuUjian from "../components/KartuUjian";
 import SideNav from "../components/SideNav";
@@ -390,6 +391,8 @@ export default function Page() {
           <WarnaTema />
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
+
+        {["admin", "kepala_madrasah", "tu", "piket"].includes(profile.role ?? "") && <PengingatPiket />}
 
         <div className={isDashboard ? "view dash" : "view"} key={active}>
           {active === "Data Siswa" && <ModulSiswa />}
