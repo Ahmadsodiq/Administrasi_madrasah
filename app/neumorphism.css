@@ -1373,3 +1373,13 @@ html[data-warna] body { background: var(--background); }
 .logo.logoImg { background: #fff; padding: 5px; box-shadow: var(--brand-glow); }
 .logo.logoImg img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .loginHead .logo.logoImg { width: 72px; height: 72px; padding: 8px; }
+
+/* Ikon kaca pencarian tidak lagi menimpa teks placeholder (aturan umum input menang atas .recess input) */
+.recess:has(> svg) > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { padding-left: 46px; }
+
+/* Dashboard: tidak ada scrollbar horizontal di kalender dan panel analitik */
+@media (min-width: 951px) and (min-height: 560px) {
+  .view.dash .dashKalender,
+  .view.dash .dashAnalitik { overflow-x: hidden; }
+  .view.dash .grid > .panel { overflow-x: hidden; min-width: 0; }
+}
