@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Printer } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { Button } from "../arc/button/button";
@@ -8,10 +8,10 @@ import { Dialog, DialogContent } from "../arc/dialog/dialog";
 import { bukaCetak, esc } from "../../lib/cetak";
 import { kepalaAktif } from "../../lib/kepala";
 import { catat } from "../../lib/log";
+import { antrianBaca, antrianHapus, antrianTambah, apakahGangguanJaringan, cacheBaca, cacheTulis, kirimAntrian } from "../../lib/offline";
 import { BULAN, Guru, Hadir, Status, ambilSemua, db, hariDari, iso, namaGuru, pad } from "./shared";
 
-export /* ====================== DAFTAR HADIR PETUGAS PIKET ====================== */
-
+/* ====================== DAFTAR HADIR PETUGAS PIKET ====================== */
 
 const HARI_SEKOLAH = [1, 2, 3, 4, 5, 6];
 
@@ -21,6 +21,13 @@ export const HARI_PENDEK = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sa
 
 export const tahunAjaran = (th: number, bl: number) => (bl >= 7 ? `${th}/${th + 1}` : `${th - 1}/${th}`);
 
+// Perubahan yang belum terkirim ditampilkan di atas data server, supaya tetap terlihat walau halaman dibuka ulang.
+function gabungAntrian(dasar: Record<string, any>, bulanIni: string): Record<string, any> {
+  const out = { ...dasar };
+  for (const q of antrianBaca()) if (q.tanggal.slice(0, 7) === bulanIni) out[q.tanggal] = { ...q.data, belumTerkirim: true };
+  return out;
+}
+
 export function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: string) => void }) {
   const [bulan, setBulan] = useState(iso(new Date()).slice(0, 7));
   const [rec, setRec] = useState<Record<string, any>>({});
@@ -28,43 +35,98 @@ export function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: stri
   const [busy, setBusy] = useState(false);
   const [buka, setBuka] = useState(false);
   const [ttdTgl, setTtdTgl] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
+  const [antrian, setAntrian] = useState(0);
+  const [infoOffline, setInfoOffline] = useState("");
   const uid = useRef<string | null>(null);
+  const sedangKirim = useRef(false);
+  const reqBulan = useRef(0);
 
   const [th, bl] = bulan.split("-").map(Number);
   const judul = `${BULAN[bl - 1]} ${th}`;
 
   const guruMap = useMemo(() => new Map(guru.map((g) => [g.id, g])), [guru]);
 
-  useEffect(() => {
-    db.auth.getUser().then(({ data }) => (uid.current = data.user?.id ?? null));
+  const muatDefault = useCallback(() => {
     db.from("piket_default")
       .select("hari,guru_id")
       .then(({ data, error }) => {
-        if (error) return setMsg(/piket_default|does not exist/i.test(error.message) ? "Tabel piket belum ada. Jalankan supabase/piket_daftar.sql di Supabase SQL Editor." : error.message);
+        if (error) {
+          if (apakahGangguanJaringan(error.message)) return setDef(cacheBaca<Record<number, string>>("piket-default", {}));
+          return setMsg(/piket_default|does not exist/i.test(error.message) ? "Tabel piket belum ada. Jalankan supabase/piket_daftar.sql di Supabase SQL Editor." : error.message);
+        }
         const m: Record<number, string> = {};
         (data ?? []).forEach((x: any) => x.guru_id && (m[x.hari] = x.guru_id));
+        cacheTulis("piket-default", m);
         setDef(m);
       });
   }, [setMsg]);
 
-  useEffect(() => {
-    let batal = false;
+  const muatBulan = useCallback(async () => {
+    const id = ++reqBulan.current;
     setBusy(true);
     const awal = `${bulan}-01`;
     const akhir = iso(new Date(th, bl, 1));
-    ambilSemua(() => db.from("piket_harian").select("*").gte("tanggal", awal).lt("tanggal", akhir).order("tanggal"))
-      .then((d) => {
-        if (batal) return;
-        const m: Record<string, any> = {};
-        d.forEach((x: any) => (m[x.tanggal] = x));
-        setRec(m);
-      })
-      .catch((e: any) => !batal && setMsg(e.message || "Gagal memuat daftar hadir."))
-      .finally(() => !batal && setBusy(false));
-    return () => {
-      batal = true;
-    };
+    try {
+      const d = await ambilSemua(() => db.from("piket_harian").select("*").gte("tanggal", awal).lt("tanggal", akhir).order("tanggal"));
+      if (id !== reqBulan.current) return;
+      const m: Record<string, any> = {};
+      d.forEach((x: any) => (m[x.tanggal] = x));
+      cacheTulis(`piket-harian-${bulan}`, m);
+      setInfoOffline("");
+      setRec(gabungAntrian(m, bulan));
+    } catch (e: any) {
+      if (id !== reqBulan.current) return;
+      if (apakahGangguanJaringan(e?.message)) {
+        setRec(gabungAntrian(cacheBaca<Record<string, any>>(`piket-harian-${bulan}`, {}), bulan));
+        setInfoOffline("Internet tidak tersambung. Menampilkan data yang tersimpan di perangkat ini.");
+      } else {
+        setMsg(e?.message || "Gagal memuat daftar hadir.");
+      }
+    } finally {
+      if (id === reqBulan.current) setBusy(false);
+    }
   }, [bulan, th, bl, setMsg]);
+
+  // Kirim antrian offline ke server. Dipanggil saat tersambung lagi, saat dibuka, dan lewat tombol.
+  const kirim = useCallback(async () => {
+    if (sedangKirim.current || !antrianBaca().length) return;
+    sedangKirim.current = true;
+    const hasil = await kirimAntrian(db);
+    sedangKirim.current = false;
+    setAntrian(hasil.sisa);
+    if (hasil.pesanGagal) setMsg("Sebagian perubahan offline belum terkirim: " + hasil.pesanGagal);
+    if (hasil.terkirim) muatBulan();
+  }, [muatBulan, setMsg]);
+
+  useEffect(() => {
+    db.auth.getSession().then(({ data }) => (uid.current = data.session?.user?.id ?? null));
+  }, []);
+
+  useEffect(() => {
+    muatDefault();
+  }, [muatDefault]);
+
+  useEffect(() => {
+    muatBulan();
+  }, [muatBulan]);
+
+  useEffect(() => {
+    const aktif = () => {
+      setOnline(true);
+      kirim();
+    };
+    const mati = () => setOnline(false);
+    setOnline(navigator.onLine);
+    setAntrian(antrianBaca().length);
+    window.addEventListener("online", aktif);
+    window.addEventListener("offline", mati);
+    if (navigator.onLine) kirim();
+    return () => {
+      window.removeEventListener("online", aktif);
+      window.removeEventListener("offline", mati);
+    };
+  }, [kirim]);
 
   // semua hari sekolah (Senin-Sabtu) dalam bulan
   const hari = useMemo(() => {
@@ -94,14 +156,28 @@ export function DaftarPetugas({ guru, setMsg }: { guru: Guru[]; setMsg: (m: stri
       ...patch,
       updated_at: new Date().toISOString(),
     };
+    if (typeof navigator !== "undefined" && !navigator.onLine) return simpanOffline(t, payload);
     const { data, error } = await db.from("piket_harian").upsert(payload, { onConflict: "tanggal" }).select().single();
-    if (error) return setMsg("Gagal menyimpan: " + error.message);
+    if (error) {
+      if (apakahGangguanJaringan(error.message)) return simpanOffline(t, payload);
+      return setMsg("Gagal menyimpan: " + error.message);
+    }
+    // data ini sudah di server, jadi versi lama yang masih menunggu di antrian dibuang
+    antrianHapus(t);
+    setAntrian(antrianBaca().length);
     catat(
       "Piket",
       "Daftar hadir petugas",
       `${tglTampil(t)}: ${data.status ?? "belum diisi"}${data.pengganti_id ? `, pengganti ${namaOf(data.pengganti_id)}` : ""}${data.ttd_at ? ", TTD" : ""}`,
     );
     setRec((r) => ({ ...r, [t]: data }));
+  }
+
+  function simpanOffline(t: string, payload: Record<string, any>) {
+    if (!antrianTambah(t, payload)) return setMsg("Penyimpanan di perangkat ini penuh. Hubungkan internet lalu coba lagi.");
+    setRec((r) => ({ ...r, [t]: { ...payload, belumTerkirim: true } }));
+    setAntrian(antrianBaca().length);
+    setInfoOffline("Perubahan disimpan di perangkat ini dan akan dikirim otomatis saat internet tersambung.");
   }
 
   async function simpanDef(h: number, id: string) {
@@ -209,6 +285,19 @@ table.dh tr{height:24px}
         <span className="sum"><b>{belum}</b> belum dicatat</span>
       </div>
 
+      {(!online || antrian > 0) && (
+        <div className="pkSummary" role="status">
+          {!online && <span className="sum t-bad"><b>Offline</b>, perubahan disimpan di perangkat</span>}
+          {antrian > 0 && <span className="sum"><b>{antrian}</b> perubahan belum terkirim</span>}
+          {antrian > 0 && online && (
+            <Button variant="secondary" size="sm" onClick={() => kirim()}>
+              Kirim sekarang
+            </Button>
+          )}
+        </div>
+      )}
+      {infoOffline && <p className="muted">{infoOffline}</p>}
+
       {busy ? (
         <p className="muted">Memuat...</p>
       ) : (
@@ -222,6 +311,7 @@ table.dh tr{height:24px}
                 <div className="pkTime">
                   <b>{tglTampil(t)}</b>
                   <span>Petugas: {namaOf(asli)}</span>
+                  {r.belumTerkirim && <span className="t-bad">Belum terkirim</span>}
                 </div>
                 <div className="pkStatus" role="group" aria-label="Status petugas">
                   {(["Hadir", "Tidak Hadir"] as const).map((s) => (
