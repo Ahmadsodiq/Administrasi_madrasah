@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BellRing } from "lucide-react";
+import { BellRing, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Button } from "./arc/button/button";
 import { Pengingat, ambilDataPengingat, hitungPengingat, sudahDiberitahu, tandaiDiberitahu } from "../lib/pengingat";
 import { apakahGangguanJaringan } from "../lib/offline";
 
 // Aplikasi memeriksa ulang setiap 10 menit, saat kembali ke tab, dan saat internet tersambung lagi.
-// Pengingat hanya muncul selama aplikasi terbuka; lihat catatan di balasan.
+// Pengingat hanya muncul selama aplikasi terbuka.
 const SELANG_CEK = 10 * 60 * 1000;
 
 export default function PengingatPiket() {
   const [daftar, setDaftar] = useState<Pengingat[]>([]);
+  const [ditutup, setDitutup] = useState<string[]>([]);
   const [izin, setIzin] = useState<string>("tidak-didukung");
 
   const cek = useCallback(async () => {
@@ -26,7 +27,7 @@ export default function PengingatPiket() {
           try {
             new Notification(p.judul, { body: p.isi, tag: p.id });
           } catch {
-            /* sebagian browser HP tidak mengizinkan notifikasi dari halaman; banner tetap tampil */
+            /* sebagian browser HP tidak mengizinkan notifikasi dari halaman; kartu tetap tampil */
           }
           tandaiDiberitahu(p.id);
         }
@@ -60,25 +61,41 @@ export default function PengingatPiket() {
     cek();
   }
 
-  const adaIzinBelumDiminta = izin === "default";
-  if (!daftar.length && !adaIzinBelumDiminta) return null;
+  const tampil = daftar.filter((p) => !ditutup.includes(p.id));
+  const perluIzin = izin === "default" && daftar.length > 0;
+  if (!tampil.length && !perluIzin) return null;
 
   return (
-    <section className="studentPanel" aria-label="Pengingat piket" style={{ marginBottom: 12 }}>
-      {daftar.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {daftar.map((p) => (
-            <div key={p.id} className="pkRow" role="status">
-              <div className="pkTime">
-                <b className={p.tingkat === "penting" ? "t-bad" : undefined}>{p.judul}</b>
-                <span>{p.isi}</span>
-              </div>
-            </div>
-          ))}
+    <section
+      aria-label="Pengingat piket"
+      style={{
+        position: "fixed",
+        right: 16,
+        bottom: 16,
+        zIndex: 60,
+        width: "min(360px, calc(100vw - 32px))",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      {tampil.map((p) => (
+        <div key={p.id} className="studentPanel" role="status" style={{ margin: 0, padding: "12px 14px", display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <b className={p.tingkat === "penting" ? "t-bad" : undefined} style={{ display: "block", fontSize: 14 }}>
+              {p.judul}
+            </b>
+            <span className="muted" style={{ fontSize: 13 }}>
+              {p.isi}
+            </span>
+          </div>
+          <button type="button" onClick={() => setDitutup((d) => [...d, p.id])} aria-label="Tutup pengingat" title="Tutup" style={{ background: "none", border: 0, padding: 4, cursor: "pointer", color: "inherit" }}>
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
-      )}
-      {adaIzinBelumDiminta && (
-        <div className="actions" style={{ marginTop: daftar.length ? 8 : 0 }}>
+      ))}
+      {perluIzin && (
+        <div className="studentPanel" style={{ margin: 0, padding: "10px 14px" }}>
           <Button variant="secondary" size="sm" onClick={mintaIzin}>
             <BellRing size={16} aria-hidden="true" />
             Aktifkan notifikasi browser
