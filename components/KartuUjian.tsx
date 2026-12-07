@@ -75,7 +75,7 @@ const KARTU_CSS = `
 .kartu .kxbt{position:absolute;left:0;right:0;bottom:0;height:.48cm;background:#0f6b3f;color:#fff;font-size:6.8pt;letter-spacing:1.5pt;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
 `;
 
-function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string, urut?: number) {
+function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string, urut?: number, opsi?: { judul?: string; labelUrut?: string; nilaiUrut?: string }) {
   const len = m.nama_lengkap.trim().length;
   const ukuranNama = len > 36 ? "6.1pt" : len > 26 ? "6.9pt" : "8pt";
 
@@ -83,12 +83,12 @@ function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: str
   <img class="kxbg" src="/bg-kartu.png" alt=""/>
   <div class="kxrb"><span>${esc(jenis)} &#9733;</span></div>
   <div class="kxlg"><img src="${LOGO_URL}" alt=""/></div>
-  <div class="kxhd"><div class="t1">KARTU PESERTA ${esc(jenis)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div>
+  <div class="kxhd"><div class="t1">${esc(opsi?.judul ?? `KARTU PESERTA ${jenis}`)}</div><div class="t2">${esc(NAMA_MADRASAH_KARTU)}</div><div class="t3">TAHUN PELAJARAN ${esc(tp || "....................")}</div></div>
   <div class="kxgr"></div>
   <div class="kxrw kxnm" style="top:2.05cm"><div class="kxic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c0-4.4 3.6-6.8 8-6.8s8 2.4 8 6.8z"/></svg></div><div class="kxtx"><i>NAMA</i><b style="font-size:${ukuranNama}">${esc(m.nama_lengkap)}</b></div></div>
   <div class="kxrw" style="top:2.87cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5L14 3.5zM8 11h8v1.6H8V11zm0 3.2h8v1.6H8v-1.6zm0 3.2h5v1.6H8v-1.6z"/></svg></div><div class="kxtx"><i>NISN</i><b>${esc(m.nisn || "-")}</b></div></div>
   <div class="kxrw" style="top:3.69cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M12 5.5C9.8 4.2 6.8 3.8 3.5 4.2A1 1 0 0 0 2.6 5.2v12.6a1 1 0 0 0 1.1 1c3.1-.4 6 0 8.3 1.4 2.3-1.4 5.2-1.8 8.3-1.4a1 1 0 0 0 1.1-1V5.2a1 1 0 0 0-.9-1c-3.3-.4-6.3 0-8.5 1.3zm-1 12.3c-1.9-.9-4.1-1.2-6.4-1V6.1c2.3-.2 4.5.1 6.4 1.1v10.6zm8.4-1c-2.3-.2-4.5.1-6.4 1V7.2c1.9-1 4.1-1.3 6.4-1.1v10.7z"/></svg></div><div class="kxtx"><i>KELAS</i><b>${esc(namaKelas(m) || "-")}</b></div></div>
-  <div class="kxrw" style="top:4.51cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M9 3 8 8H4v3h3.4l-.8 4H3v3h3l-.8 3h3L9 18h4l-.8 3h3l.8-3h4v-3h-3.4l.8-4H21V8h-3.4L18 3h-3l-.6 5h-4l.6-5z"/></svg></div><div class="kxtx"><i>NO. URUT</i><b>${esc(String(urut ?? "-"))}</b></div></div>
+  <div class="kxrw" style="top:4.51cm"><div class="kxic"><svg viewBox="0 0 24 24"><path d="M9 3 8 8H4v3h3.4l-.8 4H3v3h3l-.8 3h3L9 18h4l-.8 3h3l.8-3h4v-3h-3.4l.8-4H21V8h-3.4L18 3h-3l-.6 5h-4l.6-5z"/></svg></div><div class="kxtx"><i>${esc(opsi?.labelUrut ?? "NO. URUT")}</i><b>${esc(opsi?.nilaiUrut ?? String(urut ?? "-"))}</b></div></div>
   <div class="kxtt"><div class="tg">Jember, ${esc(tglId(tgl) || "............................")}</div><div class="jb">Kepala Madrasah</div>
     <img class="st" src="/stempel.png" alt=""/><div class="nk">${esc(kepala)}</div></div>
   <div class="kxbt">SELAMAT MENGERJAKAN</div>
@@ -172,36 +172,19 @@ const MEJA = {
 const MEJA_CSS = `
 .lembar-meja{display:flex;align-items:stretch;justify-content:flex-start;page-break-after:always;break-after:page}
 .lembar-meja:last-child{page-break-after:auto;break-after:auto}
-.tenda{flex:none;display:flex;flex-direction:column;outline:.2mm dashed #999;outline-offset:-.2mm;font-family:Arial,Helvetica,sans-serif;color:#000;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ms-atas,.ms-bawah{height:50%;box-sizing:border-box;padding:.5cm .7cm;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
-.ms-atas{transform:rotate(180deg)}
-.ms-judul{font-size:10pt;font-weight:800;letter-spacing:.3pt}
-.ms-sub{font-size:7.5pt;font-weight:700;margin-top:1mm}
-.ms-nama{font-weight:800;margin:2.5mm 0;line-height:1.1;word-break:break-word}
-.ms-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 4mm;text-align:left;margin:0 .3cm}
-.ms-grid div{border-bottom:.3mm solid #444;padding-bottom:.6mm}
-.ms-grid i{display:block;font-style:normal;font-size:6.5pt;letter-spacing:.4pt;color:#222}
-.ms-grid b{font-size:9pt;font-weight:800}
-.ms-tp{font-size:7pt;margin-top:2mm;font-weight:700}
+.tenda{flex:none;display:flex;flex-direction:column;box-sizing:border-box;outline:.2mm dashed #999;outline-offset:-.2mm}
+.setengah{height:50%;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.setengah.atas{transform:rotate(180deg)}
 `;
 
-function mejaHtml(m: Murid, jenis: string, tp: string, ruang: string, urut?: number) {
-  const len = m.nama_lengkap.trim().length;
-  const ukuran = len > 30 ? "16pt" : len > 22 ? "19pt" : "22pt";
-  const sisi = `<div class="ms-isi">
-    <div class="ms-judul">KARTU MEJA PESERTA ${esc(jenis)}</div>
-    <div class="ms-sub">${esc(NAMA_MADRASAH_KARTU)}</div>
-    <div class="ms-nama" style="font-size:${ukuran}">${esc(m.nama_lengkap)}</div>
-    <div class="ms-grid">
-      <div><i>NISN</i><b>${esc(m.nisn || "-")}</b></div>
-      <div><i>KELAS</i><b>${esc(namaKelas(m) || "-")}</b></div>
-      <div><i>RUANG</i><b>${esc(ruang)}</b></div>
-      <div><i>NO. MEJA</i><b>${esc(String(urut ?? "-"))}</b></div>
-    </div>
-    <div class="ms-tp">Tahun Pelajaran ${esc(tp || "....................")}</div>
-  </div>`;
-  // Bagian atas diputar 180 derajat, jadi setelah dilipat kedua sisi terbaca dengan benar.
-  return `<div class="tenda"><div class="ms-atas">${sisi}</div><div class="ms-bawah">${sisi}</div></div>`;
+// Satu sisi kartu meja = desain kartu ujian, diperbesar agar muat di setengah kertas. Sisi atas diputar 180 derajat.
+function mejaHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string, ruang: string, urut?: number) {
+  const kartu = kartuHtml(m, jenis, tp, kepala, tgl, urut, {
+    judul: `KARTU MEJA ${jenis}`,
+    labelUrut: "RUANG / MEJA",
+    nilaiUrut: `${ruang} / ${urut ?? "-"}`,
+  });
+  return `<div class="tenda"><div class="setengah atas">${kartu}</div><div class="setengah">${kartu}</div></div>`;
 }
 
 export default function KartuUjian() {
@@ -341,18 +324,30 @@ export default function KartuUjian() {
       return;
     }
     const M = MEJA[kertas];
+    // skala kartu agar muat di setengah tinggi dan setengah lebar kertas (2 sisi per kartu meja)
+    const skala = Math.min(M.w / 2 / 9.7, M.h / 2 / 6) * 0.98;
     const lembar: string[] = [];
     for (let i = 0; i < tampil.length; i += 2) {
       lembar.push(
-        `<div class="lembar-meja" style="width:${M.w}cm;height:${M.h}cm">${tampil
+        `<div class="lembar-meja">${tampil
           .slice(i, i + 2)
-          .map((m) => mejaHtml(m, jenis, tp, ruangUntuk(m.kelas_id), urutMap[m.id]).replace('class="tenda"', `class="tenda" style="width:${M.w / 2}cm;height:${M.h}cm"`))
+          .map((m) => mejaHtml(m, jenis, tp, kepala.nama, tgl, ruangUntuk(m.kelas_id), urutMap[m.id]))
           .join("")}</div>`
       );
     }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu meja ${esc(jenis)}</title>
-<style>@page{size:${M.size};margin:0}html,body{margin:0;padding:0;background:#fff}${MEJA_CSS}</style></head><body>${lembar.join("")}
-<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+<base href="${location.origin}/">
+<style>
+@page{size:${M.size};margin:0}
+html,body{margin:0;padding:0;background:#fff}
+.lembar-meja{width:${M.w}cm;height:${M.h}cm}
+.tenda{width:${M.w / 2}cm;height:${M.h}cm}
+${KARTU_CSS}
+${MEJA_CSS}
+.setengah .kartu{zoom:${skala.toFixed(3)}}
+</style></head><body>${lembar.join("")}
+<script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,5000)}<\/script>
+</body></html>`);
     w.document.close();
   }
 
