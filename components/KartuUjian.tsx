@@ -163,30 +163,6 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
   return halaman.join("");
 }
 
-// ===== Kartu meja peserta: kartu berdiri (dua sisi, dilipat di tengah), 2 kartu per lembar landscape =====
-const MEJA = {
-  A4: { w: 29.7, h: 21, size: "A4 landscape" },
-  F4: { w: 33, h: 21.5, size: "33cm 21.5cm" },
-} as const;
-
-const MEJA_CSS = `
-.lembar-meja{display:flex;align-items:stretch;justify-content:flex-start;page-break-after:always;break-after:page}
-.lembar-meja:last-child{page-break-after:auto;break-after:auto}
-.tenda{flex:none;display:flex;flex-direction:column;box-sizing:border-box;outline:.2mm dashed #999;outline-offset:-.2mm}
-.setengah{height:50%;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.setengah.atas{transform:rotate(180deg)}
-`;
-
-// Satu sisi kartu meja = desain kartu ujian, diperbesar agar muat di setengah kertas. Sisi atas diputar 180 derajat.
-function mejaHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string, ruang: string, urut?: number) {
-  const kartu = kartuHtml(m, jenis, tp, kepala, tgl, urut, {
-    judul: `KARTU MEJA ${jenis}`,
-    labelUrut: "RUANG / MEJA",
-    nilaiUrut: `${ruang} / ${urut ?? "-"}`,
-  });
-  return `<div class="tenda"><div class="setengah atas">${kartu}</div><div class="setengah">${kartu}</div></div>`;
-}
-
 export default function KartuUjian() {
   const [jenis, setJenis] = useState<string>("ASTS");
   const [tp, setTp] = useState("");
@@ -313,45 +289,7 @@ export default function KartuUjian() {
     w.document.close();
   }
 
-  function cetakMeja() {
-    if (!tampil.length) {
-      setMsg("Tidak ada siswa untuk dicetak.");
-      return;
-    }
-    const w = window.open("", "_blank");
-    if (!w) {
-      alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
-      return;
-    }
-    const M = MEJA[kertas];
-    // skala kartu agar muat di setengah tinggi dan setengah lebar kertas (2 sisi per kartu meja)
-    const skala = Math.min(M.w / 2 / 9.7, M.h / 2 / 6) * 0.98;
-    const lembar: string[] = [];
-    for (let i = 0; i < tampil.length; i += 2) {
-      lembar.push(
-        `<div class="lembar-meja">${tampil
-          .slice(i, i + 2)
-          .map((m) => mejaHtml(m, jenis, tp, kepala.nama, tgl, ruangUntuk(m.kelas_id), urutMap[m.id]))
-          .join("")}</div>`
-      );
-    }
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu meja ${esc(jenis)}</title>
-<base href="${location.origin}/">
-<style>
-@page{size:${M.size};margin:0}
-html,body{margin:0;padding:0;background:#fff}
-.lembar-meja{width:${M.w}cm;height:${M.h}cm}
-.tenda{width:${M.w / 2}cm;height:${M.h}cm}
-${KARTU_CSS}
-${MEJA_CSS}
-.setengah .kartu{zoom:${skala.toFixed(3)}}
-</style></head><body>${lembar.join("")}
-<script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,5000)}<\/script>
-</body></html>`);
-    w.document.close();
-  }
-
-  function cetak() {
+  function cetak(mode: "peserta" | "meja" = "peserta") {
     if (!tampil.length) {
       setMsg("Tidak ada siswa untuk dicetak.");
       return;
@@ -369,7 +307,9 @@ ${MEJA_CSS}
       lembar.push(
         `<div class="lembar">${tampil
           .slice(i, i + per)
-          .map((m) => kartuHtml(m, jenis, tp, kepala.nama, tgl, urutMap[m.id]))
+          .map((m) =>
+            kartuHtml(m, jenis, tp, kepala.nama, tgl, urutMap[m.id], mode === "meja" ? { judul: `KARTU MEJA ${jenis}`, labelUrut: "RUANG / MEJA", nilaiUrut: `${ruangUntuk(m.kelas_id)} / ${urutMap[m.id] ?? "-"}` } : undefined)
+          )
           .join("")}</div>`
       );
     }
@@ -403,7 +343,7 @@ ${KARTU_CSS}
           <Button onClick={cetak} disabled={!tampil.length}>
             <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
           </Button>
-          <Button variant="secondary" onClick={cetakMeja} disabled={!tampil.length}>
+          <Button variant="secondary" onClick={() => cetak("meja")} disabled={!tampil.length}>
             <Printer size={16} /> Cetak kartu meja
           </Button>
         </div>
