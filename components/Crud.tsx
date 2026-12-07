@@ -188,10 +188,19 @@ export default function Crud({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nKls, nTgl, nJenis, modal, editId]);
 
-  function pickSource(f: FieldDef, v: string) {
-    const row = sources[f.name]?.find((r) => r[f.source!.value] === v);
+  // Nilai dropdown = id baris, karena kode bisa sama untuk beberapa klasifikasi.
+  // Kode tetap disimpan di f.name (dipakai penomoran); id disimpan di f.name + "__id" dan tidak ikut dikirim ke database.
+  function idTerpilih(f: FieldDef): string {
+    const id = form[`${f.name}__id`];
+    if (id) return id;
+    const row = sources[f.name]?.find((r) => r[f.source!.value] === form[f.name]);
+    return row ? String(row.id) : form[f.name] ?? "";
+  }
+
+  function pickSource(f: FieldDef, id: string) {
+    const row = sources[f.name]?.find((r) => String(r.id) === id);
     setForm((p: any) => {
-      const n = { ...p, [f.name]: v };
+      const n = { ...p, [f.name]: row ? row[f.source!.value] : "", [`${f.name}__id`]: id };
       if (row && f.source?.fill)
         Object.entries(f.source.fill).forEach(([to, from]) => {
           n[to] = row[from] ?? n[to];
@@ -293,11 +302,11 @@ export default function Crud({
     if (f.source && sources[f.name]?.length) {
       const sv = f.source;
       const list = sources[f.name].map((r) => ({
-        value: String(r[sv.value]),
+        value: String(r.id),
         label: String(r[sv.value]) + (sv.label && r[sv.label] ? `: ${r[sv.label]}` : ""),
       }));
-      const cur = form[f.name];
-      if (cur && !list.some((o) => o.value === cur)) list.unshift({ value: cur, label: cur });
+      const cur = idTerpilih(f);
+      if (cur && !list.some((o) => o.value === cur)) list.unshift({ value: cur, label: form[f.name] ?? cur });
       return list;
     }
     return (f.options ?? []).map((o) => ({ value: o === "" ? NONE : o, label: o === "" ? "Tidak ada" : o }));
@@ -411,7 +420,7 @@ export default function Crud({
                         label={label}
                         required={f.required}
                         placeholder={`Pilih ${label.toLowerCase()}`}
-                        value={form[f.name] ? form[f.name] : (f.options ?? []).includes("") ? NONE : ""}
+                        value={f.source ? idTerpilih(f) : form[f.name] ? form[f.name] : (f.options ?? []).includes("") ? NONE : ""}
                         onValueChange={(v) => (f.source ? pickSource(f, v === NONE ? "" : v) : setField(f.name, v === NONE ? "" : v))}
                         options={opsi(f)}
                       />
