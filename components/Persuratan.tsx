@@ -30,6 +30,7 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
     { name: "isi", label: "Isi Surat", type: "textarea", full: true },
     { name: "status", label: "Status", type: "select", options: ["Draft", "Dikirim", "Diterima", "Arsip"] },
     { name: "drive_url", label: "Tautan Google Drive", full: true },
+    { name: "file_path", label: "Berkas surat (PDF / foto)", type: "file", full: true },
   ];
 
   const fields: FieldDef[] = kategori
@@ -44,6 +45,7 @@ export default function Persuratan({ kategori }: { kategori?: "BK" }) {
     { key: "pihak", label: "Asal / Tujuan" },
     { key: "perihal", label: "Perihal" },
     { key: "status", label: "Status" },
+    { key: "file_path", label: "Berkas" },
     ...(kategori ? [] : [{ key: "kategori", label: "Kategori" }]),
   ];
 
