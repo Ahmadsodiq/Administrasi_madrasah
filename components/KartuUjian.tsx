@@ -32,10 +32,25 @@ const NAMA_MADRASAH_KARTU = 'MTs. “UNGGULAN” AL-QODIRI I JEMBER';
 const KUNCI_TP = "ku-tahun";
 
 const KERTAS = {
-  A4: { nama: "A4", w: 21, h: 29.7, baris: 5, atas: 0.6, kiri: 0.6, z: 0.9, size: "A4" },
-  F4: { nama: "F4", w: 21.5, h: 33, baris: 6, atas: 1.0, kiri: 0.9, z: 0.85, size: "21.5cm 33cm" },
+  A4: { nama: "A4", w: 21, h: 29.7, atas: 0.6, kiri: 0.6, size: "A4" },
+  F4: { nama: "F4", w: 21.5, h: 33, atas: 1.0, kiri: 0.9, size: "21.5cm 33cm" },
 } as const;
 type KodeKertas = keyof typeof KERTAS;
+
+// Ukuran kartu (cm). Ubah di sini bila ukuran cetak perlu berbeda.
+const UKURAN_KARTU = {
+  peserta: { w: 9.7, h: 6 },
+  meja: { w: 8.7, h: 5.4 },
+} as const;
+const JARAK = { x: 0.3, y: 0.25 };
+
+// Jumlah kartu per lembar dihitung dari ukuran kertas dan ukuran kartu.
+function susunan(kertas: KodeKertas, u: { w: number; h: number }) {
+  const K = KERTAS[kertas];
+  const kolom = Math.max(1, Math.floor((K.w - 2 * K.kiri + JARAK.x) / (u.w + JARAK.x)));
+  const baris = Math.max(1, Math.floor((K.h - K.atas - 0.3 + JARAK.y) / (u.h + JARAK.y)));
+  return { kolom, baris, per: kolom * baris };
+}
 
 const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const tglId = (s: string) => {
@@ -299,9 +314,12 @@ export default function KartuUjian() {
       alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
       return;
     }
-    // 2 kolom x beberapa baris per lembar (A4: 10 kartu, F4: 12 kartu)
+    // Jumlah kolom dan baris mengikuti ukuran kartu dan kertas
     const K = KERTAS[kertas];
-    const per = K.baris * 2;
+    const u = mode === "meja" ? UKURAN_KARTU.meja : UKURAN_KARTU.peserta;
+    const sus = susunan(kertas, u);
+    const per = sus.per;
+    const zoomKartu = Math.min(u.w / 9.7, u.h / 6);
     const lembar: string[] = [];
     for (let i = 0; i < tampil.length; i += per) {
       lembar.push(
@@ -318,10 +336,10 @@ export default function KartuUjian() {
 <style>
 @page{size:${K.size};margin:0}
 html,body{margin:0;padding:0;background:#fff}
-.lembar{width:${K.w}cm;height:${K.h}cm;padding:${K.atas}cm 0 0 ${K.kiri}cm;display:grid;grid-template-columns:${(9.7 * K.z).toFixed(3)}cm ${(9.7 * K.z).toFixed(3)}cm;grid-auto-rows:${(6 * K.z).toFixed(3)}cm;gap:.25cm .3cm;align-content:start;page-break-after:always;break-after:page}
+.lembar{width:${K.w}cm;height:${K.h}cm;padding:${K.atas}cm 0 0 ${K.kiri}cm;display:grid;grid-template-columns:${`${u.w}cm `.repeat(sus.kolom).trim()};grid-auto-rows:${u.h}cm;gap:${JARAK.y}cm ${JARAK.x}cm;align-content:start;page-break-after:always;break-after:page}
 .lembar:last-child{page-break-after:auto;break-after:auto}
 ${KARTU_CSS}
-.lembar .kartu{zoom:${K.z}}
+.lembar .kartu{zoom:${zoomKartu.toFixed(4)}}
 </style></head><body>${lembar.join("")}
 <script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,5000)}<\/script>
 </body></html>`);
@@ -334,7 +352,7 @@ ${KARTU_CSS}
       <div className="titleRow">
         <div>
           <h2>Kartu ujian</h2>
-          <p className="muted">Kartu peserta {info.penuh} ({info.label}), ukuran menyesuaikan kertas. Cetak {KERTAS[kertas].baris * 2} kartu per lembar {kertas}.</p>
+          <p className="muted">Kartu peserta {info.penuh} ({info.label}), ukuran 9,7 x 6 cm. Cetak {susunan(kertas, UKURAN_KARTU.peserta).per} kartu per lembar {kertas}.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button variant="secondary" onClick={() => setPanelDaftar((v) => !v)} aria-expanded={panelDaftar}>
@@ -397,8 +415,8 @@ ${KARTU_CSS}
             ))}
           </select>
           <select className="selectInset" value={kertas} onChange={(e) => setKertas(e.target.value as KodeKertas)} aria-label="Ukuran kertas" style={{ minWidth: 120 }}>
-            <option value="A4">Kertas A4 (10 kartu)</option>
-            <option value="F4">Kertas F4 (12 kartu)</option>
+            <option value="A4">Kertas A4 ({susunan("A4", UKURAN_KARTU.peserta).per} kartu)</option>
+            <option value="F4">Kertas F4 ({susunan("F4", UKURAN_KARTU.peserta).per} kartu)</option>
           </select>
           <input
             className="selectInset"
