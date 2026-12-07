@@ -340,7 +340,7 @@ ${KARTU_CSS}
           <Button variant="secondary" onClick={() => setPanelDaftar((v) => !v)} aria-expanded={panelDaftar}>
             <ClipboardList size={16} /> Daftar hadir / nilai
           </Button>
-          <Button onClick={cetak} disabled={!tampil.length}>
+          <Button onClick={() => cetak()} disabled={!tampil.length}>
             <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
           </Button>
           <Button variant="secondary" onClick={() => cetak("meja")} disabled={!tampil.length}>
