@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, RefreshCw, Inbox } from "lucide-react";
+import { Plus, Pencil, Trash2, RefreshCw, Inbox, Paperclip } from "lucide-react";
 import { Button } from "./arc/button/button";
 import { Dialog, DialogClose, DialogContent } from "./arc/dialog/dialog";
 import { Input } from "./arc/input/input";
@@ -21,7 +21,7 @@ const db = supabase();
 export type FieldDef = {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "date" | "number" | "select" | "siswa";
+  type?: "text" | "textarea" | "date" | "number" | "select" | "siswa" | "file";
   options?: string[];
   required?: boolean;
   defaultValue?: string | number;
@@ -70,6 +70,35 @@ const nadaStatus = (v: string): "success" | "warning" | "danger" | "info" | "neu
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 
+const BUCKET_BERKAS = "berkas-surat";
+const MAKS_BERKAS = 10 * 1024 * 1024;
+
+// Kolom tipe "file": berkas disimpan di Supabase Storage (bucket privat), yang tersimpan di tabel hanya lokasinya.
+function BerkasField({ label, value, uploading, onPick, onOpen }: { label: string; value: string; uploading: boolean; onPick: (f: File) => void; onOpen: () => void }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <span className="muted" style={{ fontSize: 13 }}>{label}</span>
+      <input
+        type="file"
+        accept="application/pdf,image/*"
+        disabled={uploading}
+        aria-label={label}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onPick(file);
+        }}
+      />
+      {uploading && <span className="muted">Mengunggah berkas...</span>}
+      {value && !uploading && (
+        <Button type="button" variant="secondary" size="sm" onClick={onOpen}>
+          <Paperclip size={15} aria-hidden="true" /> Lihat berkas terlampir
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export default function Crud({
   eyebrow,
   title,
@@ -99,6 +128,7 @@ export default function Crud({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [hapusId, setHapusId] = useState<string | null>(null);
+  const [unggah, setUnggah] = useState("");
 
   function blank() {
     const f: any = {};
@@ -197,6 +227,22 @@ export default function Crud({
     return row ? String(row.id) : form[f.name] ?? "";
   }
 
+  async function unggahBerkas(f: FieldDef, file: File) {
+    if (file.size > MAKS_BERKAS) return setMsg("Berkas terlalu besar. Maksimal 10 MB.");
+    setUnggah(f.name);
+    const path = `${new Date().getFullYear()}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const { error } = await db.storage.from(BUCKET_BERKAS).upload(path, file, { contentType: file.type || undefined });
+    setUnggah("");
+    if (error) return setMsg("Gagal mengunggah berkas: " + error.message);
+    setField(f.name, path);
+  }
+
+  async function bukaBerkas(path: string) {
+    const { data, error } = await db.storage.from(BUCKET_BERKAS).createSignedUrl(path, 300);
+    if (error || !data) return setMsg("Gagal membuka berkas: " + (error?.message ?? "tidak ditemukan"));
+    window.open(data.signedUrl, "_blank", "noopener");
+  }
+
   function pickSource(f: FieldDef, id: string) {
     const row = sources[f.name]?.find((r) => String(r.id) === id);
     setForm((p: any) => {
@@ -285,6 +331,15 @@ export default function Crud({
   }
 
   function cell(r: any, c: ColumnDef): React.ReactNode {
+    if (fields.find((x) => x.name === c.key)?.type === "file") {
+      return r[c.key] ? (
+        <button type="button" className="editBtn" onClick={() => bukaBerkas(r[c.key])} title="Buka berkas" aria-label="Buka berkas">
+          <Paperclip size={15} strokeWidth={1.75} />
+        </button>
+      ) : (
+        "-"
+      );
+    }
     const v = c.key === "siswa" ? r.siswa?.nama_lengkap : r[c.key];
     if (v === null || v === undefined || v === "") return "-";
     if (c.key === "status") return <Badge tone={nadaStatus(String(v))}>{String(v)}</Badge>;
@@ -404,7 +459,15 @@ export default function Crud({
                 const span = f.full || f.type === "textarea" ? "fullSpan" : undefined;
                 return (
                   <div key={f.name} className={span}>
-                    {f.type === "textarea" ? (
+                    {f.type === "file" ? (
+                      <BerkasField
+                        label={label}
+                        value={form[f.name] ?? ""}
+                        uploading={unggah === f.name}
+                        onPick={(file) => unggahBerkas(f, file)}
+                        onOpen={() => bukaBerkas(form[f.name])}
+                      />
+                    ) : f.type === "textarea" ? (
                       <Textarea label={label} rows={3} required={f.required} value={form[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)} />
                     ) : f.type === "siswa" ? (
                       <Combobox
