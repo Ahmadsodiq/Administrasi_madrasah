@@ -32,8 +32,8 @@ const NAMA_MADRASAH_KARTU = 'MTs. “UNGGULAN” AL-QODIRI I JEMBER';
 const KUNCI_TP = "ku-tahun";
 
 const KERTAS = {
-  A4: { nama: "A4", w: 21, h: 29.7, baris: 4, atas: 1.2, kiri: 0.65, size: "A4" },
-  F4: { nama: "F4", w: 21.5, h: 33, baris: 5, atas: 1.0, kiri: 0.9, size: "21.5cm 33cm" },
+  A4: { nama: "A4", w: 21, h: 29.7, baris: 5, atas: 0.6, kiri: 0.6, z: 0.9, size: "A4" },
+  F4: { nama: "F4", w: 21.5, h: 33, baris: 6, atas: 1.0, kiri: 0.9, z: 0.85, size: "21.5cm 33cm" },
 } as const;
 type KodeKertas = keyof typeof KERTAS;
 
@@ -163,6 +163,47 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
   return halaman.join("");
 }
 
+// ===== Kartu meja peserta: kartu berdiri (dua sisi, dilipat di tengah), 2 kartu per lembar landscape =====
+const MEJA = {
+  A4: { w: 29.7, h: 21, size: "A4 landscape" },
+  F4: { w: 33, h: 21.5, size: "33cm 21.5cm" },
+} as const;
+
+const MEJA_CSS = `
+.lembar-meja{display:flex;align-items:stretch;justify-content:flex-start;page-break-after:always;break-after:page}
+.lembar-meja:last-child{page-break-after:auto;break-after:auto}
+.tenda{flex:none;display:flex;flex-direction:column;outline:.2mm dashed #999;outline-offset:-.2mm;font-family:Arial,Helvetica,sans-serif;color:#000;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ms-atas,.ms-bawah{height:50%;box-sizing:border-box;padding:.5cm .7cm;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
+.ms-atas{transform:rotate(180deg)}
+.ms-judul{font-size:10pt;font-weight:800;letter-spacing:.3pt}
+.ms-sub{font-size:7.5pt;font-weight:700;margin-top:1mm}
+.ms-nama{font-weight:800;margin:2.5mm 0;line-height:1.1;word-break:break-word}
+.ms-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 4mm;text-align:left;margin:0 .3cm}
+.ms-grid div{border-bottom:.3mm solid #444;padding-bottom:.6mm}
+.ms-grid i{display:block;font-style:normal;font-size:6.5pt;letter-spacing:.4pt;color:#222}
+.ms-grid b{font-size:9pt;font-weight:800}
+.ms-tp{font-size:7pt;margin-top:2mm;font-weight:700}
+`;
+
+function mejaHtml(m: Murid, jenis: string, tp: string, ruang: string, urut?: number) {
+  const len = m.nama_lengkap.trim().length;
+  const ukuran = len > 30 ? "16pt" : len > 22 ? "19pt" : "22pt";
+  const sisi = `<div class="ms-isi">
+    <div class="ms-judul">KARTU MEJA PESERTA ${esc(jenis)}</div>
+    <div class="ms-sub">${esc(NAMA_MADRASAH_KARTU)}</div>
+    <div class="ms-nama" style="font-size:${ukuran}">${esc(m.nama_lengkap)}</div>
+    <div class="ms-grid">
+      <div><i>NISN</i><b>${esc(m.nisn || "-")}</b></div>
+      <div><i>KELAS</i><b>${esc(namaKelas(m) || "-")}</b></div>
+      <div><i>RUANG</i><b>${esc(ruang)}</b></div>
+      <div><i>NO. MEJA</i><b>${esc(String(urut ?? "-"))}</b></div>
+    </div>
+    <div class="ms-tp">Tahun Pelajaran ${esc(tp || "....................")}</div>
+  </div>`;
+  // Bagian atas diputar 180 derajat, jadi setelah dilipat kedua sisi terbaca dengan benar.
+  return `<div class="tenda"><div class="ms-atas">${sisi}</div><div class="ms-bawah">${sisi}</div></div>`;
+}
+
 export default function KartuUjian() {
   const [jenis, setJenis] = useState<string>("ASTS");
   const [tp, setTp] = useState("");
@@ -245,6 +286,16 @@ export default function KartuUjian() {
 
   const info = JENIS.find((j) => j.key === jenis)!;
 
+  // Urutan kelas untuk nomor ruang otomatis (sama dengan daftar hadir).
+  const urutanKelas = useMemo(
+    () => [...kelas].sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true })).map((k) => k.id),
+    [kelas]
+  );
+  const ruangUntuk = (kelasId?: string | null) => {
+    const i = urutanKelas.indexOf(kelasId ?? "");
+    return ruang.trim() || (i >= 0 ? String(i + 1).padStart(2, "0") : "-");
+  };
+
   function cetakDaftar() {
     // Satu daftar per kelas: kelas yang dipilih, atau semua kelas bila filter kosong.
     const kelasCetak = kelas.filter((k) => !kelasId || k.id === kelasId).sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true }));
@@ -279,6 +330,32 @@ export default function KartuUjian() {
     w.document.close();
   }
 
+  function cetakMeja() {
+    if (!tampil.length) {
+      setMsg("Tidak ada siswa untuk dicetak.");
+      return;
+    }
+    const w = window.open("", "_blank");
+    if (!w) {
+      alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
+      return;
+    }
+    const M = MEJA[kertas];
+    const lembar: string[] = [];
+    for (let i = 0; i < tampil.length; i += 2) {
+      lembar.push(
+        `<div class="lembar-meja" style="width:${M.w}cm;height:${M.h}cm">${tampil
+          .slice(i, i + 2)
+          .map((m) => mejaHtml(m, jenis, tp, ruangUntuk(m.kelas_id), urutMap[m.id]).replace('class="tenda"', `class="tenda" style="width:${M.w / 2}cm;height:${M.h}cm"`))
+          .join("")}</div>`
+      );
+    }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Kartu meja ${esc(jenis)}</title>
+<style>@page{size:${M.size};margin:0}html,body{margin:0;padding:0;background:#fff}${MEJA_CSS}</style></head><body>${lembar.join("")}
+<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+    w.document.close();
+  }
+
   function cetak() {
     if (!tampil.length) {
       setMsg("Tidak ada siswa untuk dicetak.");
@@ -289,7 +366,7 @@ export default function KartuUjian() {
       alert("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");
       return;
     }
-    // 2 kolom x beberapa baris per lembar (A4: 8 kartu, F4: 10 kartu)
+    // 2 kolom x beberapa baris per lembar (A4: 10 kartu, F4: 12 kartu)
     const K = KERTAS[kertas];
     const per = K.baris * 2;
     const lembar: string[] = [];
@@ -306,9 +383,10 @@ export default function KartuUjian() {
 <style>
 @page{size:${K.size};margin:0}
 html,body{margin:0;padding:0;background:#fff}
-.lembar{width:${K.w}cm;height:${K.h}cm;padding:${K.atas}cm 0 0 ${K.kiri}cm;display:grid;grid-template-columns:9.7cm 9.7cm;grid-auto-rows:6cm;gap:.25cm .3cm;align-content:start;page-break-after:always;break-after:page}
+.lembar{width:${K.w}cm;height:${K.h}cm;padding:${K.atas}cm 0 0 ${K.kiri}cm;display:grid;grid-template-columns:${(9.7 * K.z).toFixed(3)}cm ${(9.7 * K.z).toFixed(3)}cm;grid-auto-rows:${(6 * K.z).toFixed(3)}cm;gap:.25cm .3cm;align-content:start;page-break-after:always;break-after:page}
 .lembar:last-child{page-break-after:auto;break-after:auto}
 ${KARTU_CSS}
+.lembar .kartu{zoom:${K.z}}
 </style></head><body>${lembar.join("")}
 <script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,5000)}<\/script>
 </body></html>`);
@@ -321,7 +399,7 @@ ${KARTU_CSS}
       <div className="titleRow">
         <div>
           <h2>Kartu ujian</h2>
-          <p className="muted">Kartu peserta {info.penuh} ({info.label}), ukuran 9,7 x 6 cm. Cetak {KERTAS[kertas].baris * 2} kartu per lembar {kertas}.</p>
+          <p className="muted">Kartu peserta {info.penuh} ({info.label}), ukuran menyesuaikan kertas. Cetak {KERTAS[kertas].baris * 2} kartu per lembar {kertas}.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Button variant="secondary" onClick={() => setPanelDaftar((v) => !v)} aria-expanded={panelDaftar}>
@@ -329,6 +407,9 @@ ${KARTU_CSS}
           </Button>
           <Button onClick={cetak} disabled={!tampil.length}>
             <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
+          </Button>
+          <Button variant="secondary" onClick={cetakMeja} disabled={!tampil.length}>
+            <Printer size={16} /> Cetak kartu meja
           </Button>
         </div>
       </div>
@@ -381,8 +462,8 @@ ${KARTU_CSS}
             ))}
           </select>
           <select className="selectInset" value={kertas} onChange={(e) => setKertas(e.target.value as KodeKertas)} aria-label="Ukuran kertas" style={{ minWidth: 120 }}>
-            <option value="A4">Kertas A4 (8 kartu)</option>
-            <option value="F4">Kertas F4 (10 kartu)</option>
+            <option value="A4">Kertas A4 (10 kartu)</option>
+            <option value="F4">Kertas F4 (12 kartu)</option>
           </select>
           <input
             className="selectInset"
