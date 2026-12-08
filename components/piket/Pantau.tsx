@@ -6,8 +6,13 @@ import { Button } from "../arc/button/button";
 import { catat } from "../../lib/log";
 import { Guru, HARI, Hadir, Jadwal, Kelas, STATUS, Status, db, geser, hariDari, hm, iso, namaGuru, sekarang, tglPanjang, tone } from "./shared";
 
-export /* ====================== PANTAU HARIAN ====================== */
+// Jam ke digabung per dua: 1-2, 3-4, 5-6, 7-8, dst. Jam 0 berdiri sendiri.
+export const blokJam = (jamKe: number | null | undefined) => (!jamKe ? 0 : jamKe % 2 === 1 ? jamKe : jamKe - 1);
+export const teksBlok = (b: number) => (b === 0 ? "0" : `${b}-${b + 1}`);
+export const labelBlok = (b: number) => `Jam ${teksBlok(b)}`;
 
+/* ====================== PANTAU HARIAN ====================== */
+export 
 
 function Pantau({ guru, jadwal, kelas, loading, setMsg }: { guru: Guru[]; jadwal: Jadwal[]; kelas: Kelas[]; loading: boolean; setMsg: (m: string) => void }) {
   const hariIni = iso(new Date());
@@ -15,6 +20,7 @@ function Pantau({ guru, jadwal, kelas, loading, setMsg }: { guru: Guru[]; jadwal
   const [rec, setRec] = useState<Record<string, Hadir>>({});
   const [q, setQ] = useState("");
   const [saring, setSaring] = useState<"semua" | "berlangsung" | "belum">("semua");
+  const [blok, setBlok] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const uid = useRef<string | null>(null);
 
@@ -58,10 +64,13 @@ function Pantau({ guru, jadwal, kelas, loading, setMsg }: { guru: Guru[]; jadwal
     const g = guruMap.get(j.guru_id);
     const cocok = (namaGuru(g) + " " + j.mata_pelajaran + " " + (kelasMap.get(j.kelas_id ?? "") ?? "")).toLowerCase().includes(q.toLowerCase());
     if (!cocok) return false;
+    if (blok !== null && blokJam(j.jam_ke) !== blok) return false;
     if (saring === "berlangsung") return berlangsung(j);
     if (saring === "belum") return !rec[j.id];
     return true;
   });
+
+  const blokList = useMemo(() => Array.from(new Set(baris.map((j) => blokJam(j.jam_ke)))).sort((a, b) => a - b), [baris]);
 
   const hitung = (s: Status) => baris.filter((j) => rec[j.id]?.status === s).length;
   const belum = baris.filter((j) => !rec[j.id]).length;
@@ -157,6 +166,17 @@ function Pantau({ guru, jadwal, kelas, loading, setMsg }: { guru: Guru[]; jadwal
         {([["semua", "Semua jam"], ["berlangsung", "Sedang berlangsung"], ["belum", "Belum dicatat"]] as const).map(([k, l]) => (
           <button key={k} type="button" className={saring === k ? "rombel on" : "rombel"} aria-pressed={saring === k} onClick={() => setSaring(k)}>
             {l}
+          </button>
+        ))}
+      </div>
+
+      <div className="rombelFilter" role="group" aria-label="Saring blok jam">
+        <button type="button" className={blok === null ? "rombel on" : "rombel"} aria-pressed={blok === null} onClick={() => setBlok(null)}>
+          Semua blok
+        </button>
+        {blokList.map((b) => (
+          <button key={b} type="button" className={blok === b ? "rombel on" : "rombel"} aria-pressed={blok === b} onClick={() => setBlok(b)}>
+            {labelBlok(b)}
           </button>
         ))}
       </div>
