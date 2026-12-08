@@ -5,8 +5,10 @@ import { Copy, RefreshCw } from "lucide-react";
 import { Button } from "../arc/button/button";
 import { catat } from "../../lib/log";
 import { Guru, HARI, Hadir, Jadwal, Kelas, Status, db, hariDari, hm, iso, namaGuru, tglPanjang } from "./shared";
+import { HadirTendik, Tendik, muatTendik } from "./TendikPantau";
+import { blokJam, labelBlok, teksBlok } from "./Pantau";
 
-/* ====================== LAPORAN KEHADIRAN GURU UNTUK GRUP WA ====================== */
+/* ====================== LAPORAN KEHADIRAN UNTUK GRUP WA ====================== */
 
 const IKON: Record<Status, string> = {
   Hadir: "✅",
@@ -27,23 +29,59 @@ export type BarisLaporan = {
   keterangan?: string | null;
 };
 
-// Susun teks laporan dengan format grup WA: judul tebal, satu baris per jam mengajar, ikon status di ujung.
+// Satu baris laporan: "label : nama ikon (keterangan)".
+function barisTeks(b: BarisLaporan): string {
+  const ikon = b.status ? IKON[b.status] : "⚪";
+  const tambahan: string[] = [];
+  if (b.status === "Terlambat") tambahan.push(b.jam_datang ? `terlambat ${hm(b.jam_datang)}` : "terlambat");
+  if (b.keterangan) tambahan.push(b.keterangan);
+  if (!b.status) tambahan.push("belum dicatat");
+  return `${b.label} : ${b.nama} ${ikon}${tambahan.length ? ` (${tambahan.join(", ")})` : ""}`;
+}
+
+// Susun teks laporan guru per jam ke, format grup WA.
 export function buatRedaksi(o: { judul: string; tanggal: string; jamKe: number | null; baris: BarisLaporan[]; sertakanLegenda: boolean }): string {
-  const kepala = `*${o.judul}* hari ${tglPanjang(o.tanggal)}${o.jamKe !== null ? ` jam ke ${o.jamKe}` : ""}`;
-  const isi = o.baris.map((b) => {
-    const ikon = b.status ? IKON[b.status] : "⚪";
-    const tambahan: string[] = [];
-    if (b.status === "Terlambat") tambahan.push(b.jam_datang ? `terlambat ${hm(b.jam_datang)}` : "terlambat");
-    if (b.keterangan) tambahan.push(b.keterangan);
-    if (!b.status) tambahan.push("belum dicatat");
-    return `${b.label} : ${b.nama} ${ikon}${tambahan.length ? ` (${tambahan.join(", ")})` : ""}`;
-  });
-  const bagian = [kepala, "", ...isi];
+  const kepala = `*${o.judul}* hari ${tglPanjang(o.tanggal)}${o.jamKe !== null ? ` jam ke ${teksBlok(o.jamKe)}` : ""}`;
+  const bagian = [kepala, "", ...o.baris.map(barisTeks)];
   if (o.sertakanLegenda) bagian.push("", "Catatan:", ...LEGENDA);
   return bagian.join("\n");
 }
 
+// Susun teks laporan tendik harian, bernomor.
+export function buatRedaksiTendik(o: { judul: string; tanggal: string; baris: BarisLaporan[]; sertakanLegenda: boolean }): string {
+  const kepala = `*${o.judul}* hari ${tglPanjang(o.tanggal)}`;
+  const bagian = [kepala, "", ...o.baris.map((b, i) => `${i + 1}. ${barisTeks(b)}`)];
+  if (o.sertakanLegenda) bagian.push("", "Catatan:", ...LEGENDA);
+  return bagian.join("\n");
+}
+
+function salinKeClipboard(teks: string, setPesan: (s: string) => void, modul: string, rincian: string) {
+  navigator.clipboard
+    .writeText(teks)
+    .then(() => {
+      setPesan("Tersalin. Tempel di grup WA.");
+      catat("Piket", "Buat laporan WA", `${modul}: ${rincian}`);
+    })
+    .catch(() => setPesan("Gagal menyalin otomatis. Blok teks di kotak lalu salin manual."))
+    .finally(() => setTimeout(() => setPesan(""), 4000));
+}
+
 export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas: Kelas[]; jadwal: Jadwal[]; setMsg: (m: string) => void }) {
+  const [jenis, setJenis] = useState<"guru" | "tendik">("guru");
+  return (
+    <div>
+      <div className="toolbar piketBar">
+        <select className="selectInset" value={jenis} onChange={(e) => setJenis(e.target.value as "guru" | "tendik")} aria-label="Jenis laporan">
+          <option value="guru">Guru (per jam ke)</option>
+          <option value="tendik">Tendik (harian)</option>
+        </select>
+      </div>
+      {jenis === "guru" ? <LaporanGuru guru={guru} kelas={kelas} jadwal={jadwal} setMsg={setMsg} /> : <LaporanTendik setMsg={setMsg} />}
+    </div>
+  );
+}
+
+function LaporanGuru({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas: Kelas[]; jadwal: Jadwal[]; setMsg: (m: string) => void }) {
   const [tanggal, setTanggal] = useState(iso(new Date()));
   const hari = hariDari(tanggal);
   const [rec, setRec] = useState<Record<string, Hadir>>({});
@@ -62,7 +100,7 @@ export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas
   const jamKeList = useMemo(() => {
     const set = new Set<number>();
     jadwal.forEach((j) => {
-      if (j.aktif && j.hari === hari && j.jam_ke !== null) set.add(j.jam_ke);
+      if (j.aktif && j.hari === hari && j.jam_ke !== null) set.add(blokJam(j.jam_ke));
     });
     return Array.from(set).sort((a, b) => a - b);
   }, [jadwal, hari]);
@@ -91,13 +129,14 @@ export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas
 
   const baris: BarisLaporan[] = useMemo(() => {
     if (jamKe === null) return [];
-    return jadwal
-      .filter((j) => j.aktif && j.hari === hari && j.jam_ke === jamKe)
-      .sort((a, b) => labelJadwal(a).localeCompare(labelJadwal(b), "id", { numeric: true }))
+    const dipilih = jadwal.filter((j) => j.aktif && j.hari === hari && blokJam(j.jam_ke) === jamKe);
+    const beberapaJam = new Set(dipilih.map((j) => j.jam_ke)).size > 1;
+    return dipilih
+      .sort((a, b) => (a.jam_ke ?? 0) - (b.jam_ke ?? 0) || labelJadwal(a).localeCompare(labelJadwal(b), "id", { numeric: true }))
       .map((j) => {
         const r = rec[j.id];
         return {
-          label: labelJadwal(j),
+          label: labelJadwal(j) + (beberapaJam ? ` (jam ${j.jam_ke})` : ""),
           nama: namaGuru(guruMap.get(j.guru_id)),
           status: r?.status ?? null,
           jam_datang: r?.jam_datang ?? null,
@@ -119,17 +158,6 @@ export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas
 
   const teks = edit ?? hasil;
 
-  async function salinTeks() {
-    try {
-      await navigator.clipboard.writeText(teks);
-      setPesan("Tersalin. Tempel di grup WA.");
-      catat("Piket", "Buat laporan WA", `${tglPanjang(tanggal)}, jam ke ${jamKe ?? "-"}`);
-    } catch {
-      setPesan("Gagal menyalin otomatis. Blok teks di kotak lalu salin manual.");
-    }
-    setTimeout(() => setPesan(""), 4000);
-  }
-
   return (
     <div className="studentPanel">
       <div className="toolbar piketBar">
@@ -138,7 +166,7 @@ export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas
           {jamKeList.length === 0 && <option value="">Tidak ada jadwal</option>}
           {jamKeList.map((n) => (
             <option key={n} value={n}>
-              Jam ke {n}
+              Jam ke {teksBlok(n)}
             </option>
           ))}
         </select>
@@ -150,13 +178,13 @@ export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas
 
       <p className="pkTitle">
         {tglPanjang(tanggal)}
-        {jamKe !== null ? ` | Jam ke ${jamKe}` : ""}
+        {jamKe !== null ? ` | Jam ke ${teksBlok(jamKe)}` : ""}
       </p>
 
       {baris.length === 0 ? (
         <div className="emptyRow">
           Tidak ada jadwal pada hari {HARI[hari]}
-          {jamKe !== null ? ` jam ke ${jamKe}` : ""}. Atur di tab Jadwal pelajaran.
+          {jamKe !== null ? ` jam ke ${teksBlok(jamKe)}` : ""}. Atur di tab Jadwal pelajaran.
         </div>
       ) : (
         <>
@@ -172,13 +200,97 @@ export function LaporanWa({ guru, kelas, jadwal, setMsg }: { guru: Guru[]; kelas
               <RefreshCw size={16} aria-hidden="true" />
               Buat ulang dari data
             </Button>
-            <Button variant="primary" onClick={salinTeks}>
+            <Button variant="primary" onClick={() => salinKeClipboard(teks, setPesan, "Guru", `${tglPanjang(tanggal)}, jam ke ${jamKe ?? "-"}`)}>
               <Copy size={16} aria-hidden="true" />
               Salin untuk WA
             </Button>
           </div>
           {pesan && <p className="muted">{pesan}</p>}
-          <p className="muted">Teks bisa diedit sebelum disalin. Tempel hasilnya di grup WA. Judul memakai tanda * agar tebal di WA.</p>
+          <p className="muted">Teks bisa diedit sebelum disalin. Judul memakai tanda * agar tebal di WA.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function LaporanTendik({ setMsg }: { setMsg: (m: string) => void }) {
+  const [tanggal, setTanggal] = useState(iso(new Date()));
+  const [data, setData] = useState<{ tendik: Tendik[]; rec: Record<string, HadirTendik> }>({ tendik: [], rec: {} });
+  const [judul, setJudul] = useState("Laporan Kehadiran Tendik");
+  const [legenda, setLegenda] = useState(true);
+  const [edit, setEdit] = useState<string | null>(null);
+  const [pesan, setPesan] = useState("");
+
+  useEffect(() => {
+    let batal = false;
+    muatTendik(tanggal).then(({ tendik, rec, error }) => {
+      if (batal) return;
+      if (error) return setMsg(error);
+      setData({ tendik, rec });
+    });
+    return () => {
+      batal = true;
+    };
+  }, [tanggal, setMsg]);
+
+  const baris: BarisLaporan[] = useMemo(
+    () =>
+      data.tendik.map((t) => {
+        const r = data.rec[t.id];
+        return {
+          label: "",
+          nama: namaGuru(t),
+          status: r?.status ?? null,
+          jam_datang: r?.jam_datang ?? null,
+          keterangan: r?.keterangan ?? null,
+        };
+      }),
+    [data],
+  );
+
+  const hasil = useMemo(() => buatRedaksiTendik({ judul, tanggal, baris, sertakanLegenda: legenda }), [judul, tanggal, baris, legenda]);
+
+  useEffect(() => {
+    setEdit(null);
+  }, [tanggal, judul, legenda, data]);
+
+  const teks = edit ?? hasil;
+
+  return (
+    <div className="studentPanel">
+      <div className="toolbar piketBar">
+        <input type="date" value={tanggal} onChange={(e) => e.target.value && setTanggal(e.target.value)} aria-label="Tanggal" />
+        <input className="selectInset" value={judul} onChange={(e) => setJudul(e.target.value)} aria-label="Judul laporan" />
+        <label className="muted" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <input type="checkbox" checked={legenda} onChange={(e) => setLegenda(e.target.checked)} /> Sertakan catatan
+        </label>
+      </div>
+
+      <p className="pkTitle">{tglPanjang(tanggal)}</p>
+
+      {baris.length === 0 ? (
+        <div className="emptyRow">Belum ada tendik. Tendik adalah data GTK dengan jabatan selain "Guru".</div>
+      ) : (
+        <>
+          <textarea
+            value={teks}
+            onChange={(e) => setEdit(e.target.value)}
+            rows={Math.min(30, baris.length + 12)}
+            aria-label="Teks laporan tendik"
+            style={{ width: "100%", fontFamily: "inherit", fontSize: 14, lineHeight: 1.5, padding: 12, borderRadius: 12 }}
+          />
+          <div className="actions" style={{ marginTop: 10 }}>
+            <Button variant="secondary" onClick={() => setEdit(null)} disabled={edit === null}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Buat ulang dari data
+            </Button>
+            <Button variant="primary" onClick={() => salinKeClipboard(teks, setPesan, "Tendik", tglPanjang(tanggal))}>
+              <Copy size={16} aria-hidden="true" />
+              Salin untuk WA
+            </Button>
+          </div>
+          {pesan && <p className="muted">{pesan}</p>}
+          <p className="muted">Tendik yang belum diisi di tab Kehadiran tendik akan tampil ⚪.</p>
         </>
       )}
     </div>
