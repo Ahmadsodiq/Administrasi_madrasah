@@ -124,7 +124,7 @@ const DAFTAR_CSS = `
 @page{margin:10mm}
 html,body{margin:0;padding:0;background:#fff}
 .dh{box-sizing:border-box;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt;page-break-after:always;break-after:page}
-.dh:last-child{page-break-after:auto;break-after:auto}
+.dh.akhir{page-break-after:auto;break-after:auto}
 .dh .jd{text-align:center;font-weight:700;font-size:10pt;line-height:1.35;margin-bottom:10px}
 .dh .info{width:100%;border-collapse:collapse;table-layout:fixed;margin:2px 0 8px;font-weight:700;font-size:9pt}
 .dh .info td{padding:6px 0;vertical-align:top;overflow:hidden;white-space:nowrap}
@@ -158,7 +158,7 @@ function daftarHtml(opt: { judul: string; kelas: string; tp: string; ruang: stri
       baris += `<tr><td>${m.urut}</td><td>${esc(m.nisn)}</td><td class="n">${esc(m.nama.toUpperCase())}</td><td></td>${ttd}<td></td></tr>`;
     });
     const terakhir = h === jumlah - 1;
-    halaman.push(`<div class="dh" style="--rh:${opt.rh}cm;height:${opt.tinggi}cm">
+    halaman.push(`<div class="dh${terakhir ? " akhir" : ""}" style="--rh:${opt.rh}cm;height:${opt.tinggi}cm">
   <div class="jd">DAFTAR HADIR DAN DAFTAR NILAI<br>${esc(opt.judul)}<br>${esc(NAMA_MADRASAH_KARTU)}<br>TAHUN PELAJARAN ${esc(opt.tp || "....................")}</div>
   <table class="info">
     <tr><td class="k">RUANG</td><td class="s">:</td><td class="v">${esc(opt.ruang || TITIK)}</td><td class="k2">MATA PELAJARAN</td><td class="s">:</td><td>${esc(opt.mapel || TITIK_PANJANG)}</td></tr>
@@ -323,7 +323,7 @@ export default function KartuUjian() {
     const lembar: string[] = [];
     for (let i = 0; i < tampil.length; i += per) {
       lembar.push(
-        `<div class="lembar">${tampil
+        `<div class="lembar${i + per >= tampil.length ? " akhir" : ""}">${tampil
           .slice(i, i + per)
           .map((m) =>
             kartuHtml(m, jenis, tp, kepala.nama, tgl, urutMap[m.id], mode === "meja" ? { judul: `KARTU MEJA ${jenis}`, labelUrut: "RUANG / MEJA", nilaiUrut: `${ruangUntuk(m.kelas_id)} / ${urutMap[m.id] ?? "-"}` } : undefined)
@@ -337,7 +337,7 @@ export default function KartuUjian() {
 @page{size:${K.size};margin:0}
 html,body{margin:0;padding:0;background:#fff}
 .lembar{width:${K.w}cm;height:${K.h}cm;padding:${K.atas}cm 0 0 ${K.kiri}cm;display:grid;grid-template-columns:${`${u.w}cm `.repeat(sus.kolom).trim()};grid-auto-rows:${u.h}cm;gap:${JARAK.y}cm ${JARAK.x}cm;align-content:start;page-break-after:always;break-after:page}
-.lembar:last-child{page-break-after:auto;break-after:auto}
+.lembar.akhir{page-break-after:auto;break-after:auto}
 ${KARTU_CSS}
 .lembar .kartu{zoom:${zoomKartu.toFixed(4)}}
 </style></head><body>${lembar.join("")}
