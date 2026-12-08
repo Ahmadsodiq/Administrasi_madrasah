@@ -283,10 +283,12 @@ export default function KartuUjian() {
           .sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, "id"))
           .map((m) => ({ urut: urutMap[m.id], nisn: m.nisn || "", nama: m.nama_lengkap }));
         if (!siswa.length) return "";
-        // Satu kelas satu kertas: tinggi baris menyesuaikan jumlah siswa (lebih lega bila siswanya sedikit).
-        const rh = Math.round(Math.min(1.1, Math.max(0.5, D.sisa / siswa.length)) * 100) / 100;
+        // Satu kelas satu halaman. Tinggi baris menyesuaikan jumlah siswa agar muat dalam satu kertas
+        // (lebih lega bila siswanya sedikit, dibatasi minimal 0,5 cm dan maksimal 1,1 cm).
+        const perHal = siswa.length;
+        const rh = Math.round(Math.min(1.1, Math.max(0.5, (D.sisa / perHal) * 0.95)) * 100) / 100;
         const ruangOtomatis = String(urutanKelas.indexOf(k.id) + 1).padStart(2, "0");
-        return daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang: ruang.trim() || ruangOtomatis, mapel, pengawas, siswa, perHal: siswa.length, rh, tinggi: D.h - 2.3 });
+        return daftarHtml({ judul, kelas: k.nama_kelas, tp, ruang: ruang.trim() || ruangOtomatis, mapel, pengawas, siswa, perHal, rh, tinggi: D.h - 2.3 });
       })
       .join("");
     if (!bagian) {
