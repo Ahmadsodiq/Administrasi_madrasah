@@ -10,6 +10,7 @@ import { Pantau } from "./piket/Pantau";
 import { Rekap } from "./piket/RekapGuru";
 import { RekapWrap } from "./piket/RekapPetugas";
 import { LaporanWa } from "./piket/LaporanWa";
+import { TendikPantau } from "./piket/TendikPantau";
 import { Guru, Jadwal, Kelas, ambilSemua, db } from "./piket/shared";
 
 export default function Piket() {
@@ -62,6 +63,7 @@ export default function Piket() {
           { key: "jadwal", label: "Jadwal pelajaran" },
           { key: "daftar", label: "Daftar hadir petugas" },
           { key: "rekap", label: "Rekap bulanan" },
+          { key: "tendik", label: "Kehadiran tendik" },
           { key: "wa", label: "Laporan WA" },
         ]}
         value={tab}
@@ -74,6 +76,7 @@ export default function Piket() {
         {tab === "jadwal" && <JadwalPelajaran guru={guru} kelas={kelas} jadwal={jadwal} reload={muat} setMsg={setMsg} />}
         {tab === "daftar" && <DaftarPetugas guru={guru} setMsg={setMsg} />}
         {tab === "rekap" && <RekapWrap guru={guru} jadwal={jadwal} kelas={kelas} setMsg={setMsg} />}
+        {tab === "tendik" && <TendikPantau setMsg={setMsg} />}
         {tab === "wa" && <LaporanWa guru={guru} kelas={kelas} jadwal={jadwal} setMsg={setMsg} />}
       </div>
     </section>
