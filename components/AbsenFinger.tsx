@@ -498,6 +498,30 @@ export default function AbsenFinger() {
     setIsiBusy(false);
   };
 
+  /* ---------- Reset absen satu bulan ---------- */
+  const resetAbsenSebulan = async () => {
+    const bln = bulan;
+    const jumlah = rekap.length;
+    if (!jumlah) {
+      setMsg(`Belum ada catatan absen di ${namaBulanDari(bln)}.`);
+      return;
+    }
+    if (!window.confirm(`Hapus ${jumlah} catatan absen ${namaBulanDari(bln)}?\n\nSemua jam hadir dan jam pulang di bulan ini akan dihapus, termasuk hasil isi otomatis, impor, dan input manual. Hari libur dan pengaturan guru tidak ikut terhapus.`)) return;
+    setIsiBusy(true);
+    try {
+      const awal = `${bln}-01`;
+      const akhir = `${bln}-${pad(hariDalamBulan(bln))}`;
+      const { error } = await db.from("absen_finger").delete().gte("tanggal", awal).lte("tanggal", akhir);
+      if (error) throw error;
+      setMsg(`Absen ${namaBulanDari(bln)} sudah direset. Bisa diisi ulang dengan tombol Isi absen 1 bulan.`);
+      await muatRekap(bln);
+      if (tanggal.slice(0, 7) === bln) muatHarian(tanggal);
+    } catch (e: any) {
+      setMsg(e.message || "Gagal mereset absen.");
+    }
+    setIsiBusy(false);
+  };
+
   /* ---------- Impor Excel format fingerprint lama ---------- */
   const imporExcel = async (file: File) => {
     setImpor(true);
@@ -816,6 +840,7 @@ export default function AbsenFinger() {
               <button className="primary" onClick={unduhRekapExcel}>Unduh Excel</button>
               <button className="secondary" onClick={cetakRekap}>Cetak rekap</button>
               <button className="primary" onClick={isiSebulan} disabled={isiBusy}>{isiBusy ? "Mengisi..." : "Isi absen 1 bulan"}</button>
+              <button className="secondary" onClick={resetAbsenSebulan} disabled={isiBusy}>Reset absen bulan ini</button>
             </div>
             <p className="pkTitle">Rekap {BULAN[Number(bulan.slice(5, 7)) - 1]} {bulan.slice(0, 4)}</p>
             {rekapLoading ? (
