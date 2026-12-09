@@ -190,6 +190,37 @@ export default function AbsenFinger() {
     setMsg("Semua perubahan yang diisi sudah disimpan.");
   };
 
+  /* Isi jam standar satu guru: jam hadir & jam pulang sesuai pengaturan
+     guru itu (Pengaturan Guru), tanpa menyimpan. */
+  const isiStandar = (g: GuruFinger) =>
+    setDraft((d) => ({ ...d, [g.id]: { ...(d[g.id] || drafAwal()), jam_hadir: jamMasuk(g), jam_pulang: jamPulang(g) } }));
+
+  /* Hadir semua: tiap guru yang belum tercatat hari ini diisi jam hadir
+     dan jam pulangnya dengan jam standar masing-masing (dari Pengaturan
+     Guru — jadi jamnya berbeda-beda per guru) lalu langsung disimpan.
+     Baris yang sudah tercatat atau sudah diisi dilewati. */
+  const hadirSemua = async () => {
+    let diisi = 0;
+    let dilewati = 0;
+    for (const g of guruTampil) {
+      const d = draft[g.id] || drafAwal();
+      if (catatan[g.id] || d.jam_hadir || d.jam_pulang || d.status) {
+        dilewati++;
+        continue;
+      }
+      const payload = { guru_id: g.id, tanggal, jam_hadir: jamMasuk(g), jam_pulang: jamPulang(g), status: "Hadir" as Status, keterangan: null };
+      const { data, error } = await db.from("absen_finger").upsert(payload, { onConflict: "guru_id,tanggal" }).select().single();
+      if (error) {
+        setMsg(error.message || "Gagal menyimpan hadir semua.");
+        return;
+      }
+      setCatatan((m) => ({ ...m, [g.id]: data as Catatan }));
+      setDraft((dr) => ({ ...dr, [g.id]: drafAwal(data as Catatan) }));
+      diisi++;
+    }
+    setMsg(diisi ? `${diisi} guru ditandai hadir dengan jam standar masing-masing${dilewati ? ` (${dilewati} sudah tercatat, dilewati)` : ""}.` : "Semua guru sudah tercatat hari ini.");
+  };
+
   /* ---------- Rekap bulanan ---------- */
   const muatRekap = useCallback(async (bln: string) => {
     setRekapLoading(true);
@@ -417,6 +448,7 @@ export default function AbsenFinger() {
                 <button className="iconBtn" onClick={() => setTanggal(geser(tanggal, 1))} aria-label="Hari berikutnya">›</button>
               </div>
               <input type="search" placeholder="Cari nama guru..." value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari guru" style={{ maxWidth: 220 }} />
+              <button className="secondary" onClick={hadirSemua}>Hadir semua</button>
               <button className="primary" onClick={simpanSemua}>Simpan semua</button>
             </div>
             <p className="pkTitle">{tglPanjang(tanggal)}</p>
@@ -459,7 +491,12 @@ export default function AbsenFinger() {
                             {status && <div><span className="statusPill">{status}</span></div>}
                           </td>
                           <td><input type="text" value={d.keterangan} onChange={(e) => ubahDraft(g.id, "keterangan", e.target.value)} placeholder="Catatan (opsional)" aria-label={`Keterangan ${namaGuru(g)}`} style={{ minWidth: 140 }} /></td>
-                          <td><button className="primary" disabled={simpanId === g.id} onClick={() => simpanBaris(g)}>{simpanId === g.id ? "..." : "Simpan"}</button></td>
+                          <td>
+                            <div className="rowActions">
+                              <button className="secondary" onClick={() => isiStandar(g)} title="Isi jam hadir & pulang standar guru ini">Standar</button>
+                              <button className="primary" disabled={simpanId === g.id} onClick={() => simpanBaris(g)}>{simpanId === g.id ? "..." : "Simpan"}</button>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })}
@@ -467,7 +504,7 @@ export default function AbsenFinger() {
                 </table>
               </div>
             )}
-            <p className="muted" style={{ marginTop: 12 }}>Jam masuk patokan tiap guru diambil dari Pengaturan Guru (standar 07:00). Guru yang jam hadirnya melewati jam masuk otomatis dihitung Terlambat — kecuali guru yang dimatikan “Wajib pagi”-nya. Kosongkan jam hadir &amp; jam pulang lalu Simpan untuk menghapus catatan hari itu.</p>
+            <p className="muted" style={{ marginTop: 12 }}>Tombol <b>Hadir semua</b> menandai semua guru yang belum tercatat hari ini sebagai Hadir, dengan jam hadir dan jam pulang standar masing-masing guru (diatur di Pengaturan Guru, standar 07:00 / 14:00 — jadi jamnya berbeda-beda per guru). Guru yang sudah tercatat atau sudah diisi dilewati. Tombol <b>Standar</b> di tiap baris mengisi jam standar guru itu saja, tanpa menyimpan. Guru yang jam hadirnya melewati jam masuk otomatis dihitung Terlambat — kecuali guru yang dimatikan “Wajib pagi”-nya. Kosongkan jam hadir &amp; jam pulang lalu Simpan untuk menghapus catatan hari itu.</p>
           </div>
         )}
 
