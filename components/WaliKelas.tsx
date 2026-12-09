@@ -37,6 +37,16 @@ const tglPanjang = (s: string) => {
   return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
 };
 
+/* Hari libur mingguan madrasah: Minggu (hari sekolah Senin–Sabtu,
+   sama seperti modul Piket yang memakai HARI_SEKOLAH = [1..6]).
+   Setoran mufradhat & vocabulary di hari Minggu tidak dicatat dan
+   tidak dihitung di rekap bulanan. */
+const hariKe = (s: string) => {
+  const g = parse(s).getDay();
+  return g === 0 ? 7 : g;
+};
+const adalahLibur = (s: string) => hariKe(s) === 7;
+
 const KUNCI_KELAS = "wk-kelas";
 
 export default function WaliKelas() {
@@ -147,6 +157,7 @@ export default function WaliKelas() {
           semuaLabel="Setor semua"
           pakaiMateri
           materiLabel="mufradhat"
+          lewatiLibur
         />
       )}
       {tab === "vocabulary" && (
@@ -164,6 +175,7 @@ export default function WaliKelas() {
           semuaLabel="Setor semua"
           pakaiMateri
           materiLabel="vocabulary"
+          lewatiLibur
         />
       )}
       {tab === "khulasoh" && (
@@ -200,11 +212,13 @@ type Props = {
   semuaLabel: string;
   pakaiMateri?: boolean;
   materiLabel?: string;
+  /** Jika true, hari libur mingguan (Minggu) tidak bisa dicatat dan tidak dihitung di rekap. */
+  lewatiLibur?: boolean;
 };
 
 const kelasSeg = (s: string) => s.split(" ")[0]; // "Belum setor" -> "Belum"
 
-function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, utama, judul, semuaLabel, pakaiMateri, materiLabel }: Props) {
+function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, utama, judul, semuaLabel, pakaiMateri, materiLabel, lewatiLibur }: Props) {
   const hariIni = iso(new Date());
   const [mode, setMode] = useState<"catat" | "rekap">("catat");
   const [tanggal, setTanggal] = useState(hariIni);
@@ -281,6 +295,10 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
   }
 
   async function simpan() {
+    if (lewatiLibur && adalahLibur(tanggal)) {
+      setMsg("Hari Minggu libur — setoran tidak dicatat.");
+      return;
+    }
     setBusy(true);
     const rows = murid.map((m) => ({
       siswa_id: m.id,
@@ -302,9 +320,12 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
   const hitung = (s: string) => murid.filter((m) => status[m.id] === s).length;
 
   const hasil = useMemo(() => {
-    const tgl = new Set(rekap.map((r) => r.tanggal));
+    // Hari libur mingguan (Minggu) dikeluarkan dari hitungan rekap,
+    // termasuk data Minggu yang telanjur tercatat sebelumnya.
+    const efektif = lewatiLibur ? rekap.filter((r) => !adalahLibur(r.tanggal)) : rekap;
+    const tgl = new Set(efektif.map((r) => r.tanggal));
     const daftarMateri = Array.from(
-      new Map(rekap.filter((r) => r.materi).map((r) => [r.tanggal, `${tglPendek(r.tanggal)}: ${r.materi}`])).entries(),
+      new Map(efektif.filter((r) => r.materi).map((r) => [r.tanggal, `${tglPendek(r.tanggal)}: ${r.materi}`])).entries(),
     )
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map((x) => x[1]);
@@ -314,13 +335,15 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
       data: murid.map((m) => {
         const c: Record<string, number> = {};
         pilihan.forEach((p) => (c[p] = 0));
-        rekap.filter((r) => r.siswa_id === m.id).forEach((r) => (c[r.status] = (c[r.status] ?? 0) + 1));
+        efektif.filter((r) => r.siswa_id === m.id).forEach((r) => (c[r.status] = (c[r.status] ?? 0) + 1));
         const total = pilihan.reduce((n, p) => n + c[p], 0);
         return { m, c, persen: total ? Math.round((c[utama] / total) * 100) : 0 };
       }),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rekap, murid]);
+  }, [rekap, murid, lewatiLibur]);
+
+  const liburHariIni = !!lewatiLibur && adalahLibur(tanggal);
 
   const [yy, mm] = bulan.split("-").map(Number);
   const namaBulan = `${BULAN[(mm || 1) - 1]} ${yy}`;
@@ -384,15 +407,20 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
                 </Button>
               )}
             </div>
-            <Button variant="secondary" onClick={() => semua(utama)} disabled={!murid.length}>
+            <Button variant="secondary" onClick={() => semua(utama)} disabled={!murid.length || liburHariIni}>
               <CheckCheck size={16} aria-hidden="true" />
               {semuaLabel}
             </Button>
-            <Button variant="primary" onClick={simpan} loading={busy} disabled={!murid.length}>
+            <Button variant="primary" onClick={simpan} loading={busy} disabled={!murid.length || liburHariIni}>
               <Save size={16} aria-hidden="true" />
               Simpan
             </Button>
           </div>
+          {liburHariIni && (
+            <div className="notice" style={{ marginTop: 10 }}>
+              Hari Minggu libur — setoran tidak perlu dicatat dan tidak dihitung di rekap bulanan.
+            </div>
+          )}
           {pakaiMateri && (
             <div className="recess" style={{ margin: "10px 0 0" }}>
               <input value={materi} onChange={(e) => setMateri(e.target.value)} placeholder={`Materi / bab ${materiLabel ?? "setoran"} hari ini (opsional)`} aria-label="Materi" />
@@ -434,7 +462,7 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
                     <td>
                       <div className="segGroup">
                         {pilihan.map((s) => (
-                          <button key={s} type="button" className={"seg " + kelasSeg(s) + (status[m.id] === s ? " on" : "")} onClick={() => setStatus((p) => ({ ...p, [m.id]: s }))}>
+                          <button key={s} type="button" className={"seg " + kelasSeg(s) + (status[m.id] === s ? " on" : "")} disabled={liburHariIni} onClick={() => setStatus((p) => ({ ...p, [m.id]: s }))}>
                             {s}
                           </button>
                         ))}
@@ -462,6 +490,7 @@ function CatatHarian({ kelasId, kelasNama, murid, setMsg, tabel, pilihan, awal, 
             <span className="sumChip">
               Pertemuan tercatat: <b>{hasil.pertemuan}</b>
             </span>
+            {lewatiLibur && <span className="sumChip">Hari Minggu (libur) tidak dihitung</span>}
             <Button variant="secondary" onClick={unduh} disabled={!murid.length}>
               <Download size={16} aria-hidden="true" />
               Excel
