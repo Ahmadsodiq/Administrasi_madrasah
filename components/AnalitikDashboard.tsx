@@ -6,12 +6,21 @@ import { supabase } from "../lib/supabase";
 const db = supabase();
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const HARI_SINGKAT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const tglPendek = (s: string) => {
   const [, m, d] = s.split("-").map(Number);
   return `${d} ${BULAN[m - 1]}`;
 };
+// Senin = 1 ... Minggu = 7, sama seperti lib piket (hariDari).
+const hariDariTanggal = (d: Date) => ((d.getDay() + 6) % 7) + 1;
+const namaGuruSingkat = (g?: any) =>
+  g ? [g.gelar_depan, g.nama_lengkap].filter(Boolean).join(" ") + (g.gelar_belakang ? ", " + g.gelar_belakang : "") : "";
+const manusiawi = (s?: string | null) =>
+  String(s ?? "-")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 const tingkatDari = (nama?: string | null) => {
   const t = (nama || "").toUpperCase();
   const m = t.match(/(?:^|[^0-9A-Z])(VIII|VII|IX|7|8|9)(?![0-9])/) || t.match(/^(VIII|VII|IX|7|8|9)/);
@@ -52,11 +61,16 @@ async function ambilSemua(buat: () => any) {
 }
 
 type Hari = { tgl: string; hadir: number; izin: number; sakit: number; alpa: number; total: number; persen: number };
+type Aktivitas = { tanggal: string; judul: string; sub: string; warna: string };
 
 export default function AnalitikDashboard() {
   const [absen, setAbsen] = useState<any[] | null>(null);
   const [siswa, setSiswa] = useState<any[] | null>(null);
   const [langgar, setLanggar] = useState<any[] | null>(null);
+  const [guruHadir, setGuruHadir] = useState<any[] | null>(null);
+  const [jadwal, setJadwal] = useState<any[] | null>(null);
+  const [gtk, setGtk] = useState<any[] | null>(null);
+  const [aktivitas, setAktivitas] = useState<Aktivitas[] | null>(null);
 
   useEffect(() => {
     let batal = false;
@@ -68,12 +82,61 @@ export default function AnalitikDashboard() {
     ambilSemua(() => db.from("absensi_siswa").select("tanggal,status").gte("tanggal", iso(dari14)).order("tanggal").order("siswa_id"))
       .then((r) => !batal && setAbsen(r))
       .catch(() => !batal && setAbsen([]));
-    ambilSemua(() => db.from("siswa").select("jenis_kelamin,kelas(nama_kelas)").eq("status_siswa", "Aktif").order("id"))
+    ambilSemua(() => db.from("siswa").select("id,nama_lengkap,jenis_kelamin,kelas(nama_kelas)").eq("status_siswa", "Aktif").order("id"))
       .then((r) => !batal && setSiswa(r))
       .catch(() => !batal && setSiswa([]));
     ambilSemua(() => db.from("pelanggaran_siswa").select("tanggal").gte("tanggal", iso(dari6)).order("tanggal").order("id"))
       .then((r) => !batal && setLanggar(r))
       .catch(() => !batal && setLanggar([]));
+    ambilSemua(() => db.from("kehadiran_guru").select("tanggal,jadwal_id,guru_id,status").gte("tanggal", iso(dari14)).order("tanggal"))
+      .then((r) => !batal && setGuruHadir(r))
+      .catch(() => !batal && setGuruHadir([]));
+    ambilSemua(() => db.from("jadwal_pelajaran").select("id,hari,jam_ke,jam_mulai,jam_selesai,guru_id,kelas_id,mata_pelajaran,aktif").order("hari").order("jam_mulai"))
+      .then((r) => !batal && setJadwal(r))
+      .catch(() => !batal && setJadwal([]));
+    ambilSemua(() => db.from("gtk").select("id,nama_lengkap,gelar_depan,gelar_belakang").order("nama_lengkap"))
+      .then((r) => !batal && setGtk(r))
+      .catch(() => !batal && setGtk([]));
+
+    // Aktivitas terbaru: surat, pelanggaran, dan layanan BK digabung lalu diurutkan.
+    const namaSiswa = (rows: any[]) => {
+      const m = new Map<string, string>();
+      (rows ?? []).forEach((s: any) => s?.id && m.set(s.id, s.nama_lengkap ?? "-"));
+      return m;
+    };
+    Promise.all([
+      db.from("surat").select("tanggal,jenis_surat,siswa_id").order("tanggal", { ascending: false }).limit(8),
+      db.from("pelanggaran_siswa").select("tanggal,jenis_pelanggaran,poin,siswa_id").order("tanggal", { ascending: false }).limit(8),
+      db.from("layanan_bk").select("tanggal,jenis_layanan,topik,siswa_id").order("tanggal", { ascending: false }).limit(8),
+      db.from("siswa").select("id,nama_lengkap").order("id"),
+    ])
+      .then(([surat, langgarBaru, layanan, siswaNama]) => {
+        if (batal) return;
+        const nama = namaSiswa(siswaNama.data ?? []);
+        const gabung: Aktivitas[] = [];
+        (surat.data ?? []).forEach((r: any) =>
+          gabung.push({ tanggal: r.tanggal, judul: `Surat: ${manusiawi(r.jenis_surat)}`, sub: nama.get(r.siswa_id) ?? "-", warna: "#2563eb" })
+        );
+        (langgarBaru.data ?? []).forEach((r: any) =>
+          gabung.push({
+            tanggal: r.tanggal,
+            judul: `Pelanggaran: ${r.jenis_pelanggaran ?? "-"}`,
+            sub: `${nama.get(r.siswa_id) ?? "-"}${r.poin ? ` · ${r.poin} poin` : ""}`,
+            warna: "#dc2626",
+          })
+        );
+        (layanan.data ?? []).forEach((r: any) =>
+          gabung.push({
+            tanggal: r.tanggal,
+            judul: `${r.jenis_layanan ?? "Layanan BK"}${r.topik ? ` — ${r.topik}` : ""}`,
+            sub: nama.get(r.siswa_id) ?? "-",
+            warna: "#b45fd0",
+          })
+        );
+        gabung.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+        setAktivitas(gabung.slice(0, 6));
+      })
+      .catch(() => !batal && setAktivitas([]));
     return () => {
       batal = true;
     };
@@ -136,8 +199,78 @@ export default function AnalitikDashboard() {
   const maksBulan = Math.max(1, ...bulanan.map((b) => b.n));
   const totalLanggar = bulanan.reduce((n, b) => n + b.n, 0);
 
+  /* --- Kehadiran guru: peta nama + jadwal --- */
+  const guruMap = useMemo(() => {
+    const m = new Map<string, any>();
+    (gtk ?? []).forEach((g: any) => g?.id && m.set(g.id, g));
+    return m;
+  }, [gtk]);
+
+  /* --- Kehadiran guru hari ini (donat) --- */
+  const guruHariIni = useMemo(() => {
+    const hariIni = iso(new Date());
+    const hari = hariDariTanggal(new Date());
+    const jadwalHariIni = (jadwal ?? []).filter((j: any) => j.aktif && Number(j.hari) === hari);
+    const rec = new Map<string, any>();
+    (guruHadir ?? []).forEach((r: any) => {
+      if (r.tanggal === hariIni && r.jadwal_id) rec.set(r.jadwal_id, r);
+    });
+    let hadir = 0;
+    let terlambat = 0;
+    let izin = 0;
+    let alpa = 0;
+    const belumNama: string[] = [];
+    jadwalHariIni.forEach((j: any) => {
+      const r = rec.get(j.id);
+      if (!r) {
+        const n = namaGuruSingkat(guruMap.get(j.guru_id));
+        if (n && !belumNama.includes(n)) belumNama.push(n);
+        return;
+      }
+      if (r.status === "Hadir") hadir++;
+      else if (r.status === "Terlambat") terlambat++;
+      else if (r.status === "Alpa") alpa++;
+      else izin++; // Izin, Sakit, Dinas
+    });
+    const total = jadwalHariIni.length;
+    const belum = total - hadir - terlambat - izin - alpa;
+    const persenHadir = total ? Math.round(((hadir + terlambat) / total) * 100) : 0;
+    return { total, hadir, terlambat, izin, alpa, belum, persenHadir, belumNama };
+  }, [jadwal, guruHadir, guruMap]);
+
+  const segmenDonat = [
+    { label: "Hadir", n: guruHariIni.hadir, warna: "#2f8f83" },
+    { label: "Terlambat", n: guruHariIni.terlambat, warna: "#f59a3c" },
+    { label: "Izin / Sakit / Dinas", n: guruHariIni.izin, warna: "#2563eb" },
+    { label: "Alpa", n: guruHariIni.alpa, warna: "#dc2626" },
+    { label: "Belum dicatat", n: guruHariIni.belum, warna: "#c3c9d3" },
+  ].filter((s) => s.n > 0);
+  const KELILING = 2 * Math.PI * 50;
+
+  /* --- Kehadiran guru 7 hari terakhir (heatmap) --- */
+  const guruMingguan = useMemo(() => {
+    const out: { tgl: string; label: string; terjadwal: number; hadir: number; persen: number | null }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const tgl = iso(d);
+      const hari = hariDariTanggal(d);
+      const terjadwal = (jadwal ?? []).filter((j: any) => j.aktif && Number(j.hari) === hari).length;
+      const hadir = (guruHadir ?? []).filter((r: any) => r.tanggal === tgl && (r.status === "Hadir" || r.status === "Terlambat")).length;
+      out.push({ tgl, label: `${HARI_SINGKAT[hari - 1]} ${d.getDate()}`, terjadwal, hadir, persen: terjadwal ? Math.round((hadir / terjadwal) * 100) : null });
+    }
+    return out;
+  }, [jadwal, guruHadir]);
+
+  const guruMemuat = jadwal === null || guruHadir === null;
+
   return (
     <>
+      {/* Baris grid dashboard dibuat sama tinggi supaya tampilan penuh di layar laptop/desktop. */}
+      <style>{`@media (min-width: 951px) and (min-height: 560px) {
+  .view.dash .dashAnalitik > .grid { height: 100%; grid-auto-rows: minmax(0, 1fr); }
+}`}</style>
+
       <section className="panel anPanel tone-teal" aria-label="Kehadiran siswa">
         <div className="panelHead">
           <h3>Kehadiran siswa</h3>
@@ -195,6 +328,85 @@ export default function AnalitikDashboard() {
         )}
       </section>
 
+      <section className="panel anPanel" aria-label="Kehadiran guru hari ini">
+        <div className="panelHead">
+          <h3>Kehadiran guru</h3>
+          <span className="pill">{guruHariIni.total ? `${guruHariIni.total} jam hari ini` : "Hari ini"}</span>
+        </div>
+        {guruMemuat ? (
+          <p className="muted anKosong">Memuat data...</p>
+        ) : guruHariIni.total === 0 ? (
+          <p className="muted anKosong">Tidak ada jadwal mengajar hari ini.</p>
+        ) : (
+          <>
+            <div className="donutWrap" role="img" aria-label={`Kehadiran guru hari ini: ${guruHariIni.persenHadir}% hadir dari ${guruHariIni.total} jam mengajar`}>
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" className="ringBg" />
+                {(() => {
+                  let offset = 0;
+                  return segmenDonat.map((s) => {
+                    const len = (s.n / guruHariIni.total) * KELILING;
+                    const el = (
+                      <circle
+                        key={s.label}
+                        cx="60"
+                        cy="60"
+                        r="50"
+                        fill="none"
+                        stroke={s.warna}
+                        strokeWidth="14"
+                        strokeDasharray={`${len} ${KELILING - len}`}
+                        strokeDashoffset={-offset}
+                        transform="rotate(-90 60 60)"
+                      />
+                    );
+                    offset += len;
+                    return el;
+                  });
+                })()}
+              </svg>
+              <div className="donutCenter">
+                <strong>{guruHariIni.persenHadir}%</strong>
+                <small>hadir</small>
+              </div>
+            </div>
+            <ul className="legend">
+              {segmenDonat.map((s) => (
+                <li key={s.label}>
+                  <i className="dot" style={{ background: s.warna }} />
+                  {s.label}
+                  <b>{s.n}</b>
+                </li>
+              ))}
+            </ul>
+            {guruHariIni.belumNama.length > 0 && (
+              <p className="muted" style={{ margin: "10px 0 0", fontSize: 12 }}>
+                Belum dicatat: {guruHariIni.belumNama.slice(0, 3).join(", ")}
+                {guruHariIni.belumNama.length > 3 ? ` +${guruHariIni.belumNama.length - 3} guru lagi` : ""}
+              </p>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="panel anPanel tone-orange" aria-label="Pelanggaran per bulan">
+        <div className="panelHead">
+          <h3>Pelanggaran</h3>
+          <span className="pill">6 bulan · {totalLanggar}</span>
+        </div>
+        <div className="anCols" role="img" aria-label="Grafik jumlah pelanggaran per bulan">
+          {bulanan.map((b) => (
+            <div className="anCol" key={b.key} title={`${b.label}: ${b.n} kasus`}>
+              <b>{b.n}</b>
+              <span className="anBar">
+                <i style={{ height: `${Math.max(b.n ? 8 : 3, (b.n / maksBulan) * 100)}%` }} />
+              </span>
+              <small>{b.label}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section className="panel anPanel" aria-label="Siswa per tingkat">
         <div className="panelHead">
           <h3>Per tingkat</h3>
@@ -226,22 +438,71 @@ export default function AnalitikDashboard() {
         </div>
       </section>
 
-      <section className="panel anPanel tone-orange" aria-label="Pelanggaran per bulan">
+      <section className="panel anPanel tone-teal" aria-label="Kehadiran guru 7 hari terakhir">
         <div className="panelHead">
-          <h3>Pelanggaran</h3>
-          <span className="pill">6 bulan · {totalLanggar}</span>
+          <h3>Kehadiran guru · 7 hari</h3>
+          <span className="pill">Per hari</span>
         </div>
-        <div className="anCols" role="img" aria-label="Grafik jumlah pelanggaran per bulan">
-          {bulanan.map((b) => (
-            <div className="anCol" key={b.key} title={`${b.label}: ${b.n} kasus`}>
-              <b>{b.n}</b>
-              <span className="anBar">
-                <i style={{ height: `${Math.max(b.n ? 8 : 3, (b.n / maksBulan) * 100)}%` }} />
-              </span>
-              <small>{b.label}</small>
-            </div>
-          ))}
+        {guruMemuat ? (
+          <p className="muted anKosong">Memuat data...</p>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, flex: 1, alignContent: "stretch" }}>
+            {guruMingguan.map((h) => {
+              const gelap = h.persen !== null && h.persen >= 60;
+              return (
+                <div
+                  key={h.tgl}
+                  title={h.persen === null ? `${h.label}: tidak ada jadwal` : `${h.label}: ${h.persen}% hadir (${h.hadir}/${h.terjadwal} jam)`}
+                  style={{
+                    display: "grid",
+                    alignContent: "center",
+                    justifyItems: "center",
+                    gap: 2,
+                    minHeight: 84,
+                    borderRadius: 12,
+                    padding: 8,
+                    textAlign: "center",
+                    background: h.persen === null ? "var(--surface-muted)" : `rgba(47, 143, 131, ${0.12 + 0.88 * (h.persen / 100)})`,
+                    color: gelap ? "#ffffff" : "var(--foreground)",
+                  }}
+                >
+                  <small style={{ fontSize: 11 }}>{h.label}</small>
+                  <b style={{ fontSize: 18, lineHeight: 1.1 }}>{h.persen === null ? "—" : `${h.persen}%`}</b>
+                  <span style={{ fontSize: 11, opacity: 0.85 }}>{h.persen === null ? "Libur" : `${h.hadir}/${h.terjadwal} jam`}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="muted" style={{ margin: "10px 0 0", fontSize: 12 }}>
+          Warna makin pekat = persentase hadir makin tinggi. Diambil dari jadwal pelajaran dan catatan Piket.
+        </p>
+      </section>
+
+      <section className="panel anPanel" aria-label="Aktivitas terbaru">
+        <div className="panelHead">
+          <h3>Aktivitas terbaru</h3>
+          <span className="pill">Surat · BK · Pelanggaran</span>
         </div>
+        {aktivitas === null ? (
+          <p className="muted anKosong">Memuat data...</p>
+        ) : aktivitas.length === 0 ? (
+          <p className="muted anKosong">Belum ada aktivitas tercatat.</p>
+        ) : (
+          <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 12, alignContent: "start" }}>
+            {aktivitas.map((a, i) => (
+              <li key={`${a.tanggal}-${i}`} style={{ display: "flex", gap: 10, alignItems: "flex-start", minWidth: 0 }}>
+                <span style={{ width: 10, height: 10, borderRadius: "50%", background: a.warna, flex: "none", marginTop: 5 }} />
+                <div style={{ minWidth: 0 }}>
+                  <b style={{ display: "block", fontSize: 13, lineHeight: 1.35 }}>{a.judul}</b>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {a.sub} · {tglPendek(a.tanggal)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );
