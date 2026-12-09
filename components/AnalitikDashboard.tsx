@@ -446,7 +446,7 @@ export default function AnalitikDashboard() {
         {guruMemuat ? (
           <p className="muted anKosong">Memuat data...</p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, flex: 1, alignContent: "stretch" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, flex: 1, alignContent: "stretch" }}>
             {guruMingguan.map((h) => {
               const gelap = h.persen !== null && h.persen >= 60;
               return (
@@ -460,15 +460,19 @@ export default function AnalitikDashboard() {
                     gap: 2,
                     minHeight: 84,
                     borderRadius: 12,
-                    padding: 8,
+                    padding: "6px 4px",
                     textAlign: "center",
                     background: h.persen === null ? "var(--surface-muted)" : `rgba(47, 143, 131, ${0.12 + 0.88 * (h.persen / 100)})`,
                     color: gelap ? "#ffffff" : "var(--foreground)",
                   }}
                 >
-                  <small style={{ fontSize: 11 }}>{h.label}</small>
-                  <b style={{ fontSize: 18, lineHeight: 1.1 }}>{h.persen === null ? "—" : `${h.persen}%`}</b>
-                  <span style={{ fontSize: 11, opacity: 0.85 }}>{h.persen === null ? "Libur" : `${h.hadir}/${h.terjadwal} jam`}</span>
+                  {/* Angka mengecil mengikuti lebar layar supaya muat di dalam
+                      batang: persen max 17px di desktop, ~12px di HP; jumlah
+                      jam tanpa kata "jam" (sudah ada di tooltip) supaya tidak
+                      terpotong. */}
+                  <small style={{ fontSize: 10, whiteSpace: "nowrap" }}>{h.label}</small>
+                  <b style={{ fontSize: "clamp(11px, 3.4vw, 17px)", lineHeight: 1.1, whiteSpace: "nowrap" }}>{h.persen === null ? "—" : `${h.persen}%`}</b>
+                  <span style={{ fontSize: "clamp(8px, 2.5vw, 11px)", opacity: 0.85, whiteSpace: "nowrap" }}>{h.persen === null ? "Libur" : `${h.hadir}/${h.terjadwal}`}</span>
                 </div>
               );
             })}
