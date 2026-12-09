@@ -128,7 +128,11 @@ export default function AbsenFinger() {
     setMsg("");
     if (pengCacheRef.current[bln]) return;
     try {
-      const data = await ambilSemua(() => db.from("absen_finger_pengaturan").select("*").eq("bulan", bln));
+      /* order() membuat URL permintaan berbeda dari sebelumnya, supaya
+         jawaban error lama yang tersimpan di cache jaringan/browser
+         (untuk URL lama) tidak dipakai lagi — permintaan baru langsung
+         dijawab oleh server Supabase. */
+      const data = await ambilSemua(() => db.from("absen_finger_pengaturan").select("*").eq("bulan", bln).order("guru_id"));
       const map: Record<string, PengaturanBulanan> = {};
       (data as PengaturanBulanan[]).forEach((r) => (map[r.guru_id] = r));
       pengCacheRef.current[bln] = map;
