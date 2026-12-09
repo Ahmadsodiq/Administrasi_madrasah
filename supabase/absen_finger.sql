@@ -60,3 +60,8 @@ create index if not exists absen_finger_pengaturan_bulan_idx on public.absen_fin
 -- Sama seperti tabel absen_finger: matikan RLS supaya aplikasi bisa
 -- menyimpan (tanpa ini simpan ditolak "violates row-level security policy").
 alter table public.absen_finger_pengaturan disable row level security;
+
+-- Beri tahu API Supabase (PostgREST) untuk memuat ulang daftar tabel,
+-- supaya tabel baru langsung terlihat oleh aplikasi tanpa harus menekan
+-- tombol "Reload schema cache" di Dashboard.
+notify pgrst, 'reload schema';
