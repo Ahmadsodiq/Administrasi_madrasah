@@ -19,6 +19,7 @@ const KELOMPOK: Record<string, string> = {
   Piket: "Operasional",
   "Absen Finger": "Operasional",
   Ujian: "Operasional",
+  "Rapor ASTS": "Operasional",
   "Absensi Harian": "Bimbingan Konseling",
   BK: "Layanan",
   Pelanggaran: "Bimbingan Konseling",

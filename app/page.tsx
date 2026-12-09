@@ -13,6 +13,7 @@ import {
   CalendarCheck,
   BookOpenCheck,
   ClipboardList,
+  Award,
   GraduationCap,
   LogOut,
   Menu,
@@ -30,6 +31,7 @@ import Piket from "../components/Piket";
 import PengingatPiket from "../components/PengingatPiket";
 import WaliKelas from "../components/WaliKelas";
 import KartuUjian from "../components/KartuUjian";
+import RaporAsts from "../components/RaporAsts";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
@@ -67,6 +69,7 @@ const adminNav = [
   ["Absen Finger", Fingerprint],
   ["Wali Kelas", BookOpenCheck],
   ["Ujian", ClipboardList],
+  ["Rapor ASTS", Award],
   ["Ekstrakurikuler", Trophy],
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
@@ -345,7 +348,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -405,6 +408,7 @@ export default function Page() {
           {active === "Absen Finger" && <AbsenFinger />}
           {active === "Wali Kelas" && <WaliKelas />}
           {active === "Ujian" && <KartuUjian />}
+          {active === "Rapor ASTS" && <RaporAsts />}
           {active === "Ekstrakurikuler" && <Ekstrakurikuler />}
           {bkViews.includes(active) && <ModulBK view={active} />}
           {active === "Persuratan" && <ModulSurat />}

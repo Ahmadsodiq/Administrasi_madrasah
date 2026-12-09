@@ -17,9 +17,9 @@ const angka = (v: any): number | null | "bad" => {
   return Number.isFinite(n) && n >= 0 && n <= 100 ? n : "bad";
 };
 
-export default function ImportNilai({ siswa, onClose, onDone }: { siswa: Murid[]; onClose: () => void; onDone: () => void }) {
+export default function ImportNilai({ siswa, onClose, onDone, tabel = "nilai_siswa", judul = "Import Nilai Siswa (Semester 1–6)", tapelAwal = "" }: { siswa: Murid[]; onClose: () => void; onDone: () => void; tabel?: "nilai_siswa" | "nilai_asts"; judul?: string; tapelAwal?: string }) {
   const [semester, setSemester] = useState(1);
-  const [tapel, setTapel] = useState("");
+  const [tapel, setTapel] = useState(tapelAwal);
   const [fileName, setFileName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<Baris[]>([]);
@@ -137,14 +137,15 @@ export default function ImportNilai({ siswa, onClose, onDone }: { siswa: Murid[]
     let ok = 0;
     const errs: string[] = [];
     for (let i = 0; i < data.length; i += 500) {
-      const { error } = await db.from("nilai_siswa").upsert(data.slice(i, i + 500), { onConflict: "siswa_id,semester,mapel" });
+      const { error } = await db.from(tabel).upsert(data.slice(i, i + 500), { onConflict: "siswa_id,semester,mapel" });
       if (error) errs.push(error.message);
       else ok += Math.min(500, data.length - i);
     }
     setBusy(false);
+    const sqlHint = tabel === "nilai_asts" ? "supabase/nilai_asts.sql" : "supabase/nilai_prestasi_penyakit.sql";
     setResult(
       `Selesai. ${ok} nilai dari ${valid.length} baris tersimpan.` +
-        (errs.length ? ` Gagal: ${errs[0]}${/relation|does not exist/i.test(errs[0]) ? ". Jalankan dulu supabase/nilai_prestasi_penyakit.sql." : ""}` : "")
+        (errs.length ? ` Gagal: ${errs[0]}${/relation|does not exist/i.test(errs[0]) ? `. Jalankan dulu ${sqlHint}.` : ""}` : "")
     );
     if (ok) onDone();
   }
@@ -158,7 +159,7 @@ export default function ImportNilai({ siswa, onClose, onDone }: { siswa: Murid[]
         <div className="modalTitle">
           <div>
             <p className="eyebrow">IMPORT DATA</p>
-            <h3>Import Nilai Siswa (Semester 1–6)</h3>
+            <h3>{judul}</h3>
           </div>
           <button type="button" className="iconBtn" onClick={onClose}>
             <X />
