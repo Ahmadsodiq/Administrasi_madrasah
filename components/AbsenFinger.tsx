@@ -98,6 +98,14 @@ const drafAwal = (c?: Catatan): Draft => ({
   keterangan: c?.keterangan || "",
 });
 
+/* Hari libur: hari Minggu otomatis libur; tanggal libur lain diatur di tab Hari libur. */
+const adaHariMinggu = (tgl: string) => new Date(`${tgl}T00:00:00`).getDay() === 0;
+const hariDalamBulan = (bln: string) => {
+  const [y, m] = bln.split("-").map(Number);
+  return new Date(y, m, 0).getDate();
+};
+const acak = (min: number, maks: number) => min + Math.floor(Math.random() * (maks - min + 1));
+
 const namaBulanDari = (bln: string) => `${BULAN[Number(bln.slice(5, 7)) - 1]} ${bln.slice(0, 4)}`;
 
 export default function AbsenFinger() {
@@ -114,6 +122,14 @@ export default function AbsenFinger() {
   const [rekap, setRekap] = useState<Catatan[]>([]);
   const [rekapLoading, setRekapLoading] = useState(false);
   const [impor, setImpor] = useState(false);
+
+  /* Hari libur tambahan (tanggal -> keterangan). Hari Minggu tidak disimpan di sini. */
+  const [liburMap, setLiburMap] = useState<Record<string, string>>({});
+  const [bulanLibur, setBulanLibur] = useState(() => iso(new Date()).slice(0, 7));
+  const [tglLiburBaru, setTglLiburBaru] = useState("");
+  const [ketLiburBaru, setKetLiburBaru] = useState("");
+  const [isiBusy, setIsiBusy] = useState(false);
+  const adaLibur = (tgl: string) => adaHariMinggu(tgl) || !!liburMap[tgl];
 
   /* Pengaturan bulanan, di-cache per bulan ("YYYY-MM" -> guru_id -> baris). */
   const [pengCache, setPengCache] = useState<Record<string, Record<string, PengaturanBulanan>>>({});
@@ -164,6 +180,17 @@ export default function AbsenFinger() {
     }
   }, []);
 
+  const muatLibur = useCallback(async () => {
+    try {
+      const data = await ambilSemua(() => db.from("absen_libur").select("*").order("tanggal"));
+      const map: Record<string, string> = {};
+      for (const r of data as { tanggal: string; keterangan: string | null }[]) map[r.tanggal] = r.keterangan || "Libur";
+      setLiburMap(map);
+    } catch (e: any) {
+      setMsg(/absen_libur|does not exist|relation/i.test(e.message || "") ? "Tabel absen_libur belum ada. Jalankan dulu supabase/absen_libur.sql di Supabase SQL Editor." : e.message || "Gagal memuat hari libur.");
+    }
+  }, []);
+
   const muatHarian = useCallback(async (tgl: string) => {
     setLoading(true);
     try {
@@ -185,6 +212,10 @@ export default function AbsenFinger() {
   useEffect(() => {
     muatGuru();
   }, [muatGuru]);
+
+  useEffect(() => {
+    muatLibur();
+  }, [muatLibur]);
 
   useEffect(() => {
     muatHarian(tanggal);
@@ -278,6 +309,10 @@ export default function AbsenFinger() {
      lalu langsung disimpan. Baris yang sudah tercatat atau sudah diisi
      dilewati. */
   const hadirSemua = async () => {
+    if (adaLibur(tanggal)) {
+      setMsg("Hari ini libur, absen tidak perlu diisi.");
+      return;
+    }
     let diisi = 0;
     let dilewati = 0;
     for (const g of guruTampil) {
@@ -324,6 +359,7 @@ export default function AbsenFinger() {
     const hariBulan = new Date(y, m, 0).getDate();
     const hariIni = iso(new Date());
     const batas = bulan === hariIni.slice(0, 7) ? Number(hariIni.slice(8, 10)) : hariBulan;
+    const hariKerja = Array.from({ length: batas }, (_, i) => `${bulan}-${pad(i + 1)}`).filter((t) => !adaLibur(t)).length;
     return guruAktifRekap.map((g) => {
       const rows = rekap.filter((c) => c.guru_id === g.id);
       const hitung = (s: string) => rows.filter((c) => c.status === s).length;
@@ -356,14 +392,14 @@ export default function AbsenFinger() {
         sakit: hitung("Sakit"),
         dinas: hitung("Dinas"),
         alpa: hitung("Alpa"),
-        belum: Math.max(0, batas - tercatat),
+        belum: Math.max(0, hariKerja - tercatat),
         totalJam: (totalMenit / 60).toFixed(1),
         rataHadir: nHadir ? menitKeJam(Math.round(menitHadir / nHadir)) : "-",
         rataPulang: nPulang ? menitKeJam(Math.round(menitPulang / nPulang)) : "-",
         persen: tercatat ? Math.round(((hadir + terlambat) / tercatat) * 100) : 0,
       };
     });
-  }, [guruAktifRekap, rekap, bulan]);
+  }, [guruAktifRekap, rekap, bulan, liburMap]);
 
   const unduhRekapExcel = async () => {
     const XLSX = await import("xlsx");
@@ -374,7 +410,7 @@ export default function AbsenFinger() {
       const sel: (string | number)[] = [i + 1, namaGuru(g)];
       for (let d = 1; d <= hariBulan; d++) {
         const c = rekap.find((r) => r.guru_id === g.id && r.tanggal === `${bulan}-${pad(d)}`);
-        if (!c) sel.push("");
+        if (!c) sel.push(adaLibur(`${bulan}-${pad(d)}`) ? "L" : "");
         else if (c.jam_hadir || c.jam_pulang) sel.push([hm(c.jam_hadir), hm(c.jam_pulang)].filter(Boolean).join("\n"));
         else sel.push(c.status || "");
       }
@@ -406,6 +442,60 @@ export default function AbsenFinger() {
       `<!doctype html><html><head><title>Rekap Absen Finger ${BULAN[m - 1]} ${y}</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#000}h1{font-size:18px;margin:0 0 4px}p{font-size:13px;color:#444;margin:0 0 16px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:5px 6px;text-align:center}td:nth-child(2){text-align:left}th{background:#eee}</style></head><body><h1>Rekap Absen Finger — ${BULAN[m - 1]} ${y}</h1><p>MTs Al Qodiri 1 Jember &middot; Jam hadir &amp; jam pulang per guru</p><table><thead><tr><th>No</th><th>Nama</th><th>Hadir</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Dinas</th><th>Alpa</th><th>Belum</th><th>Total jam</th><th>Rata-rata hadir</th><th>Rata-rata pulang</th><th>% Hadir</th></tr></thead><tbody>${baris}</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`,
     );
     w.document.close();
+  };
+
+  /* ---------- Isi absen satu bulan sekaligus ---------- */
+  const isiSebulan = async () => {
+    const bln = bulan;
+    setIsiBusy(true);
+    try {
+      await muatPengBulanan(bln);
+      const awal = `${bln}-01`;
+      const akhir = `${bln}-${pad(hariDalamBulan(bln))}`;
+      const sudah = await ambilSemua(() => db.from("absen_finger").select("guru_id,tanggal").gte("tanggal", awal).lte("tanggal", akhir));
+      const tercatat = new Set((sudah as { guru_id: string; tanggal: string }[]).map((r) => `${r.guru_id}|${r.tanggal}`));
+      const hariIni = iso(new Date());
+      const rows: Record<string, unknown>[] = [];
+      let hariKerja = 0;
+      for (let d = 1; d <= hariDalamBulan(bln); d++) {
+        const tgl = `${bln}-${pad(d)}`;
+        if (tgl > hariIni || adaLibur(tgl)) continue;
+        hariKerja++;
+        for (const g of guru) {
+          const p = pengUntuk(g, bln);
+          if (!p.aktif || tercatat.has(`${g.id}|${tgl}`)) continue;
+          // jam hadir sedikit lebih awal dari jam masuk, jam pulang sedikit lebih lama: tidak ada yang terlambat
+          const hadir = menitKeJam(keMenit(p.jamMasuk)! - acak(0, 10));
+          const pulang = menitKeJam(keMenit(p.jamPulang)! + acak(0, 20));
+          rows.push({
+            guru_id: g.id,
+            tanggal: tgl,
+            jam_hadir: hadir,
+            jam_pulang: pulang,
+            status: statusOtomatis(p.jamMasuk, p.wajibPagi, hadir, pulang) || "Hadir",
+            keterangan: null,
+          });
+        }
+      }
+      if (!rows.length) {
+        setMsg(`Tidak ada catatan baru yang perlu diisi untuk ${namaBulanDari(bln)}. Hari yang sudah tercatat, Minggu, dan libur dilewati.`);
+        return;
+      }
+      if (!window.confirm(`Isi absen ${namaBulanDari(bln)} otomatis?\n\n${rows.length} catatan baru untuk ${hariKerja} hari kerja (sampai hari ini). Hari Minggu, hari libur, dan hari yang sudah tercatat tidak diubah.`)) return;
+      let masuk = 0;
+      for (let i = 0; i < rows.length; i += 200) {
+        const potong = rows.slice(i, i + 200);
+        const { error } = await db.from("absen_finger").upsert(potong, { onConflict: "guru_id,tanggal" });
+        if (error) throw error;
+        masuk += potong.length;
+      }
+      setMsg(`${masuk} catatan absen ${namaBulanDari(bln)} sudah diisi. Hari Minggu dan libur dilewati.`);
+      await muatRekap(bln);
+      if (tanggal.slice(0, 7) === bln) muatHarian(tanggal);
+    } catch (e: any) {
+      setMsg(e.message || "Gagal mengisi absen sebulan.");
+    }
+    setIsiBusy(false);
   };
 
   /* ---------- Impor Excel format fingerprint lama ---------- */
@@ -470,6 +560,39 @@ export default function AbsenFinger() {
       setMsg(e.message || "Gagal mengimpor file.");
     }
     setImpor(false);
+  };
+
+  /* ---------- Hari libur ---------- */
+  const tambahLibur = async () => {
+    if (!tglLiburBaru) {
+      setMsg("Pilih tanggalnya dulu.");
+      return;
+    }
+    const ket = ketLiburBaru.trim() || "Libur";
+    try {
+      const { error } = await db.from("absen_libur").upsert({ tanggal: tglLiburBaru, keterangan: ket }, { onConflict: "tanggal" });
+      if (error) throw error;
+      setLiburMap((m) => ({ ...m, [tglLiburBaru]: ket }));
+      setMsg(`Libur ${tglPanjang(tglLiburBaru)} disimpan.`);
+      setTglLiburBaru("");
+      setKetLiburBaru("");
+    } catch (e: any) {
+      setMsg(e.message || "Gagal menyimpan hari libur.");
+    }
+  };
+
+  const hapusLibur = async (tgl: string) => {
+    try {
+      const { error } = await db.from("absen_libur").delete().eq("tanggal", tgl);
+      if (error) throw error;
+      setLiburMap((m) => {
+        const n = { ...m };
+        delete n[tgl];
+        return n;
+      });
+    } catch (e: any) {
+      setMsg(e.message || "Gagal menghapus hari libur.");
+    }
   };
 
   /* ---------- Pengaturan guru per bulan ---------- */
@@ -604,6 +727,7 @@ export default function AbsenFinger() {
         tabs={[
           { key: "harian", label: "Absen harian" },
           { key: "rekap", label: "Rekap bulanan" },
+          { key: "libur", label: "Hari libur" },
           { key: "pengaturan", label: "Pengaturan guru" },
         ]}
         value={tab}
@@ -621,10 +745,13 @@ export default function AbsenFinger() {
                 <button className="iconBtn" onClick={() => setTanggal(geser(tanggal, 1))} aria-label="Hari berikutnya">›</button>
               </div>
               <input type="search" placeholder="Cari nama guru..." value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari guru" style={{ maxWidth: 220 }} />
-              <button className="secondary" onClick={hadirSemua}>Hadir semua</button>
+              <button className="secondary" onClick={hadirSemua} disabled={adaLibur(tanggal)}>Hadir semua</button>
               <button className="primary" onClick={simpanSemua}>Simpan semua</button>
             </div>
             <p className="pkTitle">{tglPanjang(tanggal)}</p>
+            {adaLibur(tanggal) && (
+              <p className="statusPill" style={{ marginBottom: 12 }}>Hari libur: {adaHariMinggu(tanggal) ? "Minggu" : liburMap[tanggal]}. Absen tidak perlu diisi.</p>
+            )}
             <div className="pkSummary" aria-label="Ringkasan hari ini">
               {Object.entries(ringkas).map(([s, n]) => (
                 <span className="sum" key={s}><b>{n}</b> {s === "Belum" ? "belum dicatat" : s.toLowerCase()}</span>
@@ -688,6 +815,7 @@ export default function AbsenFinger() {
               <input type="month" value={bulan} onChange={(e) => e.target.value && setBulan(e.target.value)} aria-label="Pilih bulan" />
               <button className="primary" onClick={unduhRekapExcel}>Unduh Excel</button>
               <button className="secondary" onClick={cetakRekap}>Cetak rekap</button>
+              <button className="primary" onClick={isiSebulan} disabled={isiBusy}>{isiBusy ? "Mengisi..." : "Isi absen 1 bulan"}</button>
             </div>
             <p className="pkTitle">Rekap {BULAN[Number(bulan.slice(5, 7)) - 1]} {bulan.slice(0, 4)}</p>
             {rekapLoading ? (
@@ -720,6 +848,50 @@ export default function AbsenFinger() {
               </div>
             )}
             <p className="muted" style={{ marginTop: 12 }}>Unduh Excel menghasilkan 2 lembar: lembar tanggal 1–31 dengan format yang sama seperti file fingerprint lama (sel berisi “jam hadir / jam pulang”), dan lembar Rekap berisi ringkasan di atas. Cetak rekap membuka halaman siap cetak.</p>
+          </div>
+        )}
+
+        {tab === "libur" && (
+          <div className="studentPanel">
+            <div className="toolbar piketBar">
+              <input type="month" value={bulanLibur} onChange={(e) => e.target.value && setBulanLibur(e.target.value)} aria-label="Pilih bulan libur" />
+            </div>
+            <p className="muted">Hari <b>Minggu</b> otomatis libur dan tidak perlu diisi. Tambahkan tanggal libur lain di sini (libur nasional atau libur madrasah). Hari libur tidak dihitung sebagai belum dicatat dan dilewati saat mengisi absen satu bulan.</p>
+            <div className="toolbar piketBar" style={{ marginTop: 12 }}>
+              <input type="date" value={tglLiburBaru} onChange={(e) => setTglLiburBaru(e.target.value)} aria-label="Tanggal libur" />
+              <input type="text" value={ketLiburBaru} onChange={(e) => setKetLiburBaru(e.target.value)} placeholder="Keterangan, mis. Libur Maulid" aria-label="Keterangan libur" style={{ minWidth: 220 }} />
+              <button className="primary" onClick={tambahLibur}>Tambah libur</button>
+            </div>
+            <p className="pkTitle">Libur {namaBulanDari(bulanLibur)}</p>
+            {(() => {
+              const daftar = Object.entries(liburMap).filter(([t]) => t.startsWith(bulanLibur)).sort(([a], [b]) => a.localeCompare(b));
+              const jumlahMinggu = Array.from({ length: hariDalamBulan(bulanLibur) }, (_, i) => `${bulanLibur}-${pad(i + 1)}`).filter((t) => adaHariMinggu(t)).length;
+              return (
+                <>
+                  <p className="muted">{jumlahMinggu} hari Minggu di bulan ini (otomatis libur).</p>
+                  {daftar.length === 0 ? (
+                    <div className="emptyRow">Belum ada tanggal libur tambahan untuk bulan ini.</div>
+                  ) : (
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="studentTable">
+                        <thead>
+                          <tr><th>Tanggal</th><th>Keterangan</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                          {daftar.map(([t, k]) => (
+                            <tr key={t}>
+                              <td>{tglPanjang(t)}</td>
+                              <td>{k}</td>
+                              <td><button className="secondary" onClick={() => hapusLibur(t)}>Hapus</button></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
 
