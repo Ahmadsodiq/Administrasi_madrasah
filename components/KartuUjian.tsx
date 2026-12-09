@@ -36,8 +36,20 @@ const TAMPILAN = [
   { key: "meja", label: "Nomor Meja" },
 ];
 
+// Pilihan gaya kartu ujian (warna aksen: pita, ikon, garis, bilah bawah).
+const GAYA_KARTU = [
+  { key: "hijau", label: "Hijau Madrasah", warna: "#0f6b3f" },
+  { key: "biru", label: "Biru", warna: "#1d4ed8" },
+  { key: "maroon", label: "Merah Maroon", warna: "#991b1b" },
+  { key: "ungu", label: "Ungu", warna: "#6d28d9" },
+  { key: "teal", label: "Biru Laut", warna: "#0e7490" },
+  { key: "oranye", label: "Oranye", warna: "#c2410c" },
+] as const;
+type GayaKartu = (typeof GAYA_KARTU)[number]["key"];
+
 const NAMA_MADRASAH_KARTU = 'MTs. “UNGGULAN” AL-QODIRI I JEMBER';
 const KUNCI_TP = "ku-tahun";
+const KUNCI_GAYA = "ku-gaya-kartu";
 
 const KERTAS = {
   A4: { nama: "A4", w: 21, h: 29.7, atas: 0.6, kiri: 0.6, size: "A4" },
@@ -71,7 +83,9 @@ const tglId = (s: string) => {
 const namaKelas = (m: Murid) => (Array.isArray(m.kelas) ? m.kelas[0]?.nama_kelas : m.kelas?.nama_kelas) ?? "";
 
 // Ukuran kartu 9,7 cm x 6 cm. Dipakai untuk pratinjau di layar dan untuk cetak.
-const KARTU_CSS = `
+// Warna aksen (pita, ikon, garis, bilah bawah) mengikuti gaya kartu yang dipilih.
+function kartuCss(warna: string) {
+  return `
 .kartu{width:9.7cm;height:6cm;box-sizing:border-box;border-radius:0;background:#fff;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000;border:.2mm solid #bbb;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kartu *{box-sizing:border-box}
 .kartu .kxbg{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:5.4cm;height:auto;opacity:.08;pointer-events:none;z-index:0;filter:saturate(.85)}
@@ -81,11 +95,11 @@ const KARTU_CSS = `
 .kartu .kxhd .t1{font-size:12.8pt;font-weight:800;letter-spacing:.3pt;color:#000}
 .kartu .kxhd .t2{font-size:7.4pt;font-weight:700;margin-top:.04cm;white-space:nowrap;color:#000}
 .kartu .kxhd .t3{font-size:7.4pt;font-weight:500;margin-top:.03cm;color:#111}
-.kartu .kxgr{position:absolute;left:.45cm;right:.45cm;top:1.82cm;height:.45mm;background:#0f6b3f;z-index:2}
-.kartu .kxrb{position:absolute;right:.45cm;top:0;width:.78cm;height:1.58cm;background:#0f6b3f;color:#fff;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);padding-bottom:.18cm;z-index:2}
+.kartu .kxgr{position:absolute;left:.45cm;right:.45cm;top:1.82cm;height:.45mm;background:${warna};z-index:2}
+.kartu .kxrb{position:absolute;right:.45cm;top:0;width:.78cm;height:1.58cm;background:${warna};color:#fff;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);padding-bottom:.18cm;z-index:2}
 .kartu .kxrb span{writing-mode:vertical-rl;text-orientation:mixed;font-size:7.5pt;font-weight:800;letter-spacing:.8pt;line-height:1;white-space:nowrap}
 .kartu .kxrw{position:absolute;left:.52cm;display:flex;align-items:center;gap:.24cm;z-index:2}
-.kartu .kxic{width:.66cm;height:.66cm;border-radius:1.4mm;background:#0f6b3f;display:flex;align-items:center;justify-content:center;flex:none}
+.kartu .kxic{width:.66cm;height:.66cm;border-radius:1.4mm;background:${warna};display:flex;align-items:center;justify-content:center;flex:none}
 .kartu .kxic svg{width:.4cm;height:.4cm;fill:#fff}
 .kartu .kxtx{position:relative;width:3.45cm;border-bottom:.3mm solid #444;padding-bottom:.05cm;min-height:.66cm;display:flex;flex-direction:column;justify-content:center}
 .kartu .kxnm .kxtx{width:5.6cm}
@@ -97,8 +111,9 @@ const KARTU_CSS = `
 .kartu .kxtt .jb{font-weight:700}
 .kartu .kxtt .st{position:absolute;left:.35cm;top:.32cm;width:2.3cm;mix-blend-mode:multiply;opacity:.92;pointer-events:none}
 .kartu .kxtt .nk{position:absolute;left:0;right:0;bottom:0;font-weight:800;font-size:6.6pt;white-space:nowrap;color:#000}
-.kartu .kxbt{position:absolute;left:0;right:0;bottom:0;height:.48cm;background:#0f6b3f;color:#fff;font-size:6.8pt;letter-spacing:1.5pt;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
+.kartu .kxbt{position:absolute;left:0;right:0;bottom:0;height:.48cm;background:${warna};color:#fff;font-size:6.8pt;letter-spacing:1.5pt;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
 `;
+}
 
 function kartuHtml(m: Murid, jenis: string, tp: string, kepala: string, tgl: string, urut?: number, opsi?: { judul?: string; labelUrut?: string; nilaiUrut?: string }) {
   const len = m.nama_lengkap.trim().length;
@@ -199,6 +214,7 @@ export default function KartuUjian() {
   const kepala = kepalaAktif();
   const [kertas, setKertas] = useState<KodeKertas>("A4");
   const [tampilan, setTampilan] = useState<"kartu" | "daftar" | "meja">("kartu");
+  const [gaya, setGaya] = useState<GayaKartu>("hijau");
   const [ruang, setRuang] = useState("");
   const [mapel, setMapel] = useState("");
   const [pengawas, setPengawas] = useState("");
@@ -220,6 +236,11 @@ export default function KartuUjian() {
         simpan = localStorage.getItem(KUNCI_TP) || "";
       } catch {}
       setTp(simpan || (t.data?.[0] as any)?.nama || "");
+      let simpanGaya = "";
+      try {
+        simpanGaya = localStorage.getItem(KUNCI_GAYA) || "";
+      } catch {}
+      if (GAYA_KARTU.some((g) => g.key === simpanGaya)) setGaya(simpanGaya as GayaKartu);
 
       // siswa aktif (halaman 1000 baris per permintaan)
       const semua: Murid[] = [];
@@ -249,6 +270,14 @@ export default function KartuUjian() {
     } catch {}
   }
 
+  function ubahGaya(v: string) {
+    const k = (GAYA_KARTU.some((g) => g.key === v) ? v : "hijau") as GayaKartu;
+    setGaya(k);
+    try {
+      localStorage.setItem(KUNCI_GAYA, k);
+    } catch {}
+  }
+
   const tampil = useMemo(() => {
     const kw = q.trim().toLowerCase();
     return murid
@@ -269,6 +298,7 @@ export default function KartuUjian() {
   }, [murid]);
 
   const info = JENIS.find((j) => j.key === jenis)!;
+  const warnaGaya = GAYA_KARTU.find((g) => g.key === gaya)?.warna ?? "#0f6b3f";
 
   // Data untuk pratinjau daftar hadir di layar: sama persis dengan yang dicetak
   // (satu daftar per kelas, mengikuti filter kelas; pencarian nama tidak dipakai).
@@ -367,7 +397,7 @@ export default function KartuUjian() {
 html,body{margin:0;padding:0;background:#fff}
 .lembar{width:${K.w}cm;height:${K.h}cm;padding:${K.atas}cm 0 0 ${K.kiri}cm;display:grid;grid-template-columns:${`${u.w}cm `.repeat(sus.kolom).trim()};grid-auto-rows:${u.h}cm;gap:${JARAK.y}cm ${JARAK.x}cm;align-content:start;page-break-after:always;break-after:page}
 .lembar.akhir{page-break-after:auto;break-after:auto}
-${KARTU_CSS}
+${kartuCss(warnaGaya)}
 .lembar .kartu{zoom:${zoomKartu.toFixed(4)}}
 </style></head><body>${lembar.join("")}
 <script>window.onload=function(){var im=[].slice.call(document.images).filter(function(i){return !i.complete});var n=im.length,done=false;function go(){if(done)return;done=true;window.print()}if(!n){go();return}im.forEach(function(i){i.onload=i.onerror=function(){if(--n<=0)go()}});setTimeout(go,5000)}<\/script>
@@ -390,7 +420,7 @@ ${KARTU_CSS}
 
   return (
     <section className="studentsPage">
-      <style>{KARTU_CSS}</style>
+      <style>{kartuCss(warnaGaya)}</style>
       <div className="titleRow">
         <div>
           <h2>{judulTampilan}</h2>
@@ -509,6 +539,16 @@ ${KARTU_CSS}
                 <option value="A4">Kertas A4 ({susunan("A4", tampilan === "meja" ? UKURAN_KARTU.meja : UKURAN_KARTU.peserta).per} kartu)</option>
                 <option value="F4">Kertas F4 ({susunan("F4", tampilan === "meja" ? UKURAN_KARTU.meja : UKURAN_KARTU.peserta).per} kartu)</option>
               </select>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: "50%", background: warnaGaya, border: "2px solid rgba(128,128,128,.5)", flex: "none" }} />
+                <select className="selectInset" value={gaya} onChange={(e) => ubahGaya(e.target.value)} aria-label="Gaya kartu" style={{ minWidth: 150 }}>
+                  {GAYA_KARTU.map((g) => (
+                    <option key={g.key} value={g.key}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+              </span>
               <input
                 className="selectInset"
                 value={tp}
