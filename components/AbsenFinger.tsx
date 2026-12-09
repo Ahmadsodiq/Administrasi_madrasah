@@ -500,7 +500,7 @@ export default function AbsenFinger() {
       });
       setMsg(`Pengaturan ${namaGuru(g)} untuk ${namaBulanDari(bulanPengaturan)} tersimpan.`);
     } catch (e: any) {
-      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor." : e.message || "Gagal menyimpan pengaturan.");
+      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor. (Detail: " + e.message + ")" : e.message || "Gagal menyimpan pengaturan.");
     }
     setSimpanId(null);
   };
@@ -554,7 +554,7 @@ export default function AbsenFinger() {
       setPengDraft({});
       setMsg(`Jam ${rows.length} guru untuk ${namaBulanDari(bulanPengaturan)} sudah diacak otomatis (masuk 06:00–07:00, pulang 13:00–14:00) dan tersimpan.`);
     } catch (e: any) {
-      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor." : e.message || "Gagal mengacak jam.");
+      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor. (Detail: " + e.message + ")" : e.message || "Gagal mengacak jam.");
     }
   };
 
@@ -581,7 +581,7 @@ export default function AbsenFinger() {
       setPengCache((c) => ({ ...c, [bulanPengaturan]: map }));
       setMsg(`${baru.length} pengaturan disalin dari ${namaBulanDari(blnLalu)} ke ${namaBulanDari(bulanPengaturan)}. Silakan ubah yang berbeda.`);
     } catch (e: any) {
-      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor." : e.message || "Gagal menyalin pengaturan.");
+      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor. (Detail: " + e.message + ")" : e.message || "Gagal menyalin pengaturan.");
     }
   };
 

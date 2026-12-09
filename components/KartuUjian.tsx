@@ -302,7 +302,7 @@ export default function KartuUjian() {
     }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Daftar hadir ${esc(jenis)}</title>
 <style>@page{size:${D.size};margin:10mm}${DAFTAR_CSS}</style></head><body>${bagian}
-<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+<script>function pas(el){var lo=0.5,hi=1.5,best=0.5;for(var i=0;i<14;i++){var mid=(lo+hi)/2;el.style.setProperty('--rh',mid+'cm');if(el.scrollHeight<=el.clientHeight+1){best=mid;lo=mid}else{hi=mid}}el.style.setProperty('--rh',best+'cm')}window.onload=function(){document.querySelectorAll('.dh').forEach(pas);setTimeout(function(){window.print()},300)}<\/script></body></html>`);
     w.document.close();
   }
 
