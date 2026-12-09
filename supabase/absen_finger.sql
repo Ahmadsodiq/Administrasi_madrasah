@@ -37,3 +37,26 @@ alter table public.gtk add column if not exists finger_jam_masuk time default '0
 alter table public.gtk add column if not exists finger_jam_pulang time default '14:00';
 alter table public.gtk add column if not exists finger_wajib_pagi boolean not null default true;
 alter table public.gtk add column if not exists finger_aktif boolean not null default true;
+
+-- Pengaturan jam kerja per bulan (agar jam bisa berbeda tiap bulan).
+-- Satu baris per guru per bulan ("YYYY-MM", contoh 2026-12).
+-- Bila suatu bulan belum diatur untuk seorang guru, yang dipakai adalah
+-- jam standar guru itu di tabel gtk (kolom finger_* di atas).
+create table if not exists public.absen_finger_pengaturan (
+  id uuid primary key default gen_random_uuid(),
+  guru_id uuid not null references public.gtk (id) on delete cascade,
+  bulan text not null,
+  jam_masuk time,
+  jam_pulang time,
+  wajib_pagi boolean not null default true,
+  aktif boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (guru_id, bulan)
+);
+
+create index if not exists absen_finger_pengaturan_bulan_idx on public.absen_finger_pengaturan (bulan);
+
+-- Sama seperti tabel absen_finger: matikan RLS supaya aplikasi bisa
+-- menyimpan (tanpa ini simpan ditolak "violates row-level security policy").
+alter table public.absen_finger_pengaturan disable row level security;
