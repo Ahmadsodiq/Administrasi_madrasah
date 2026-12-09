@@ -517,9 +517,38 @@ export default function AbsenFinger() {
     setSimpanId(null);
   };
 
-  /* Salin pengaturan bulan lalu ke bulan ini (hanya guru yang bulan ini
-     belum diatur). Praktis bila jam bulan ini sebagian besar sama dengan
-     bulan lalu — tinggal ubah yang berbeda saja. */
+  /* Acak jam bulan ini: tiap guru mendapat jam masuk acak 06:00–07:00
+     dan jam pulang acak 13:00–14:00, langsung disimpan untuk bulan ini.
+     Wajib pagi & aktif tidak diubah. */
+  const acakJamBulanIni = async () => {
+    if (!guru.length) return;
+    if (!window.confirm(`Acak jam masuk (06:00–07:00) dan jam pulang (13:00–14:00) semua guru untuk ${namaBulanDari(bulanPengaturan)}? Pengaturan bulan ini akan diganti.`)) return;
+    const acakMenit = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const rows = guru.map((g) => {
+      const p = pengUntuk(g, bulanPengaturan);
+      return {
+        guru_id: g.id,
+        bulan: bulanPengaturan,
+        jam_masuk: menitKeJam(acakMenit(360, 420)),
+        jam_pulang: menitKeJam(acakMenit(780, 840)),
+        wajib_pagi: p.wajibPagi,
+        aktif: p.aktif,
+      };
+    });
+    try {
+      const { error } = await db.from("absen_finger_pengaturan").upsert(rows, { onConflict: "guru_id,bulan" });
+      if (error) throw error;
+      const map = { ...(pengCacheRef.current[bulanPengaturan] ?? {}) };
+      rows.forEach((r) => (map[r.guru_id] = r as PengaturanBulanan));
+      pengCacheRef.current[bulanPengaturan] = map;
+      setPengCache((c) => ({ ...c, [bulanPengaturan]: map }));
+      setPengDraft({});
+      setMsg(`Jam ${rows.length} guru untuk ${namaBulanDari(bulanPengaturan)} sudah diacak otomatis (masuk 06:00–07:00, pulang 13:00–14:00) dan tersimpan.`);
+    } catch (e: any) {
+      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor." : e.message || "Gagal mengacak jam.");
+    }
+  };
+
   const salinBulanLalu = async () => {
     const [y, m] = bulanPengaturan.split("-").map(Number);
     const lalu = new Date(y, m - 2, 1);
@@ -690,8 +719,9 @@ export default function AbsenFinger() {
             <div className="toolbar piketBar">
               <input type="month" value={bulanPengaturan} onChange={(e) => { if (e.target.value) { setBulanPengaturan(e.target.value); setPengDraft({}); } }} aria-label="Pilih bulan pengaturan" />
               <button className="secondary" onClick={salinBulanLalu}>Salin dari bulan lalu</button>
+              <button className="secondary" onClick={acakJamBulanIni}>Acak jam bulan ini</button>
             </div>
-            <p className="muted">Pengaturan jam <b>per bulan</b> — pilih dulu bulannya di atas, lalu atur tiap guru. Semua guru otomatis masuk absen finger. Atur di sini: <b>Jam masuk</b> &amp; <b>Jam pulang</b> bulan itu, matikan <b>Wajib pagi</b> untuk guru yang memang tidak mengajar pagi (tidak dihitung terlambat), dan matikan <b>Aktif</b> untuk guru yang tidak perlu dicatat bulan itu. Guru yang bulan ini belum diatur memakai <b>jam standar</b> (07:00 / 14:00, atau jam standar yang sudah disetel). Tombol <b>Salin dari bulan lalu</b> menyalin pengaturan bulan sebelumnya ke bulan ini — tinggal ubah yang berbeda saja. Tombol <b>Reset</b> menghapus pengaturan bulan ini dan mengembalikan guru ke jam standar.</p>
+            <p className="muted">Pengaturan jam <b>per bulan</b> — pilih dulu bulannya di atas, lalu atur tiap guru. Semua guru otomatis masuk absen finger. Atur di sini: <b>Jam masuk</b> &amp; <b>Jam pulang</b> bulan itu, matikan <b>Wajib pagi</b> untuk guru yang memang tidak mengajar pagi (tidak dihitung terlambat), dan matikan <b>Aktif</b> untuk guru yang tidak perlu dicatat bulan itu. Guru yang bulan ini belum diatur memakai <b>jam standar</b> (07:00 / 14:00, atau jam standar yang sudah disetel). Tombol <b>Salin dari bulan lalu</b> menyalin pengaturan bulan sebelumnya ke bulan ini — tinggal ubah yang berbeda saja. Tombol <b>Acak jam bulan ini</b> mengisi otomatis jam masuk acak 06:00–07:00 dan jam pulang acak 13:00–14:00 untuk semua guru bulan ini dan langsung menyimpan. Tombol <b>Reset</b> menghapus pengaturan bulan ini dan mengembalikan guru ke jam standar.</p>
             <input type="search" placeholder="Cari nama guru..." value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari guru" style={{ maxWidth: 260, marginBottom: 12 }} />
             {loading ? (
               <p className="muted">Memuat...</p>
