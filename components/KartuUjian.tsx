@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Printer, Search } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Printer, Search } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Button } from "./arc/button/button";
 import NavTabs from "./NavTabs";
@@ -28,6 +28,14 @@ const JENIS = [
   { key: "ASAT", label: "ASAT", penuh: "Asesmen Sumatif Akhir Tahun" },
 ] as const;
 
+// Tampilan utama menu Ujian: masing-masing hanya menampilkan bagiannya sendiri,
+// supaya tidak semua tercampur di satu halaman.
+const TAMPILAN = [
+  { key: "kartu", label: "Kartu Ujian" },
+  { key: "daftar", label: "Daftar Hadir" },
+  { key: "meja", label: "Nomor Meja" },
+];
+
 const NAMA_MADRASAH_KARTU = 'MTs. “UNGGULAN” AL-QODIRI I JEMBER';
 const KUNCI_TP = "ku-tahun";
 
@@ -43,6 +51,8 @@ const UKURAN_KARTU = {
   meja: { w: 8.7, h: 5.4 },
 } as const;
 const JARAK = { x: 0.3, y: 0.25 };
+// Skala pratinjau kartu meja di layar (kartu meja 8,7 cm, kartu peserta 9,7 cm).
+const ZOOM_MEJA = UKURAN_KARTU.meja.w / 9.7;
 
 // Jumlah kartu per lembar dihitung dari ukuran kertas dan ukuran kartu.
 function susunan(kertas: KodeKertas, u: { w: number; h: number }) {
@@ -188,7 +198,7 @@ export default function KartuUjian() {
   const [tgl, setTgl] = useState("");
   const kepala = kepalaAktif();
   const [kertas, setKertas] = useState<KodeKertas>("A4");
-  const [panelDaftar, setPanelDaftar] = useState(false);
+  const [tampilan, setTampilan] = useState<"kartu" | "daftar" | "meja">("kartu");
   const [ruang, setRuang] = useState("");
   const [mapel, setMapel] = useState("");
   const [pengawas, setPengawas] = useState("");
@@ -259,6 +269,23 @@ export default function KartuUjian() {
   }, [murid]);
 
   const info = JENIS.find((j) => j.key === jenis)!;
+
+  // Data untuk pratinjau daftar hadir di layar: sama persis dengan yang dicetak
+  // (satu daftar per kelas, mengikuti filter kelas; pencarian nama tidak dipakai).
+  const daftarData = useMemo(() => {
+    const kelasTampil = kelas
+      .filter((k) => !kelasId || k.id === kelasId)
+      .sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas, "id", { numeric: true }));
+    return kelasTampil
+      .map((k) => ({
+        kelas: k.nama_kelas,
+        siswa: murid
+          .filter((m) => m.kelas_id === k.id)
+          .sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, "id"))
+          .map((m) => ({ urut: urutMap[m.id], nisn: m.nisn || "", nama: m.nama_lengkap })),
+      }))
+      .filter((d) => d.siswa.length > 0);
+  }, [kelas, kelasId, murid, urutMap]);
 
   // Urutan kelas untuk nomor ruang otomatis (sama dengan daftar hadir).
   const urutanKelas = useMemo(
@@ -348,116 +375,211 @@ ${KARTU_CSS}
     w.document.close();
   }
 
+  // Judul, keterangan, dan tombol cetak mengikuti tampilan yang sedang dibuka.
+  const judulTampilan = tampilan === "daftar" ? "Daftar hadir" : tampilan === "meja" ? "Nomor meja" : "Kartu ujian";
+  const ketTampilan =
+    tampilan === "daftar"
+      ? `Daftar hadir dan daftar nilai ${info.label}. Satu kelas dicetak di satu kertas. Ruang terisi otomatis sesuai urutan kelas (7A = 01, 7B = 02, dst).`
+      : tampilan === "meja"
+        ? `Kartu meja ${info.label}, ukuran 8,7 x 5,4 cm. Berisi nama, kelas, dan nomor ruang/meja. Cetak ${susunan(kertas, UKURAN_KARTU.meja).per} kartu per lembar ${kertas}.`
+        : `Kartu peserta ${info.penuh} (${info.label}), ukuran 9,7 x 6 cm. Cetak ${susunan(kertas, UKURAN_KARTU.peserta).per} kartu per lembar ${kertas}.`;
+
+  const thDaftar: CSSProperties = { border: "1px solid rgba(128,128,128,.45)", padding: "6px 8px", textAlign: "center", fontSize: 12, fontWeight: 700 };
+  const tdDaftar: CSSProperties = { border: "1px solid rgba(128,128,128,.45)", padding: "6px 8px", textAlign: "center", fontSize: 13 };
+  const tdNama: CSSProperties = { ...tdDaftar, textAlign: "left" };
+
   return (
     <section className="studentsPage">
       <style>{KARTU_CSS}</style>
       <div className="titleRow">
         <div>
-          <h2>Kartu ujian</h2>
-          <p className="muted">Kartu peserta {info.penuh} ({info.label}), ukuran 9,7 x 6 cm. Cetak {susunan(kertas, UKURAN_KARTU.peserta).per} kartu per lembar {kertas}.</p>
+          <h2>{judulTampilan}</h2>
+          <p className="muted">{ketTampilan}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Button variant="secondary" onClick={() => setPanelDaftar((v) => !v)} aria-expanded={panelDaftar}>
-            <ClipboardList size={16} /> Daftar hadir / nilai
-          </Button>
-          <Button onClick={() => cetak()} disabled={!tampil.length}>
-            <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
-          </Button>
-          <Button variant="secondary" onClick={() => cetak("meja")} disabled={!tampil.length}>
-            <Printer size={16} /> Cetak kartu meja
-          </Button>
-        </div>
-      </div>
-
-      {panelDaftar && (
-        <div className="studentPanel formInline" style={{ marginBottom: 16 }}>
-          <h3 style={{ margin: "0 0 4px" }}>Daftar hadir dan daftar nilai {info.label}</h3>
-          <p className="muted" style={{ margin: "0 0 12px" }}>
-            {kelasId ? `Kelas ${kelas.find((k) => k.id === kelasId)?.nama_kelas ?? ""}.` : "Semua kelas: dicetak satu daftar per kelas."} Ruang terisi otomatis sesuai urutan kelas (7A = 01, 7B = 02, dst). Satu kelas dicetak di satu kertas. Mata pelajaran dan pengawas yang dikosongkan tercetak titik-titik.
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
-            <input className="selectInset" value={ruang} onChange={(e) => setRuang(e.target.value)} placeholder="Ruang (kosong = otomatis 01, 02, ... sesuai urutan kelas)" aria-label="Ruang" />
-            <input className="selectInset" value={mapel} onChange={(e) => setMapel(e.target.value)} placeholder="Mata pelajaran" aria-label="Mata pelajaran" />
-            <input className="selectInset" value={pengawas} onChange={(e) => setPengawas(e.target.value)} placeholder="Pengawas ujian" aria-label="Pengawas ujian" />
-            {jenis !== "ASAT" && (
-              <select className="selectInset" value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester">
-                <option value="GANJIL">Semester Ganjil</option>
-                <option value="GENAP">Semester Genap</option>
-              </select>
-            )}
-            <select className="selectInset" value={kertasDaftar} onChange={(e) => setKertasDaftar(e.target.value as KodeKertas)} aria-label="Ukuran kertas daftar">
-              <option value="A4">Kertas A4</option>
-              <option value="F4">Kertas F4</option>
-            </select>
-          </div>
-          <div style={{ marginTop: 12 }}>
-            <Button onClick={cetakDaftar}>
+          {tampilan === "daftar" ? (
+            <Button onClick={cetakDaftar} disabled={!daftarData.length}>
               <Printer size={16} /> Cetak daftar
             </Button>
-          </div>
+          ) : tampilan === "meja" ? (
+            <Button onClick={() => cetak("meja")} disabled={!tampil.length}>
+              <Printer size={16} /> Cetak kartu meja {tampil.length ? `(${tampil.length})` : ""}
+            </Button>
+          ) : (
+            <Button onClick={() => cetak()} disabled={!tampil.length}>
+              <Printer size={16} /> Cetak {tampil.length ? `(${tampil.length})` : ""}
+            </Button>
+          )}
         </div>
-      )}
+      </div>
 
       <Notice message={msg} onDismiss={() => setMsg("")} />
 
+      <NavTabs tabs={TAMPILAN} value={tampilan} onChange={(v) => setTampilan(v as "kartu" | "daftar" | "meja")} label="Bagian ujian" />
       <NavTabs tabs={JENIS.map((j) => ({ key: j.key, label: j.label }))} value={jenis} onChange={setJenis} label="Jenis ujian" />
 
-      <div className="studentPanel" style={{ marginBottom: 16 }}>
-        <div className="toolbar piketBar">
-          <div className="recess">
-            <Search size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau NISN..." />
-          </div>
-          <select className="selectInset" value={kelasId} onChange={(e) => setKelasId(e.target.value)} aria-label="Kelas">
-            <option value="">Semua kelas</option>
-            {kelas.map((k) => (
-              <option key={k.id} value={k.id}>
-                Kelas {k.nama_kelas}
-              </option>
-            ))}
-          </select>
-          <select className="selectInset" value={kertas} onChange={(e) => setKertas(e.target.value as KodeKertas)} aria-label="Ukuran kertas" style={{ minWidth: 120 }}>
-            <option value="A4">Kertas A4 ({susunan("A4", UKURAN_KARTU.peserta).per} kartu)</option>
-            <option value="F4">Kertas F4 ({susunan("F4", UKURAN_KARTU.peserta).per} kartu)</option>
-          </select>
-          <input
-            className="selectInset"
-            value={tp}
-            onChange={(e) => ubahTp(e.target.value)}
-            placeholder="Tahun pelajaran, mis. 2026/2027"
-            aria-label="Tahun pelajaran"
-            style={{ minWidth: 200 }}
-          />
-          <input
-            type="date"
-            className="selectInset"
-            value={tgl}
-            onChange={(e) => setTgl(e.target.value)}
-            aria-label="Tanggal pembuatan (kosongkan untuk titik-titik)"
-            title="Tanggal pembuatan (kosongkan untuk titik-titik)"
-            style={{ minWidth: 150 }}
-          />
-          <span className="sumChip">
-            Jumlah kartu: <b>{tampil.length}</b>
-          </span>
-        </div>
-      </div>
-
-      {loading ? (
-        <p className="muted">Memuat data siswa...</p>
-      ) : !tampil.length ? (
-        <p className="muted">Tidak ada siswa aktif yang sesuai.</p>
-      ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
-          {tampil.slice(0, 40).map((m) => (
-            <div key={m.id} dangerouslySetInnerHTML={{ __html: kartuHtml(m, jenis, tp, kepala.nama, tgl, urutMap[m.id]) }} />
-          ))}
-          {tampil.length > 40 && (
-            <p className="muted" style={{ width: "100%" }}>
-              Pratinjau menampilkan 40 kartu pertama. Tombol Cetak mencetak semua {tampil.length} kartu.
+      {tampilan === "daftar" ? (
+        <>
+          <div className="studentPanel" style={{ marginBottom: 16 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+              <select className="selectInset" value={kelasId} onChange={(e) => setKelasId(e.target.value)} aria-label="Kelas">
+                <option value="">Semua kelas</option>
+                {kelas.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    Kelas {k.nama_kelas}
+                  </option>
+                ))}
+              </select>
+              <input className="selectInset" value={ruang} onChange={(e) => setRuang(e.target.value)} placeholder="Ruang (kosong = otomatis 01, 02, ... sesuai urutan kelas)" aria-label="Ruang" />
+              <input className="selectInset" value={mapel} onChange={(e) => setMapel(e.target.value)} placeholder="Mata pelajaran" aria-label="Mata pelajaran" />
+              <input className="selectInset" value={pengawas} onChange={(e) => setPengawas(e.target.value)} placeholder="Pengawas ujian" aria-label="Pengawas ujian" />
+              {jenis !== "ASAT" && (
+                <select className="selectInset" value={semester} onChange={(e) => setSemester(e.target.value)} aria-label="Semester">
+                  <option value="GANJIL">Semester Ganjil</option>
+                  <option value="GENAP">Semester Genap</option>
+                </select>
+              )}
+              <select className="selectInset" value={kertasDaftar} onChange={(e) => setKertasDaftar(e.target.value as KodeKertas)} aria-label="Ukuran kertas daftar">
+                <option value="A4">Kertas A4</option>
+                <option value="F4">Kertas F4</option>
+              </select>
+            </div>
+            <p className="muted" style={{ margin: "12px 0 0" }}>
+              {kelasId ? `Kelas ${kelas.find((k) => k.id === kelasId)?.nama_kelas ?? ""}.` : "Semua kelas: dicetak satu daftar per kelas."} Mata pelajaran dan pengawas yang dikosongkan tercetak titik-titik.
             </p>
+          </div>
+
+          {loading ? (
+            <p className="muted">Memuat data siswa...</p>
+          ) : !daftarData.length ? (
+            <p className="muted">Tidak ada siswa aktif yang sesuai.</p>
+          ) : (
+            daftarData.map((d) => (
+              <div key={d.kelas} style={{ marginBottom: 24 }}>
+                <h4 style={{ margin: "0 0 8px" }}>
+                  Kelas {d.kelas} <span className="muted" style={{ fontWeight: 400 }}>({d.siswa.length} siswa)</span>
+                </h4>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr>
+                        <th style={thDaftar}>No Urut</th>
+                        <th style={thDaftar}>NISN</th>
+                        <th style={{ ...thDaftar, textAlign: "left" }}>Nama</th>
+                        <th style={thDaftar}>Nilai</th>
+                        <th style={thDaftar}>Tanda tangan</th>
+                        <th style={thDaftar}>Ket.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.siswa.map((s) => (
+                        <tr key={s.urut}>
+                          <td style={tdDaftar}>{s.urut}</td>
+                          <td style={tdDaftar}>{s.nisn || "-"}</td>
+                          <td style={tdNama}>{s.nama}</td>
+                          <td style={tdDaftar}></td>
+                          <td style={tdDaftar}></td>
+                          <td style={tdDaftar}></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))
           )}
-        </div>
+        </>
+      ) : (
+        <>
+          <div className="studentPanel" style={{ marginBottom: 16 }}>
+            <div className="toolbar piketBar">
+              <div className="recess">
+                <Search size={18} />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau NISN..." />
+              </div>
+              <select className="selectInset" value={kelasId} onChange={(e) => setKelasId(e.target.value)} aria-label="Kelas">
+                <option value="">Semua kelas</option>
+                {kelas.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    Kelas {k.nama_kelas}
+                  </option>
+                ))}
+              </select>
+              <select className="selectInset" value={kertas} onChange={(e) => setKertas(e.target.value as KodeKertas)} aria-label="Ukuran kertas" style={{ minWidth: 120 }}>
+                <option value="A4">Kertas A4 ({susunan("A4", tampilan === "meja" ? UKURAN_KARTU.meja : UKURAN_KARTU.peserta).per} kartu)</option>
+                <option value="F4">Kertas F4 ({susunan("F4", tampilan === "meja" ? UKURAN_KARTU.meja : UKURAN_KARTU.peserta).per} kartu)</option>
+              </select>
+              <input
+                className="selectInset"
+                value={tp}
+                onChange={(e) => ubahTp(e.target.value)}
+                placeholder="Tahun pelajaran, mis. 2026/2027"
+                aria-label="Tahun pelajaran"
+                style={{ minWidth: 200 }}
+              />
+              <input
+                type="date"
+                className="selectInset"
+                value={tgl}
+                onChange={(e) => setTgl(e.target.value)}
+                aria-label="Tanggal pembuatan (kosongkan untuk titik-titik)"
+                title="Tanggal pembuatan (kosongkan untuk titik-titik)"
+                style={{ minWidth: 150 }}
+              />
+              {tampilan === "meja" && (
+                <input
+                  className="selectInset"
+                  value={ruang}
+                  onChange={(e) => setRuang(e.target.value)}
+                  placeholder="Ruang (kosong = otomatis 01, 02, ... sesuai urutan kelas)"
+                  aria-label="Ruang"
+                  style={{ minWidth: 200 }}
+                />
+              )}
+              <span className="sumChip">
+                Jumlah kartu: <b>{tampil.length}</b>
+              </span>
+            </div>
+          </div>
+
+          {loading ? (
+            <p className="muted">Memuat data siswa...</p>
+          ) : !tampil.length ? (
+            <p className="muted">Tidak ada siswa aktif yang sesuai.</p>
+          ) : tampilan === "meja" ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+              {tampil.slice(0, 40).map((m) => (
+                <div
+                  key={m.id}
+                  style={{ zoom: ZOOM_MEJA }}
+                  dangerouslySetInnerHTML={{
+                    __html: kartuHtml(m, jenis, tp, kepala.nama, tgl, urutMap[m.id], {
+                      judul: `KARTU MEJA ${jenis}`,
+                      labelUrut: "RUANG / MEJA",
+                      nilaiUrut: `${ruangUntuk(m.kelas_id)} / ${urutMap[m.id] ?? "-"}`,
+                    }),
+                  }}
+                />
+              ))}
+              {tampil.length > 40 && (
+                <p className="muted" style={{ width: "100%" }}>
+                  Pratinjau menampilkan 40 kartu pertama. Tombol Cetak kartu meja mencetak semua {tampil.length} kartu.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+              {tampil.slice(0, 40).map((m) => (
+                <div key={m.id} dangerouslySetInnerHTML={{ __html: kartuHtml(m, jenis, tp, kepala.nama, tgl, urutMap[m.id]) }} />
+              ))}
+              {tampil.length > 40 && (
+                <p className="muted" style={{ width: "100%" }}>
+                  Pratinjau menampilkan 40 kartu pertama. Tombol Cetak mencetak semua {tampil.length} kartu.
+                </p>
+              )}
+            </div>
+          )}
+        </>
       )}
     </section>
   );
