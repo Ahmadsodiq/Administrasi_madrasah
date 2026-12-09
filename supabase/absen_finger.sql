@@ -1,0 +1,32 @@
+-- Absen Finger guru — MTs Al Qodiri
+-- Cara pakai: buka Supabase Dashboard > SQL Editor > New query,
+-- tempel seluruh isi file ini, lalu tekan Run. Jalankan sekali saja.
+--
+-- Tabel absen_finger: satu baris per guru per tanggal, berisi jam hadir
+-- dan jam pulang (format sama seperti file rekap fingerprint lama).
+-- Kolom finger_* di tabel gtk: pengaturan jam kerja tiap guru
+-- (jam masuk, jam pulang, wajib pagi, aktif di absen finger).
+-- Semua guru otomatis aktif; guru yang tidak mengajar pagi tinggal
+-- dimatikan "Wajib pagi"-nya di menu Pengaturan Guru.
+
+create table if not exists public.absen_finger (
+  id uuid primary key default gen_random_uuid(),
+  guru_id uuid not null references public.gtk (id) on delete cascade,
+  tanggal date not null,
+  jam_hadir time,
+  jam_pulang time,
+  status text check (status is null or status in ('Hadir', 'Terlambat', 'Izin', 'Sakit', 'Dinas', 'Alpa')),
+  keterangan text,
+  dicatat_oleh text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (guru_id, tanggal)
+);
+
+create index if not exists absen_finger_tanggal_idx on public.absen_finger (tanggal);
+create index if not exists absen_finger_guru_idx on public.absen_finger (guru_id);
+
+alter table public.gtk add column if not exists finger_jam_masuk time default '07:00';
+alter table public.gtk add column if not exists finger_jam_pulang time default '14:00';
+alter table public.gtk add column if not exists finger_wajib_pagi boolean not null default true;
+alter table public.gtk add column if not exists finger_aktif boolean not null default true;

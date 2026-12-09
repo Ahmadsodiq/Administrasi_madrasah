@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   TriangleAlert,
   FileText,
+  Fingerprint,
   Hash,
   CalendarCheck,
   BookOpenCheck,
@@ -32,6 +33,7 @@ import KartuUjian from "../components/KartuUjian";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
+import AbsenFinger from "../components/AbsenFinger";
 import KalenderAgenda from "../components/KalenderAgenda";
 import Ekstrakurikuler from "../components/Ekstrakurikuler";
 import { muatKepala } from "../lib/kepala";
@@ -62,6 +64,7 @@ const adminNav = [
   ["Data Siswa", Users],
   ["Data Guru", GraduationCap],
   ["Piket", CalendarCheck],
+  ["Absen Finger", Fingerprint],
   ["Wali Kelas", BookOpenCheck],
   ["Ujian", ClipboardList],
   ["Ekstrakurikuler", Trophy],
@@ -78,6 +81,7 @@ const waliNav = [
 const piketNav = [
   ["Dashboard", Home],
   ["Piket", CalendarCheck],
+  ["Absen Finger", Fingerprint],
 ] as const;
 
 const bkNav = [
@@ -341,7 +345,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Wali Kelas" || active === "Ujian" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -398,6 +402,7 @@ export default function Page() {
           {active === "Data Siswa" && <ModulSiswa />}
           {active === "Data Guru" && <DataGuru />}
           {active === "Piket" && <Piket />}
+          {active === "Absen Finger" && <AbsenFinger />}
           {active === "Wali Kelas" && <WaliKelas />}
           {active === "Ujian" && <KartuUjian />}
           {active === "Ekstrakurikuler" && <Ekstrakurikuler />}

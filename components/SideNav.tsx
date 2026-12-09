@@ -17,6 +17,7 @@ const KELOMPOK: Record<string, string> = {
   "Data Guru": "Data Master",
   "Wali Kelas": "Data Master",
   Piket: "Operasional",
+  "Absen Finger": "Operasional",
   Ujian: "Operasional",
   "Absensi Harian": "Bimbingan Konseling",
   BK: "Layanan",
