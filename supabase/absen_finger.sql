@@ -26,6 +26,13 @@ create table if not exists public.absen_finger (
 create index if not exists absen_finger_tanggal_idx on public.absen_finger (tanggal);
 create index if not exists absen_finger_guru_idx on public.absen_finger (guru_id);
 
+-- PENTING: tabel baru di Supabase bisa terkunci Row Level Security (RLS)
+-- tanpa policy, sehingga semua simpan ditolak dengan error
+-- "new row violates row-level security policy for table absen_finger".
+-- Matikan RLS untuk tabel ini, sama seperti tabel lain di aplikasi
+-- (siswa, gtk, kehadiran_guru) yang bisa dibaca/ditulis aplikasi.
+alter table public.absen_finger disable row level security;
+
 alter table public.gtk add column if not exists finger_jam_masuk time default '07:00';
 alter table public.gtk add column if not exists finger_jam_pulang time default '14:00';
 alter table public.gtk add column if not exists finger_wajib_pagi boolean not null default true;
