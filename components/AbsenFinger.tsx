@@ -122,6 +122,10 @@ export default function AbsenFinger() {
   const [pengDraft, setPengDraft] = useState<Record<string, { jam_masuk: string; jam_pulang: string; wajib_pagi: boolean; aktif: boolean }>>({});
 
   const muatPengBulanan = useCallback(async (bln: string) => {
+    /* Pesan error lama harus hilang begitu ada percobaan muat baru yang
+       berhasil — sebelumnya banner merah tidak pernah hilang sendiri
+       walau tabelnya sudah ada dan datanya sudah termuat. */
+    setMsg("");
     if (pengCacheRef.current[bln]) return;
     try {
       const data = await ambilSemua(() => db.from("absen_finger_pengaturan").select("*").eq("bulan", bln));
