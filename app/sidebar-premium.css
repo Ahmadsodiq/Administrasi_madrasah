@@ -18,12 +18,14 @@
 
 /* --- Rangka sidebar: gelap bergradasi, garis halus, bayangan dalam --- */
 .side {
-  top: 20px;
-  height: calc(100vh - 40px);
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   padding: 20px 14px 14px;
   gap: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
   background:
     linear-gradient(
       180deg,
@@ -31,9 +33,7 @@
       var(--side-bg) 34%,
       color-mix(in srgb, var(--side-bg) 78%, #000000 22%) 100%
     );
-  box-shadow:
-    0 24px 48px rgba(10, 14, 20, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   color: #aeb6c2;
   overflow: hidden;
 }
@@ -423,4 +423,44 @@
 .view > section,
 .view > .panel {
   animation-duration: 220ms;
+}
+
+/* =========================================================
+   Full-bleed: tanpa jarak antara sidebar dan konten (2026-12-09)
+   Penyebab jaraknya ada 3, semuanya ditimpa di sini (file ini
+   dimuat paling akhir, jadi menang atas styles.css dan
+   neumorphism.css):
+   1. neumorphism.css: .shell { gap: 32px; padding: 24px; }
+      -> jarak 24px di sekeliling + 32px antara sidebar dan konten.
+   2. sidebar melayang: .side { top: 20px; height: calc(100vh - 40px);
+      border-radius: 24px; } -> sidebar tidak menempel ke tepi layar.
+   3. neumorphism.css: .content { max-width: 1280px; } + margin auto
+      di styles.css -> konten ditengahkan, menyisakan ruang kosong
+      di kiri-kanan pada layar lebar.
+   Perbaikan: shell tanpa padding/gap, sidebar menempel penuh ke
+   tepi atas-bawah-kiri (tanpa sudut membulat, tanpa bayangan),
+   konten selebar sisa layar (tanpa max-width). Berlaku di SEMUA
+   menu karena semuanya memakai .shell / .side / .content yang sama.
+   Di HP (<=950px) tidak diubah: sidebar tetap drawer melayang,
+   karena di sana dia menutupi layar, bukan berdampingan.
+   ========================================================= */
+@media (min-width: 951px) {
+  .shell {
+    gap: 0;
+    padding: 0;
+  }
+  .side {
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  }
+  .content {
+    max-width: none;
+    margin-inline: 0;
+    padding: 20px 24px 48px;
+  }
 }
