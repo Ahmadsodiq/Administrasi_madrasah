@@ -130,7 +130,8 @@ export default function AbsenFinger() {
       pengCacheRef.current[bln] = map;
       setPengCache((c) => ({ ...c, [bln]: map }));
     } catch (e: any) {
-      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? "Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor." : e.message || "Gagal memuat pengaturan bulanan.");
+      const detail = e?.message || "tidak ada detail";
+      setMsg(/absen_finger_pengaturan|does not exist|relation/i.test(e.message || "") ? `Tabel absen_finger_pengaturan belum ada. Jalankan dulu supabase/absen_finger.sql terbaru di Supabase SQL Editor. (Detail: ${detail})` : detail);
     }
   }, []);
 
