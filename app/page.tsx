@@ -84,7 +84,6 @@ const waliNav = [
 const piketNav = [
   ["Dashboard", Home],
   ["Piket", CalendarCheck],
-  ["Absen Finger", Fingerprint],
 ] as const;
 
 const bkNav = [
