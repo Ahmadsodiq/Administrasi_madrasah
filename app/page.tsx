@@ -19,6 +19,7 @@ import {
   Menu,
   X,
   Trophy,
+  BookUser,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -38,6 +39,7 @@ import AnalitikDashboard from "../components/AnalitikDashboard";
 import AbsenFinger from "../components/AbsenFinger";
 import KalenderAgenda from "../components/KalenderAgenda";
 import Ekstrakurikuler from "../components/Ekstrakurikuler";
+import BukuTamu from "../components/BukuTamu";
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -66,6 +68,7 @@ const adminNav = [
   ["Data Siswa", Users],
   ["Data Guru", GraduationCap],
   ["Piket", CalendarCheck],
+  ["Buku Tamu", BookUser],
   ["Absen Finger", Fingerprint],
   ["Wali Kelas", BookOpenCheck],
   ["Ujian", ClipboardList],
@@ -84,6 +87,7 @@ const waliNav = [
 const piketNav = [
   ["Dashboard", Home],
   ["Piket", CalendarCheck],
+  ["Buku Tamu", BookUser],
 ] as const;
 
 const bkNav = [
@@ -347,7 +351,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
   return (
     <div className="shell">
@@ -404,6 +408,7 @@ export default function Page() {
           {active === "Data Siswa" && <ModulSiswa />}
           {active === "Data Guru" && <DataGuru />}
           {active === "Piket" && <Piket />}
+          {active === "Buku Tamu" && <BukuTamu bolehAtur={!isPiket} />}
           {active === "Absen Finger" && <AbsenFinger />}
           {active === "Wali Kelas" && <WaliKelas />}
           {active === "Ujian" && <KartuUjian />}
