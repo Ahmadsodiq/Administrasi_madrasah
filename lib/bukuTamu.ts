@@ -21,6 +21,7 @@ export type PengaturanBukuTamu = {
   fitur_statistik: boolean;
   fitur_ekspor: boolean;
   daftar_keperluan: string;
+  gambar_latar: string | null;
 };
 
 export const ATUR_BUKU_TAMU_BAWAAN: PengaturanBukuTamu = {
@@ -43,6 +44,7 @@ export const ATUR_BUKU_TAMU_BAWAAN: PengaturanBukuTamu = {
   fitur_ekspor: true,
   daftar_keperluan:
     "Bertemu Kepala Madrasah\nUrusan Tata Usaha\nWali Murid\nDinas / Instansi\nLainnya",
+  gambar_latar: null,
 };
 
 /** True bila error Supabase karena tabel buku tamu belum dibuat. */

@@ -265,314 +265,409 @@ export default function HalamanTamu() {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const gambarLatar = atur?.gambar_latar || null;
+  const pola =
+    "repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 26px)," +
+    "repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 26px)";
+  const cahaya =
+    "radial-gradient(440px 440px at 88% -6%, rgba(251,191,36,.38), transparent 62%)," +
+    "radial-gradient(540px 540px at -12% 32%, rgba(45,212,191,.30), transparent 62%)," +
+    "radial-gradient(400px 400px at 112% 88%, rgba(251,191,36,.24), transparent 62%)";
+
   return (
-    <main
-      style={{
-        minHeight: "100dvh",
-        background: "var(--background)",
-        padding: "24px 16px 48px",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "flex-start",
-      }}
-    >
-      <section
+    <main style={{ position: "relative", minHeight: "100dvh", overflow: "hidden" }}>
+      {/* Latar: foto madrasah bila diatur admin, selain itu gradasi hijau-emas */}
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+        {gambarLatar ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={gambarLatar}
+              alt=""
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background:
+                  "linear-gradient(180deg, rgba(5,38,22,.58) 0%, rgba(5,38,22,.72) 55%, rgba(4,30,18,.86) 100%)",
+              }}
+            />
+          </>
+        ) : (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(165deg, #052e1b 0%, #14532d 42%, #166534 68%, #0f766e 100%)",
+            }}
+          />
+        )}
+        <div style={{ position: "absolute", inset: 0, background: cahaya }} />
+        <div style={{ position: "absolute", inset: 0, background: pola }} />
+      </div>
+
+      <div
         style={{
-          width: "100%",
+          position: "relative",
           maxWidth: 580,
-          background: "var(--surface)",
-          border: "1px solid var(--border)",
-          borderRadius: 28,
-          padding: "32px 26px",
-          boxShadow: "0 18px 50px rgba(0,0,0,.08)",
+          margin: "0 auto",
+          padding: "38px 16px 36px",
         }}
       >
-        <header style={{ textAlign: "center", marginBottom: 24 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={LOGO_URL}
-            alt="Logo madrasah"
-            style={{ width: 84, height: 84, objectFit: "contain", margin: "0 auto" }}
-          />
+        <header style={{ textAlign: "center", color: "#fff" }}>
+          <span
+            style={{
+              display: "inline-grid",
+              placeItems: "center",
+              width: 96,
+              height: 96,
+              borderRadius: 28,
+              background: "rgba(255,255,255,.96)",
+              boxShadow: "0 16px 40px rgba(0,0,0,.35)",
+              padding: 10,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={LOGO_URL}
+              alt="Logo madrasah"
+              style={{ width: "100%", height: "100%", objectFit: "contain" }}
+            />
+          </span>
           <p
             style={{
-              margin: "14px 0 4px",
-              letterSpacing: ".14em",
+              margin: "18px 0 6px",
+              letterSpacing: ".22em",
               fontSize: 12,
-              fontWeight: 700,
-              color: "var(--accent)",
+              fontWeight: 800,
+              color: "#fbbf24",
             }}
           >
             BUKU TAMU DIGITAL
           </p>
-          <h1 style={{ margin: "0 0 6px", fontSize: 28, lineHeight: 1.2 }}>
+          <h1
+            style={{
+              margin: "0 0 8px",
+              fontSize: 34,
+              lineHeight: 1.15,
+              textShadow: "0 2px 18px rgba(0,0,0,.35)",
+            }}
+          >
             {atur?.judul_sambutan ?? "Selamat Datang"}
           </h1>
-          <p style={{ margin: 0, fontWeight: 600 }}>{NAMA_MADRASAH}</p>
-          <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>
+          <p style={{ margin: 0, fontWeight: 700, letterSpacing: ".02em" }}>
+            {NAMA_MADRASAH}
+          </p>
+          <p style={{ margin: "5px 0 0", fontSize: 14, color: "rgba(255,255,255,.78)" }}>
             {ALAMAT}
           </p>
           {tanggal && (
-            <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>
+            <p style={{ margin: "6px 0 0", fontSize: 14, color: "rgba(255,255,255,.78)" }}>
               {tanggal}
             </p>
           )}
         </header>
 
-        {!atur && !gagalMuat && <p className="muted" style={{ textAlign: "center" }}>Memuat...</p>}
-
-        {(gagalMuat || (atur && !atur.aktif)) && (
-          <div style={{ textAlign: "center", padding: "12px 0 4px" }}>
-            <p style={{ fontWeight: 600, margin: "0 0 6px" }}>
-              Buku tamu sedang tidak aktif
+        <section
+          style={{
+            marginTop: 28,
+            background: "color-mix(in oklab, var(--surface) 97%, transparent)",
+            border: "1px solid rgba(255,255,255,.4)",
+            borderRadius: 28,
+            padding: "26px 24px",
+            boxShadow: "0 24px 60px rgba(0,0,0,.38)",
+          }}
+        >
+          {!atur && !gagalMuat && (
+            <p className="muted" style={{ textAlign: "center", margin: 0 }}>
+              Memuat...
             </p>
-            <p className="muted" style={{ margin: 0 }}>
-              Silakan sampaikan keperluan Anda langsung kepada petugas piket.
-              Terima kasih atas kunjungan Anda.
-            </p>
-          </div>
-        )}
+          )}
 
-        {atur && atur.aktif && terkirim && (
-          <div style={{ textAlign: "center", padding: "8px 0 4px" }}>
-            <span
-              style={{
-                display: "inline-grid",
-                placeItems: "center",
-                width: 72,
-                height: 72,
-                borderRadius: "50%",
-                background: "color-mix(in oklab, var(--success) 16%, var(--surface))",
-                border: "1px solid color-mix(in oklab, var(--success) 45%, var(--border))",
-                color: "var(--success)",
-                marginBottom: 16,
-              }}
-            >
-              <Check size={36} strokeWidth={2.4} />
-            </span>
-            <h2 style={{ margin: "0 0 8px", fontSize: 22 }}>
-              Terima kasih, {terkirim.nama}
-            </h2>
-            <p className="muted" style={{ margin: "0 0 22px" }}>
-              Kunjungan Anda sudah tercatat pukul {terkirim.jam}. Silakan menuju
-              ruang tujuan — petugas kami akan membantu Anda.
-            </p>
-            <button className="secondary" onClick={resetForm} style={{ minHeight: 48, padding: "0 20px" }}>
-              Isi untuk tamu berikutnya
-            </button>
-          </div>
-        )}
+          {(gagalMuat || (atur && !atur.aktif)) && (
+            <div style={{ textAlign: "center", padding: "8px 0 2px" }}>
+              <p style={{ fontWeight: 600, margin: "0 0 6px" }}>
+                Buku tamu sedang tidak aktif
+              </p>
+              <p className="muted" style={{ margin: 0 }}>
+                Silakan sampaikan keperluan Anda langsung kepada petugas piket.
+                Terima kasih atas kunjungan Anda.
+              </p>
+            </div>
+          )}
 
-        {atur && atur.aktif && !terkirim && (
-          <form onSubmit={kirim}>
-            <p className="muted" style={{ textAlign: "center", margin: "0 0 20px" }}>
-              {atur.subjudul}
-            </p>
-            <div style={{ display: "grid", gap: 16 }}>
-              <label className="field">
-                Nama lengkap *
-                <input
-                  required
-                  value={nama}
-                  onChange={(e) => setNama(e.target.value)}
-                  placeholder="Nama Anda"
-                  autoComplete="name"
-                />
-              </label>
-
-              {atur.kolom_instansi && (
-                <label className="field">
-                  Asal instansi
-                  <input
-                    value={instansi}
-                    onChange={(e) => setInstansi(e.target.value)}
-                    placeholder="Sekolah / lembaga / umum"
-                    autoComplete="organization"
-                  />
-                </label>
-              )}
-
-              {atur.kolom_alamat && (
-                <label className="field">
-                  Alamat
-                  <input
-                    value={alamat}
-                    onChange={(e) => setAlamat(e.target.value)}
-                    placeholder="Alamat Anda"
-                    autoComplete="street-address"
-                  />
-                </label>
-              )}
-
-              {atur.kolom_telepon && (
-                <label className="field">
-                  Nomor HP / WhatsApp
-                  <input
-                    inputMode="tel"
-                    value={telepon}
-                    onChange={(e) => setTelepon(e.target.value)}
-                    placeholder="08xxxxxxxxxx"
-                    autoComplete="tel"
-                  />
-                </label>
-              )}
-
-              {atur.kolom_keperluan && (
-                <label className="field">
-                  Keperluan
-                  <select value={keperluan} onChange={(e) => setKeperluan(e.target.value)}>
-                    {pilihanKeperluan.map((k) => (
-                      <option key={k} value={k}>
-                        {k}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              {atur.kolom_keperluan && /lainnya/i.test(keperluan) && (
-                <label className="field">
-                  Sebutkan keperluan Anda
-                  <input
-                    value={keperluanLain}
-                    onChange={(e) => setKeperluanLain(e.target.value)}
-                    placeholder="Tulis keperluan Anda"
-                  />
-                </label>
-              )}
-
-              {atur.kolom_bertemu && (
-                <label className="field">
-                  Bertemu siapa
-                  <input
-                    value={bertemu}
-                    onChange={(e) => setBertemu(e.target.value)}
-                    placeholder="Nama guru / bagian yang dituju"
-                  />
-                </label>
-              )}
-
-              {atur.kolom_rombongan && (
-                <label className="field">
-                  Jumlah rombongan (orang)
-                  <input
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={rombongan}
-                    onChange={(e) => setRombongan(e.target.value)}
-                  />
-                </label>
-              )}
-
-              {atur.kolom_catatan && (
-                <label className="field">
-                  Catatan tambahan
-                  <textarea
-                    value={catatan}
-                    onChange={(e) => setCatatan(e.target.value)}
-                    rows={3}
-                    placeholder="Catatan bila ada"
-                  />
-                </label>
-              )}
-
-              {atur.kolom_foto && (
-                <div>
-                  <span style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
-                    Foto tamu
-                  </span>
-                  <input
-                    ref={fotoInput}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    hidden
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) pilihFoto(f);
-                      e.target.value = "";
-                    }}
-                  />
-                  {foto ? (
-                    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={foto}
-                        alt="Foto tamu"
-                        style={{
-                          width: 120,
-                          height: 120,
-                          objectFit: "cover",
-                          borderRadius: 16,
-                          border: "1px solid var(--border)",
-                        }}
-                      />
-                      <div style={{ display: "grid", gap: 8 }}>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => fotoInput.current?.click()}
-                        >
-                          <Camera size={16} /> Foto ulang
-                        </button>
-                        <button type="button" className="ghost" onClick={() => setFoto(null)}>
-                          <Trash2 size={15} /> Hapus foto
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => fotoInput.current?.click()}
-                      style={{ minHeight: 48, padding: "0 18px" }}
-                    >
-                      <Camera size={17} /> Ambil foto
-                    </button>
-                  )}
-                  <small className="muted" style={{ display: "block", marginTop: 6 }}>
-                    Boleh dilewati bila tidak berkenan.
-                  </small>
-                </div>
-              )}
-
-              {atur.kolom_tanda_tangan && (
-                <div>
-                  <span style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
-                    Tanda tangan *
-                  </span>
-                  <PadTandaTangan onChange={setTandaTangan} />
-                </div>
-              )}
-
-              {galat && (
-                <p
-                  role="alert"
-                  style={{
-                    margin: 0,
-                    padding: "12px 14px",
-                    borderRadius: 12,
-                    background: "color-mix(in oklab, var(--danger, #dc2626) 12%, var(--surface))",
-                    border: "1px solid color-mix(in oklab, var(--danger, #dc2626) 40%, var(--border))",
-                  }}
-                >
-                  {galat}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="primary"
-                disabled={mengirim}
-                style={{ minHeight: 54, fontSize: 16, borderRadius: 16 }}
+          {atur && atur.aktif && terkirim && (
+            <div style={{ textAlign: "center", padding: "6px 0 2px" }}>
+              <span
+                style={{
+                  display: "inline-grid",
+                  placeItems: "center",
+                  width: 72,
+                  height: 72,
+                  borderRadius: "50%",
+                  background: "color-mix(in oklab, var(--success) 16%, var(--surface))",
+                  border: "1px solid color-mix(in oklab, var(--success) 45%, var(--border))",
+                  color: "var(--success)",
+                  marginBottom: 16,
+                }}
               >
-                <Send size={17} /> {mengirim ? "Mengirim..." : "Kirim Buku Tamu"}
+                <Check size={36} strokeWidth={2.4} />
+              </span>
+              <h2 style={{ margin: "0 0 8px", fontSize: 22 }}>
+                Terima kasih, {terkirim.nama}
+              </h2>
+              <p className="muted" style={{ margin: "0 0 22px" }}>
+                Kunjungan Anda sudah tercatat pukul {terkirim.jam}. Silakan menuju
+                ruang tujuan — petugas kami akan membantu Anda.
+              </p>
+              <button
+                className="secondary"
+                onClick={resetForm}
+                style={{ minHeight: 48, padding: "0 20px" }}
+              >
+                Isi untuk tamu berikutnya
               </button>
             </div>
-          </form>
-        )}
-      </section>
+          )}
+
+          {atur && atur.aktif && !terkirim && (
+            <form onSubmit={kirim}>
+              <p className="muted" style={{ textAlign: "center", margin: "0 0 20px" }}>
+                {atur.subjudul}
+              </p>
+              <div style={{ display: "grid", gap: 16 }}>
+                <label className="field">
+                  Nama lengkap *
+                  <input
+                    required
+                    value={nama}
+                    onChange={(e) => setNama(e.target.value)}
+                    placeholder="Nama Anda"
+                    autoComplete="name"
+                  />
+                </label>
+
+                {atur.kolom_instansi && (
+                  <label className="field">
+                    Asal instansi
+                    <input
+                      value={instansi}
+                      onChange={(e) => setInstansi(e.target.value)}
+                      placeholder="Sekolah / lembaga / umum"
+                      autoComplete="organization"
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_alamat && (
+                  <label className="field">
+                    Alamat
+                    <input
+                      value={alamat}
+                      onChange={(e) => setAlamat(e.target.value)}
+                      placeholder="Alamat Anda"
+                      autoComplete="street-address"
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_telepon && (
+                  <label className="field">
+                    Nomor HP / WhatsApp
+                    <input
+                      inputMode="tel"
+                      value={telepon}
+                      onChange={(e) => setTelepon(e.target.value)}
+                      placeholder="08xxxxxxxxxx"
+                      autoComplete="tel"
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_keperluan && (
+                  <label className="field">
+                    Keperluan
+                    <select value={keperluan} onChange={(e) => setKeperluan(e.target.value)}>
+                      {pilihanKeperluan.map((k) => (
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {atur.kolom_keperluan && /lainnya/i.test(keperluan) && (
+                  <label className="field">
+                    Sebutkan keperluan Anda
+                    <input
+                      value={keperluanLain}
+                      onChange={(e) => setKeperluanLain(e.target.value)}
+                      placeholder="Tulis keperluan Anda"
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_bertemu && (
+                  <label className="field">
+                    Bertemu siapa
+                    <input
+                      value={bertemu}
+                      onChange={(e) => setBertemu(e.target.value)}
+                      placeholder="Nama guru / bagian yang dituju"
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_rombongan && (
+                  <label className="field">
+                    Jumlah rombongan (orang)
+                    <input
+                      type="number"
+                      min={1}
+                      max={200}
+                      value={rombongan}
+                      onChange={(e) => setRombongan(e.target.value)}
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_catatan && (
+                  <label className="field">
+                    Catatan tambahan
+                    <textarea
+                      value={catatan}
+                      onChange={(e) => setCatatan(e.target.value)}
+                      rows={3}
+                      placeholder="Catatan bila ada"
+                    />
+                  </label>
+                )}
+
+                {atur.kolom_foto && (
+                  <div>
+                    <span style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+                      Foto tamu
+                    </span>
+                    <input
+                      ref={fotoInput}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) pilihFoto(f);
+                        e.target.value = "";
+                      }}
+                    />
+                    {foto ? (
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={foto}
+                          alt="Foto tamu"
+                          style={{
+                            width: 120,
+                            height: 120,
+                            objectFit: "cover",
+                            borderRadius: 16,
+                            border: "1px solid var(--border)",
+                          }}
+                        />
+                        <div style={{ display: "grid", gap: 8 }}>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => fotoInput.current?.click()}
+                          >
+                            <Camera size={16} /> Foto ulang
+                          </button>
+                          <button
+                            type="button"
+                            className="ghost"
+                            onClick={() => setFoto(null)}
+                          >
+                            <Trash2 size={15} /> Hapus foto
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => fotoInput.current?.click()}
+                        style={{ minHeight: 48, padding: "0 18px" }}
+                      >
+                        <Camera size={17} /> Ambil foto
+                      </button>
+                    )}
+                    <small className="muted" style={{ display: "block", marginTop: 6 }}>
+                      Boleh dilewati bila tidak berkenan.
+                    </small>
+                  </div>
+                )}
+
+                {atur.kolom_tanda_tangan && (
+                  <div>
+                    <span style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+                      Tanda tangan *
+                    </span>
+                    <PadTandaTangan onChange={setTandaTangan} />
+                  </div>
+                )}
+
+                {galat && (
+                  <p
+                    role="alert"
+                    style={{
+                      margin: 0,
+                      padding: "12px 14px",
+                      borderRadius: 12,
+                      background:
+                        "color-mix(in oklab, var(--danger, #dc2626) 12%, var(--surface))",
+                      border:
+                        "1px solid color-mix(in oklab, var(--danger, #dc2626) 40%, var(--border))",
+                    }}
+                  >
+                    {galat}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={mengirim}
+                  style={{ minHeight: 54, fontSize: 16, borderRadius: 16 }}
+                >
+                  <Send size={17} /> {mengirim ? "Mengirim..." : "Kirim Buku Tamu"}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <p
+          style={{
+            textAlign: "center",
+            color: "rgba(255,255,255,.72)",
+            fontSize: 13,
+            margin: "20px 0 0",
+          }}
+        >
+          {NAMA_MADRASAH}
+        </p>
+      </div>
     </main>
   );
 }

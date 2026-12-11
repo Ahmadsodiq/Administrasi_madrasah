@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Copy,
   Download,
   Eye,
+  ImagePlus,
   LogOut,
   Pencil,
   Plus,
@@ -176,6 +177,8 @@ export default function BukuTamu({ bolehAtur = false }: { bolehAtur?: boolean })
   const [menyimpan, setMenyimpan] = useState(false);
 
   const [draf, setDraf] = useState<PengaturanBukuTamu | null>(null);
+  const [mengunggahLatar, setMengunggahLatar] = useState(false);
+  const latarInput = useRef<HTMLInputElement>(null);
   const [linkTamu, setLinkTamu] = useState("");
   const [tersalin, setTersalin] = useState(false);
 
@@ -462,6 +465,45 @@ export default function BukuTamu({ bolehAtur = false }: { bolehAtur?: boolean })
     }
     setAtur(draf);
     setMsg("Pengaturan buku tamu disimpan.");
+  }
+
+  async function unggahLatar(file: File) {
+    if (!draf) return;
+    setMengunggahLatar(true);
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("gambar"));
+        img.src = url;
+      });
+      const maks = 1600;
+      const skala = Math.min(1, maks / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * skala));
+      c.height = Math.max(1, Math.round(img.height * skala));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        c.toBlob(resolve, "image/jpeg", 0.82)
+      );
+      if (!blob) throw new Error("gambar");
+      const path = `latar-${Date.now()}.jpg`;
+      const { error } = await db.storage
+        .from("buku-tamu")
+        .upload(path, blob, { contentType: "image/jpeg", upsert: true });
+      if (error) throw error;
+      const { data } = db.storage.from("buku-tamu").getPublicUrl(path);
+      setDraf({ ...draf, gambar_latar: data.publicUrl });
+      setMsg("Gambar latar terunggah. Jangan lupa klik Simpan pengaturan.");
+    } catch (e: any) {
+      setMsg(
+        `Gagal mengunggah gambar latar: ${e?.message ?? e}. ` +
+          "Pastikan file supabase/buku_tamu.sql versi terbaru sudah dijalankan di Supabase."
+      );
+    }
+    setMengunggahLatar(false);
   }
 
   function cetakQr() {
@@ -1012,6 +1054,62 @@ export default function BukuTamu({ bolehAtur = false }: { bolehAtur?: boolean })
                     </button>
                   </div>
                 </div>
+              </div>
+
+              <h3 style={{ margin: "22px 0 6px" }}>Gambar latar halaman tamu</h3>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Foto madrasah sebagai latar halaman tamu agar lebih menarik.
+                Tanpa foto pun latarnya sudah berwarna hijau-emas.
+              </p>
+              <input
+                ref={latarInput}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) unggahLatar(f);
+                  e.target.value = "";
+                }}
+              />
+              {draf.gambar_latar && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={draf.gambar_latar}
+                  alt="Gambar latar halaman tamu"
+                  style={{
+                    width: "100%",
+                    maxWidth: 340,
+                    height: 150,
+                    objectFit: "cover",
+                    borderRadius: 14,
+                    border: "1px solid var(--border)",
+                    display: "block",
+                    marginBottom: 10,
+                  }}
+                />
+              )}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  className="secondary"
+                  onClick={() => latarInput.current?.click()}
+                  disabled={mengunggahLatar}
+                >
+                  <ImagePlus size={16} />
+                  {mengunggahLatar
+                    ? "Mengunggah..."
+                    : draf.gambar_latar
+                      ? "Ganti gambar latar"
+                      : "Unggah gambar latar"}
+                </button>
+                {draf.gambar_latar && (
+                  <button
+                    className="ghost"
+                    onClick={() => setDraf({ ...draf, gambar_latar: null })}
+                  >
+                    <Trash2 size={15} /> Hapus latar
+                  </button>
+                )}
               </div>
             </div>
 

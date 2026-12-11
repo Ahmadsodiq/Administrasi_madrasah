@@ -50,6 +50,8 @@ create table if not exists public.buku_tamu_pengaturan (
   fitur_ekspor boolean not null default true,
   -- Pilihan keperluan, satu baris satu pilihan
   daftar_keperluan text not null default E'Bertemu Kepala Madrasah\nUrusan Tata Usaha\nWali Murid\nDinas / Instansi\nLainnya',
+  -- URL gambar latar halaman tamu (kosong = latar bawaan)
+  gambar_latar text,
   updated_at timestamptz not null default now(),
   constraint buku_tamu_pengaturan_satu_baris check (id = 1)
 );
@@ -99,3 +101,42 @@ create policy "petugas akses penuh pengaturan buku tamu"
   to authenticated
   using (true)
   with check (true);
+
+-- ------------------------------------------------------------
+-- Gambar latar halaman tamu (diunggah admin dari Pengaturan)
+-- ------------------------------------------------------------
+alter table public.buku_tamu_pengaturan
+  add column if not exists gambar_latar text;
+
+insert into storage.buckets (id, name, public)
+values ('buku-tamu', 'buku-tamu', true)
+on conflict (id) do nothing;
+
+drop policy if exists "gambar buku tamu bisa dilihat publik" on storage.objects;
+create policy "gambar buku tamu bisa dilihat publik"
+  on storage.objects
+  for select
+  to public
+  using (bucket_id = 'buku-tamu');
+
+drop policy if exists "petugas unggah gambar buku tamu" on storage.objects;
+create policy "petugas unggah gambar buku tamu"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (bucket_id = 'buku-tamu');
+
+drop policy if exists "petugas ubah gambar buku tamu" on storage.objects;
+create policy "petugas ubah gambar buku tamu"
+  on storage.objects
+  for update
+  to authenticated
+  using (bucket_id = 'buku-tamu')
+  with check (bucket_id = 'buku-tamu');
+
+drop policy if exists "petugas hapus gambar buku tamu" on storage.objects;
+create policy "petugas hapus gambar buku tamu"
+  on storage.objects
+  for delete
+  to authenticated
+  using (bucket_id = 'buku-tamu');
