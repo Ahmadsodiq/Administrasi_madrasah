@@ -23,23 +23,34 @@ import {
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import ModulSiswa from "../components/ModulSiswa";
-import ModulBK from "../components/ModulBK";
-import ModulSurat from "../components/ModulSurat";
-import PengaturanSurat from "../components/PengaturanSurat";
-import DataGuru from "../components/DataGuru";
-import Piket from "../components/Piket";
+import dynamic from "next/dynamic";
 import PengingatPiket from "../components/PengingatPiket";
-import WaliKelas from "../components/WaliKelas";
-import KartuUjian from "../components/KartuUjian";
-import RaporAsts from "../components/RaporAsts";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
-import AbsenFinger from "../components/AbsenFinger";
 import KalenderAgenda from "../components/KalenderAgenda";
-import Ekstrakurikuler from "../components/Ekstrakurikuler";
-import BukuTamu from "../components/BukuTamu";
+
+// Menu dimuat terpisah saat pertama kali dibuka, supaya muatan awal
+// aplikasi ringan di koneksi yang tidak terlalu bagus.
+const MemuatMenu = () => (
+  <section className="panel">
+    <p className="muted" style={{ margin: 0 }}>
+      Memuat menu...
+    </p>
+  </section>
+);
+const ModulSiswa = dynamic(() => import("../components/ModulSiswa"), { loading: MemuatMenu });
+const ModulBK = dynamic(() => import("../components/ModulBK"), { loading: MemuatMenu });
+const ModulSurat = dynamic(() => import("../components/ModulSurat"), { loading: MemuatMenu });
+const PengaturanSurat = dynamic(() => import("../components/PengaturanSurat"), { loading: MemuatMenu });
+const DataGuru = dynamic(() => import("../components/DataGuru"), { loading: MemuatMenu });
+const Piket = dynamic(() => import("../components/Piket"), { loading: MemuatMenu });
+const WaliKelas = dynamic(() => import("../components/WaliKelas"), { loading: MemuatMenu });
+const KartuUjian = dynamic(() => import("../components/KartuUjian"), { loading: MemuatMenu });
+const RaporAsts = dynamic(() => import("../components/RaporAsts"), { loading: MemuatMenu });
+const AbsenFinger = dynamic(() => import("../components/AbsenFinger"), { loading: MemuatMenu });
+const Ekstrakurikuler = dynamic(() => import("../components/Ekstrakurikuler"), { loading: MemuatMenu });
+const BukuTamu = dynamic(() => import("../components/BukuTamu"), { loading: MemuatMenu });
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -119,6 +130,19 @@ export default function Page() {
     pelanggaran: 0,
     layanan: 0,
   });
+
+  // Menu yang pernah dibuka tetap hidup (disembunyikan), jadi kembali
+  // ke menu itu tidak memuat ulang data dari server.
+  const [pernahDibuka, setPernahDibuka] = useState<string[]>(["Dashboard"]);
+  useEffect(() => {
+    const kunci =
+      active === "Dashboard" || active === "Dashboard BK"
+        ? "Dashboard"
+        : bkViews.includes(active)
+          ? "BK"
+          : active;
+    setPernahDibuka((xs) => (xs.includes(kunci) ? xs : [...xs, kunci]));
+  }, [active]);
 
   const userId = session?.user.id;
 
@@ -353,6 +377,19 @@ export default function Page() {
   const known =
     active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
 
+  // Bungkus tampilan menu: hanya dirender setelah pertama dibuka,
+  // sesudah itu disembunyikan (bukan dibuang) saat pindah menu.
+  const bungkus = (kunci: string, tampil: boolean, isi: React.ReactNode, dash = false) =>
+    pernahDibuka.includes(kunci) ? (
+      <div
+        key={kunci}
+        className={dash ? "view dash" : "view"}
+        style={tampil ? undefined : { display: "none" }}
+      >
+        {isi}
+      </div>
+    ) : null;
+
   return (
     <div className="shell">
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
@@ -404,21 +441,25 @@ export default function Page() {
 
         {["admin", "kepala_madrasah", "tu", "piket"].includes(profile.role ?? "") && <PengingatPiket />}
 
-        <div className={isDashboard ? "view dash" : "view"} key={active}>
-          {active === "Data Siswa" && <ModulSiswa />}
-          {active === "Data Guru" && <DataGuru />}
-          {active === "Piket" && <Piket />}
-          {active === "Buku Tamu" && <BukuTamu bolehAtur={!isPiket} />}
-          {active === "Absen Finger" && <AbsenFinger />}
-          {active === "Wali Kelas" && <WaliKelas />}
-          {active === "Ujian" && <KartuUjian />}
-          {active === "Rapor ASTS" && <RaporAsts />}
-          {active === "Ekstrakurikuler" && <Ekstrakurikuler />}
-          {bkViews.includes(active) && <ModulBK view={active} />}
-          {active === "Persuratan" && <ModulSurat />}
-          {active === "Nomor & Klasifikasi" && <PengaturanSurat />}
-
-          {isDashboard && (
+        {bungkus("Data Siswa", active === "Data Siswa", <ModulSiswa />)}
+        {bungkus("Data Guru", active === "Data Guru", <DataGuru />)}
+        {bungkus("Piket", active === "Piket", <Piket />)}
+        {bungkus("Buku Tamu", active === "Buku Tamu", <BukuTamu bolehAtur={!isPiket} />)}
+        {bungkus("Absen Finger", active === "Absen Finger", <AbsenFinger />)}
+        {bungkus("Wali Kelas", active === "Wali Kelas", <WaliKelas />)}
+        {bungkus("Ujian", active === "Ujian", <KartuUjian />)}
+        {bungkus("Rapor ASTS", active === "Rapor ASTS", <RaporAsts />)}
+        {bungkus("Ekstrakurikuler", active === "Ekstrakurikuler", <Ekstrakurikuler />)}
+        {bungkus(
+          "BK",
+          bkViews.includes(active),
+          <ModulBK view={bkViews.includes(active) ? active : "BK"} />
+        )}
+        {bungkus("Persuratan", active === "Persuratan", <ModulSurat />)}
+        {bungkus("Nomor & Klasifikasi", active === "Nomor & Klasifikasi", <PengaturanSurat />)}
+        {bungkus(
+          "Dashboard",
+          isDashboard,
             <>
               <section className="greeting">
                 <h2>Selamat datang, {profile.nama_lengkap?.split(" ")[0] || "Pengguna"}</h2>
@@ -465,17 +506,19 @@ export default function Page() {
                 </div>
               </div>
             </>
-          )}
-
-          {!isDashboard && !known && (
+          ,
+          true
+        )}
+        {!isDashboard && !known && (
+          <div className="view">
             <section className="panel">
               <div className="empty">
                 <b>{labelHalaman}</b>
                 <p>Modul ini belum tersedia.</p>
               </div>
             </section>
-          )}
-        </div>
+          </div>
+        )}
       </main>
     </div>
   );
