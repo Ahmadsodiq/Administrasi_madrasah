@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Download, Pencil, Plus, Printer, Settings2, Trash2, Upload, X } from "lucide-react";
+import { Download, Pencil, PenLine, Plus, Printer, Settings2, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import Notice from "./Notice";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -141,19 +141,6 @@ export default function JadwalPengawas({
   const [rows, setRows] = useState<Baris[]>([]);
   const [guru, setGuru] = useState<string[]>([]);
   const [atur, setAtur] = useState<Pengaturan>(PENGATURAN_AWAL);
-  // Nama pengawas tercetak di sel daftar hadir (bawaan kosong seperti format lembaga).
-  const [namaDiSel, setNamaDiSel] = useState(false);
-  useEffect(() => {
-    try {
-      setNamaDiSel(localStorage.getItem("jp-nama-di-sel") === "1");
-    } catch {}
-  }, []);
-  function ubahNamaDiSel(v: boolean) {
-    setNamaDiSel(v);
-    try {
-      localStorage.setItem("jp-nama-di-sel", v ? "1" : "0");
-    } catch {}
-  }
   const [tampilAtur, setTampilAtur] = useState(false);
   const [filterTanggal, setFilterTanggal] = useState("");
   const [loading, setLoading] = useState(true);
@@ -419,9 +406,9 @@ export default function JadwalPengawas({
   }
 
   // Cetak daftar hadir pengawas format lembaga: matriks hari/sesi x kelas,
-  // sel untuk TTD + nama manual (nama bisa dicetak lewat saklar).
+  // sel untuk TTD + nama manual. Tombol TTD Pengawas mencetak nama pengawas di sel;
   // Maksimal 3 hari per lembar F4 landscape, baris dibuat tinggi memenuhi lembar.
-  function cetak() {
+  function cetak(denganNama: boolean) {
     if (!kelompok.length) {
       setMsg("Tidak ada jadwal untuk dicetak.");
       return;
@@ -453,7 +440,7 @@ export default function JadwalPengawas({
                 const sel = kolomKelas
                   .map((k) => {
                     const r = g.isi.find((x) => x.kelas === k);
-                    return `<td class="sel" style="height:${tinggi.toFixed(2)}cm">${namaDiSel && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
+                    return `<td class="sel" style="height:${tinggi.toFixed(2)}cm">${denganNama && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
                   })
                   .join("");
                 const kepalaBaris =
@@ -558,8 +545,11 @@ table.dh td.sel span{font-size:7pt;line-height:1.2;display:block}
               />
             </>
           )}
-          <button className="secondary" onClick={cetak} disabled={!kelompok.length}>
-            <Printer size={16} /> Cetak jadwal
+          <button className="secondary" onClick={() => cetak(false)} disabled={!kelompok.length}>
+            <Printer size={16} /> Cetak daftar hadir
+          </button>
+          <button className="secondary" onClick={() => cetak(true)} disabled={!kelompok.length}>
+            <PenLine size={16} /> TTD Pengawas
           </button>
           <button className="secondary" onClick={() => setTampilAtur((v) => !v)} aria-expanded={tampilAtur}>
             <Settings2 size={16} /> Pengaturan
@@ -576,12 +566,6 @@ table.dh td.sel span{font-size:7pt;line-height:1.2;display:block}
               ket="Tampil di tabel jadwal."
               on={atur.kolom_mapel}
               onChange={(v) => simpanAtur({ ...atur, kolom_mapel: v })}
-            />
-            <Saklar
-              label="Nama pengawas di sel cetakan"
-              ket="Mati: sel daftar hadir kosong seperti format lembaga. Hidup: nama pengawas tercetak kecil di sel, tinggal TTD."
-              on={namaDiSel}
-              onChange={ubahNamaDiSel}
             />
             <Saklar
               label="Fitur Import Excel"
