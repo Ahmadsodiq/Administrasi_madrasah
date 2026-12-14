@@ -9,6 +9,7 @@ import Notice from "./Notice";
 import { esc } from "../lib/cetak";
 import { LOGO_URL } from "../lib/identitas";
 import { kepalaAktif } from "../lib/kepala";
+import JadwalPengawas from "./JadwalPengawas";
 
 const db = supabase();
 
@@ -34,6 +35,7 @@ const TAMPILAN = [
   { key: "kartu", label: "Kartu Ujian" },
   { key: "daftar", label: "Daftar Hadir" },
   { key: "meja", label: "Nomor Meja" },
+  { key: "pengawas", label: "Jadwal Pengawas" },
 ];
 
 // Pilihan gaya kartu ujian (warna aksen: pita, ikon, garis, bilah bawah).
@@ -213,7 +215,7 @@ export default function KartuUjian() {
   const [tgl, setTgl] = useState("");
   const kepala = kepalaAktif();
   const [kertas, setKertas] = useState<KodeKertas>("A4");
-  const [tampilan, setTampilan] = useState<"kartu" | "daftar" | "meja">("kartu");
+  const [tampilan, setTampilan] = useState<"kartu" | "daftar" | "meja" | "pengawas">("kartu");
   const [gaya, setGaya] = useState<GayaKartu>("hijau");
   const [ruang, setRuang] = useState("");
   const [mapel, setMapel] = useState("");
@@ -406,9 +408,12 @@ ${kartuCss(warnaGaya)}
   }
 
   // Judul, keterangan, dan tombol cetak mengikuti tampilan yang sedang dibuka.
-  const judulTampilan = tampilan === "daftar" ? "Daftar hadir" : tampilan === "meja" ? "Nomor meja" : "Kartu ujian";
+  const judulTampilan =
+    tampilan === "daftar" ? "Daftar hadir" : tampilan === "meja" ? "Nomor meja" : tampilan === "pengawas" ? "Jadwal pengawas" : "Kartu ujian";
   const ketTampilan =
-    tampilan === "daftar"
+    tampilan === "pengawas"
+      ? `Jadwal pengawas ${info.label}: satu pengawas per kelas. Isi manual atau import dari Excel, lalu cetak lembarnya untuk ditandatangani manual oleh pengawas.`
+      : tampilan === "daftar"
       ? `Daftar hadir dan daftar nilai ${info.label}. Satu kelas dicetak di satu kertas. Ruang terisi otomatis sesuai urutan kelas (7A = 01, 7B = 02, dst).`
       : tampilan === "meja"
         ? `Kartu meja ${info.label}, ukuran 8,7 x 5,4 cm. Berisi nama, kelas, dan nomor ruang/meja. Cetak ${susunan(kertas, UKURAN_KARTU.meja).per} kartu per lembar ${kertas}.`
@@ -427,7 +432,7 @@ ${kartuCss(warnaGaya)}
           <p className="muted">{ketTampilan}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {tampilan === "daftar" ? (
+          {tampilan === "pengawas" ? null : tampilan === "daftar" ? (
             <Button onClick={cetakDaftar} disabled={!daftarData.length}>
               <Printer size={16} /> Cetak daftar
             </Button>
@@ -445,10 +450,19 @@ ${kartuCss(warnaGaya)}
 
       <Notice message={msg} onDismiss={() => setMsg("")} />
 
-      <NavTabs tabs={TAMPILAN} value={tampilan} onChange={(v) => setTampilan(v as "kartu" | "daftar" | "meja")} label="Bagian ujian" />
+      <NavTabs tabs={TAMPILAN} value={tampilan} onChange={(v) => setTampilan(v as "kartu" | "daftar" | "meja" | "pengawas")} label="Bagian ujian" />
       <NavTabs tabs={JENIS.map((j) => ({ key: j.key, label: j.label }))} value={jenis} onChange={setJenis} label="Jenis ujian" />
 
-      {tampilan === "daftar" ? (
+      {tampilan === "pengawas" ? (
+        <JadwalPengawas
+          jenis={jenis}
+          jenisPenuh={info.penuh}
+          semester={semester}
+          onSemester={setSemester}
+          tp={tp}
+          daftarKelas={kelas.map((k) => k.nama_kelas)}
+        />
+      ) : tampilan === "daftar" ? (
         <>
           <div className="studentPanel" style={{ marginBottom: 16 }}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
