@@ -437,12 +437,22 @@ export default function JadwalPengawas({
             const hari = HARI[new Date(y, m - 1, d).getDay()];
             return grup
               .map((g, gi) => {
-                const sel = kolomKelas
-                  .map((k) => {
-                    const r = g.isi.find((x) => x.kelas === k);
-                    return `<td class="sel" style="height:${tinggi.toFixed(2)}cm">${denganNama && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
-                  })
-                  .join("");
+                // Sesi bersama (mis. Sabtu Kompetensi Program Unggulan): semua kelas
+                // mapel dan pengawasnya sama, jadi selnya digabung satu baris penuh
+                // seperti format lembaga, bukan nama yang sama diulang 17 kali.
+                const bersama =
+                  g.isi.length >= kolomKelas.length &&
+                  new Set(g.isi.map((r) => r.pengawas)).size === 1 &&
+                  new Set(g.isi.map((r) => r.mapel || "")).size === 1 &&
+                  Boolean(g.isi[0]?.mapel);
+                const sel = bersama
+                  ? `<td class="sel bersama" colspan="${kolomKelas.length}" style="height:${tinggi.toFixed(2)}cm"><span>${esc(g.isi[0].mapel || "")} — ${esc(g.isi[0].pengawas)}</span></td>`
+                  : kolomKelas
+                      .map((k) => {
+                        const r = g.isi.find((x) => x.kelas === k);
+                        return `<td class="sel" style="height:${tinggi.toFixed(2)}cm">${denganNama && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
+                      })
+                      .join("");
                 const kepalaBaris =
                   gi === 0
                     ? `<td class="no" rowspan="${grup.length}">${li * 3 + ti + 1}</td><td class="hari" rowspan="${grup.length}">${esc(hari)}<br/><br/>${d} ${BLN[m - 1]} ${y}</td>`
@@ -473,6 +483,8 @@ table.dh td.no,table.dh td.hari{font-weight:700;font-size:9.5pt}
 table.dh td.jam{font-weight:700;font-size:9pt}
 table.dh td.sel{vertical-align:top;text-align:left}
 table.dh td.sel span{font-size:7pt;line-height:1.2;display:block}
+table.dh td.sel.bersama{vertical-align:middle;text-align:center}
+table.dh td.sel.bersama span{font-size:10pt;font-weight:700}
 `;
     bukaCetak(`Daftar Hadir Pengawas ${jenis}`, body, css, false);
   }
