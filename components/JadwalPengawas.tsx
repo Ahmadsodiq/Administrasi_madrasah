@@ -419,7 +419,8 @@ export default function JadwalPengawas({
   }
 
   // Cetak daftar hadir pengawas format lembaga: matriks hari/sesi x kelas,
-  // sel kosong untuk TTD + nama manual (nama bisa dicetak lewat saklar).
+  // sel untuk TTD + nama manual (nama bisa dicetak lewat saklar).
+  // Maksimal 3 hari per lembar F4 landscape, baris dibuat tinggi memenuhi lembar.
   function cetak() {
     if (!kelompok.length) {
       setMsg("Tidak ada jadwal untuk dicetak.");
@@ -433,38 +434,46 @@ export default function JadwalPengawas({
       if (!perTanggal.has(g.tanggal)) perTanggal.set(g.tanggal, []);
       perTanggal.get(g.tanggal)!.push(g);
     });
-    let no = 0;
-    const baris = [...perTanggal.entries()]
-      .map(([tanggal, grup]) => {
-        no += 1;
-        const [y, m, d] = tanggal.split("-").map(Number);
-        const hari = HARI[new Date(y, m - 1, d).getDay()];
-        return grup
-          .map((g, gi) => {
-            const sel = kolomKelas
-              .map((k) => {
-                const r = g.isi.find((x) => x.kelas === k);
-                return `<td class="sel">${namaDiSel && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
+    const entri = [...perTanggal.entries()];
+    const lembar: (typeof entri)[] = [];
+    for (let i = 0; i < entri.length; i += 3) lembar.push(entri.slice(i, i + 3));
+    const kepalaTabel = `<thead><tr><th>NO</th><th>HARI / TANGGAL</th><th>JAM</th><th class="label">TTD<br/>Nama</th>${kolomKelas
+      .map((k) => `<th>${esc(k.replace(/^(\d)([A-Z])$/, "$1 $2"))}</th>`)
+      .join("")}</tr></thead>`;
+    const body = lembar
+      .map((isiLembar, li) => {
+        const jumlahBaris = isiLembar.reduce((n, [, grup]) => n + grup.length, 0);
+        const tinggi = Math.max(1.55, Math.min(2.6, 16.6 / Math.max(1, jumlahBaris)));
+        const baris = isiLembar
+          .map(([tanggal, grup], ti) => {
+            const [y, m, d] = tanggal.split("-").map(Number);
+            const hari = HARI[new Date(y, m - 1, d).getDay()];
+            return grup
+              .map((g, gi) => {
+                const sel = kolomKelas
+                  .map((k) => {
+                    const r = g.isi.find((x) => x.kelas === k);
+                    return `<td class="sel" style="height:${tinggi.toFixed(2)}cm">${namaDiSel && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
+                  })
+                  .join("");
+                const kepalaBaris =
+                  gi === 0
+                    ? `<td class="no" rowspan="${grup.length}">${li * 3 + ti + 1}</td><td class="hari" rowspan="${grup.length}">${esc(hari)}<br/><br/>${d} ${BLN[m - 1]} ${y}</td>`
+                    : "";
+                return `<tr>${kepalaBaris}<td class="jam">${esc(g.sesi)}</td><td class="label">TTD<br/>Nama</td>${sel}</tr>`;
               })
               .join("");
-            const kepalaBaris =
-              gi === 0
-                ? `<td class="no" rowspan="${grup.length}">${no}</td><td class="hari" rowspan="${grup.length}">${esc(hari)}<br/><br/>${d} ${BLN[m - 1]} ${y}</td>`
-                : "";
-            return `<tr>${kepalaBaris}<td class="jam">${esc(g.sesi)}</td><td class="label">TTD<br/>Nama</td>${sel}</tr>`;
           })
           .join("");
+        return `<div class="lembar${li === lembar.length - 1 ? " akhir" : ""}"><div class="jd">DAFTAR HADIR PENGAWAS ${esc(jenis)} MTs. &quot;UNGGULAN&quot; AL QODIRI I JEMBER<br/>TAHUN PELAJARAN ${esc(tp || "....................")}</div>
+<table class="dh">${kepalaTabel}<tbody>${baris}</tbody></table></div>`;
       })
       .join("");
-    const body = `<div class="jd">DAFTAR HADIR PENGAWAS ${esc(jenis)} MTs. &quot;UNGGULAN&quot; AL QODIRI I JEMBER<br/>TAHUN PELAJARAN ${esc(tp || "....................")}</div>
-<table class="dh">
-<thead><tr><th>NO</th><th>HARI / TANGGAL</th><th>JAM</th><th class="label">TTD<br/>Nama</th>${kolomKelas
-      .map((k) => `<th>${esc(k.replace(/^(\d)([A-Z])$/, "$1 $2"))}</th>`)
-      .join("")}</tr></thead>
-<tbody>${baris}</tbody></table>`;
     const css = `
 @page{size:330mm 215mm;margin:8mm}
 body{font-family:Arial,Helvetica,sans-serif;padding:0}
+.lembar{page-break-after:always;break-after:page}
+.lembar.akhir{page-break-after:auto;break-after:auto}
 .jd{text-align:center;font-weight:700;font-size:13pt;line-height:1.35;margin-bottom:10px}
 table.dh{width:100%;border-collapse:collapse;table-layout:fixed}
 table.dh th,table.dh td{border:1px solid #000;padding:3px 4px;text-align:center;vertical-align:middle}
@@ -475,8 +484,8 @@ table.dh th:nth-child(3){width:2.6cm}
 table.dh th.label,table.dh td.label{width:1.6cm;background:#d9d9d9;font-size:7.5pt;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.dh td.no,table.dh td.hari{font-weight:700;font-size:9.5pt}
 table.dh td.jam{font-weight:700;font-size:9pt}
-table.dh td.sel{height:1.55cm;vertical-align:top;text-align:left}
-table.dh td.sel span{font-size:6.5pt;line-height:1.15;display:block}
+table.dh td.sel{vertical-align:top;text-align:left}
+table.dh td.sel span{font-size:7pt;line-height:1.2;display:block}
 `;
     bukaCetak(`Daftar Hadir Pengawas ${jenis}`, body, css, false);
   }
