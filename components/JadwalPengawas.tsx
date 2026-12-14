@@ -5,8 +5,6 @@ import { Download, Pencil, Plus, Printer, Settings2, Trash2, Upload, X } from "l
 import { supabase } from "../lib/supabase";
 import Notice from "./Notice";
 import { bukaCetak, esc } from "../lib/cetak";
-import { kepalaAktif } from "../lib/kepala";
-import { KOTA } from "../lib/identitas";
 
 const db = supabase();
 
@@ -143,6 +141,19 @@ export default function JadwalPengawas({
   const [rows, setRows] = useState<Baris[]>([]);
   const [guru, setGuru] = useState<string[]>([]);
   const [atur, setAtur] = useState<Pengaturan>(PENGATURAN_AWAL);
+  // Nama pengawas tercetak di sel daftar hadir (bawaan kosong seperti format lembaga).
+  const [namaDiSel, setNamaDiSel] = useState(false);
+  useEffect(() => {
+    try {
+      setNamaDiSel(localStorage.getItem("jp-nama-di-sel") === "1");
+    } catch {}
+  }, []);
+  function ubahNamaDiSel(v: boolean) {
+    setNamaDiSel(v);
+    try {
+      localStorage.setItem("jp-nama-di-sel", v ? "1" : "0");
+    } catch {}
+  }
   const [tampilAtur, setTampilAtur] = useState(false);
   const [filterTanggal, setFilterTanggal] = useState("");
   const [loading, setLoading] = useState(true);
@@ -407,50 +418,67 @@ export default function JadwalPengawas({
     muat();
   }
 
+  // Cetak daftar hadir pengawas format lembaga: matriks hari/sesi x kelas,
+  // sel kosong untuk TTD + nama manual (nama bisa dicetak lewat saklar).
   function cetak() {
     if (!kelompok.length) {
       setMsg("Tidak ada jadwal untuk dicetak.");
       return;
     }
-    const kepala = kepalaAktif();
-    const judul = `JADWAL PENGAWAS ${jenisPenuh.toUpperCase()}${jenis === "ASAT" ? "" : " SEMESTER " + semester}`;
-    const bagian = kelompok
-      .map(({ tanggal, sesi, isi }) => {
-        const baris = isi
-          .map(
-            (r, i) =>
-              `<tr><td class="c">${i + 1}</td><td class="c">${esc(r.kelas)}</td>${
-                atur.kolom_mapel ? `<td>${esc(r.mapel || "-")}</td>` : ""
-              }<td>${esc(r.pengawas)}</td>${atur.kolom_ttd ? `<td class="ttd"></td>` : ""}</tr>`
-          )
+    const kolomKelas = [...new Set(tampil.map((r) => r.kelas))].sort((a, b) =>
+      a.localeCompare(b, "id", { numeric: true })
+    );
+    const perTanggal = new Map<string, typeof kelompok>();
+    kelompok.forEach((g) => {
+      if (!perTanggal.has(g.tanggal)) perTanggal.set(g.tanggal, []);
+      perTanggal.get(g.tanggal)!.push(g);
+    });
+    let no = 0;
+    const baris = [...perTanggal.entries()]
+      .map(([tanggal, grup]) => {
+        no += 1;
+        const [y, m, d] = tanggal.split("-").map(Number);
+        const hari = HARI[new Date(y, m - 1, d).getDay()];
+        return grup
+          .map((g, gi) => {
+            const sel = kolomKelas
+              .map((k) => {
+                const r = g.isi.find((x) => x.kelas === k);
+                return `<td class="sel">${namaDiSel && r ? `<span>${esc(r.pengawas)}</span>` : ""}</td>`;
+              })
+              .join("");
+            const kepalaBaris =
+              gi === 0
+                ? `<td class="no" rowspan="${grup.length}">${no}</td><td class="hari" rowspan="${grup.length}">${esc(hari)}<br/><br/>${d} ${BLN[m - 1]} ${y}</td>`
+                : "";
+            return `<tr>${kepalaBaris}<td class="jam">${esc(g.sesi)}</td><td class="label">TTD<br/>Nama</td>${sel}</tr>`;
+          })
           .join("");
-        return `<h3>${esc(tglPanjang(tanggal))} — ${esc(sesi)}</h3>
-<table class="jp">
-<thead><tr><th style="width:1.2cm">No</th><th style="width:2cm">Kelas</th>${
-          atur.kolom_mapel ? "<th>Mata Pelajaran</th>" : ""
-        }<th>Pengawas</th>${atur.kolom_ttd ? '<th style="width:4.2cm">Tanda Tangan</th>' : ""}</tr></thead>
-<tbody>${baris}</tbody></table>`;
       })
       .join("");
-    const body = `<div class="judul">${esc(judul)}</div>
-<div class="sub">TAHUN PELAJARAN ${esc(tp || "....................")}</div>
-${bagian}
-<div class="pengesahan">
-  <div>${esc(KOTA)}, ${esc(tglPendek(hariIni()))}<br/>Kepala Madrasah<br/><br/><br/><br/><b><u>${esc(kepala.nama)}</u></b><br/>${esc(kepala.nip)}</div>
-</div>`;
+    const body = `<div class="jd">DAFTAR HADIR PENGAWAS ${esc(jenis)} MTs. &quot;UNGGULAN&quot; AL QODIRI I JEMBER<br/>TAHUN PELAJARAN ${esc(tp || "....................")}</div>
+<table class="dh">
+<thead><tr><th>NO</th><th>HARI / TANGGAL</th><th>JAM</th><th class="label">TTD<br/>Nama</th>${kolomKelas
+      .map((k) => `<th>${esc(k.replace(/^(\d)([A-Z])$/, "$1 $2"))}</th>`)
+      .join("")}</tr></thead>
+<tbody>${baris}</tbody></table>`;
     const css = `
-.judul{text-decoration:none;font-size:13pt}
-.sub{text-align:center;font-weight:bold;margin-bottom:14px}
-h3{font-size:11pt;margin:16px 0 6px}
-table.jp{width:100%;border-collapse:collapse;font-size:10.5pt}
-table.jp th,table.jp td{border:1px solid #000;padding:5px 7px;text-align:left}
-table.jp th{text-align:center;background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-table.jp td.c{text-align:center}
-table.jp td.ttd{height:1.05cm}
-.pengesahan{display:flex;justify-content:flex-end;margin-top:28px;page-break-inside:avoid}
-.pengesahan div{text-align:left;min-width:6.5cm}
+@page{size:330mm 215mm;margin:8mm}
+body{font-family:Arial,Helvetica,sans-serif;padding:0}
+.jd{text-align:center;font-weight:700;font-size:13pt;line-height:1.35;margin-bottom:10px}
+table.dh{width:100%;border-collapse:collapse;table-layout:fixed}
+table.dh th,table.dh td{border:1px solid #000;padding:3px 4px;text-align:center;vertical-align:middle}
+table.dh thead th{font-size:8.5pt;border-bottom:2.5px solid #0a8a4a}
+table.dh th:nth-child(1){width:1cm}
+table.dh th:nth-child(2){width:3.4cm}
+table.dh th:nth-child(3){width:2.6cm}
+table.dh th.label,table.dh td.label{width:1.6cm;background:#d9d9d9;font-size:7.5pt;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.dh td.no,table.dh td.hari{font-weight:700;font-size:9.5pt}
+table.dh td.jam{font-weight:700;font-size:9pt}
+table.dh td.sel{height:1.55cm;vertical-align:top;text-align:left}
+table.dh td.sel span{font-size:6.5pt;line-height:1.15;display:block}
 `;
-    bukaCetak(`Jadwal Pengawas ${jenis}`, body, css);
+    bukaCetak(`Daftar Hadir Pengawas ${jenis}`, body, css, false);
   }
 
   const th: CSSProperties = { border: "1px solid rgba(128,128,128,.45)", padding: "6px 8px", textAlign: "center", fontSize: 12, fontWeight: 700 };
@@ -536,15 +564,15 @@ table.jp td.ttd{height:1.05cm}
           <div style={{ marginTop: 8 }}>
             <Saklar
               label="Kolom Mata Pelajaran"
-              ket="Tampil di tabel dan cetakan."
+              ket="Tampil di tabel jadwal."
               on={atur.kolom_mapel}
               onChange={(v) => simpanAtur({ ...atur, kolom_mapel: v })}
             />
             <Saklar
-              label="Kolom Tanda Tangan di cetakan"
-              ket="Kolom kosong untuk TTD manual pengawas."
-              on={atur.kolom_ttd}
-              onChange={(v) => simpanAtur({ ...atur, kolom_ttd: v })}
+              label="Nama pengawas di sel cetakan"
+              ket="Mati: sel daftar hadir kosong seperti format lembaga. Hidup: nama pengawas tercetak kecil di sel, tinggal TTD."
+              on={namaDiSel}
+              onChange={ubahNamaDiSel}
             />
             <Saklar
               label="Fitur Import Excel"
