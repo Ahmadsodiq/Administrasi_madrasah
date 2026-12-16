@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Plus, Pencil, Trash2, UserRound, X, Save, RefreshCw, Upload, Download } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, UserRound, X, Save, RefreshCw, Upload, Download, FileText, Settings2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { catat } from "../lib/log";
 import { fotoSrc } from "../lib/foto";
@@ -14,7 +14,7 @@ const kosong: Record<string, any> = {
   nama_lengkap: "", gelar_depan: "", gelar_belakang: "", nik: "", nip: "", nuptk: "",
   jenis_kelamin: "L", tempat_lahir: "", tanggal_lahir: "", agama: "Islam", alamat: "", no_hp: "", email: "",
   status_kepegawaian: "", jabatan: "Guru", pendidikan_terakhir: "", mata_pelajaran: "", tugas_tambahan: "",
-  golongan: "", tmt_mengajar: "", sertifikasi: "Belum", foto_url: "", aktif: "true",
+  golongan: "", tmt_mengajar: "", sertifikasi: "Belum", foto_url: "", aktif: "true", dokumen: {},
 };
 
 const TEMPLATE_HEADER = [
@@ -22,7 +22,50 @@ const TEMPLATE_HEADER = [
   "Tanggal Lahir", "Agama", "Alamat", "No HP", "Email", "Status Kepegawaian", "Jabatan",
   "Pendidikan Terakhir", "Mata Pelajaran", "Tugas Tambahan", "Golongan", "TMT Mengajar", "Sertifikasi",
   "Aktif", "Foto (link Google Drive)",
+  "Link Ijazah", "Link Sertifikat Profesi", "Link Transkrip", "Link KTP", "Link KK",
+  "Link SK Pengangkatan", "Link Dokumen Lainnya",
 ];
+
+// Judul kolom Excel (setelah dinormalkan) -> jenis dokumen
+const DOKUMEN_ALIAS: Record<string, string> = {
+  linkijazah: "ijazah", ijazah: "ijazah",
+  linksertifikatprofesi: "sertifikat_profesi", sertifikatprofesi: "sertifikat_profesi",
+  linktranskrip: "transkrip", transkrip: "transkrip", transkripnilai: "transkrip",
+  linkktp: "ktp",
+  linkkk: "kk", kartukeluarga: "kk", linkkartukeluarga: "kk",
+  linkskpengangkatan: "sk_pengangkatan", skpengangkatan: "sk_pengangkatan",
+  linkdokumenlainnya: "lainnya", dokumenlainnya: "lainnya",
+};
+
+// Jenis dokumen guru: link Google Drive ditempel manual per guru (kolom gtk.dokumen jsonb).
+// Saklar jenis yang dipakai disimpan di dokumen_guru_pengaturan (supabase/dokumen_guru.sql).
+const JENIS_DOKUMEN = [
+  { key: "ijazah", label: "Ijazah" },
+  { key: "sertifikat_profesi", label: "Sertifikat Profesi" },
+  { key: "transkrip", label: "Transkrip Nilai" },
+  { key: "ktp", label: "KTP" },
+  { key: "kk", label: "Kartu Keluarga" },
+  { key: "sk_pengangkatan", label: "SK Pengangkatan" },
+  { key: "lainnya", label: "Dokumen Lainnya" },
+] as const;
+
+function SaklarDok({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border-subtle, var(--border))" }}>
+      <div style={{ fontWeight: 500 }}>{label}</div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        onClick={() => onChange(!on)}
+        style={{ flex: "none", width: 48, height: 28, borderRadius: 999, border: "1px solid var(--border)", background: on ? "var(--accent)" : "var(--surface-muted)", position: "relative", cursor: "pointer", padding: 0 }}
+      >
+        <span style={{ position: "absolute", top: 2, left: on ? 22 : 2, width: 22, height: 22, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.3)", transition: "left .2s" }} />
+      </button>
+    </div>
+  );
+}
 
 const nm = (g: any) => [g.gelar_depan, g.nama_lengkap].filter(Boolean).join(" ") + (g.gelar_belakang ? ", " + g.gelar_belakang : "");
 
@@ -40,6 +83,25 @@ export default function DataGuru() {
   const [form, setForm] = useState<Record<string, any>>(kosong);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [jenisAktif, setJenisAktif] = useState<Record<string, boolean>>({});
+  const [tampilAturDok, setTampilAturDok] = useState(false);
+  const dokAktif = (key: string) => jenisAktif[key] !== false;
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await db.from("dokumen_guru_pengaturan").select("jenis_aktif").eq("id", 1).maybeSingle();
+      if (data?.jenis_aktif) setJenisAktif(data.jenis_aktif as Record<string, boolean>);
+    })();
+  }, []);
+
+  async function ubahJenisAktif(key: string, v: boolean) {
+    const baru = { ...jenisAktif, [key]: v };
+    setJenisAktif(baru);
+    const { error } = await db
+      .from("dokumen_guru_pengaturan")
+      .upsert({ id: 1, jenis_aktif: baru, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    if (error) setMsg(error.message + " (jalankan supabase/dokumen_guru.sql sekali di Supabase SQL Editor)");
+  }
 
   async function load() {
     setBusy(true);
@@ -76,6 +138,7 @@ export default function DataGuru() {
     const f: Record<string, any> = { ...kosong };
     Object.keys(kosong).forEach((k) => {
       if (k === "aktif") f[k] = r.aktif === false ? "false" : "true";
+      else if (k === "dokumen") f[k] = { ...(r.dokumen ?? {}) };
       else if (r[k] != null) f[k] = r[k];
     });
     setForm(f);
@@ -91,9 +154,16 @@ export default function DataGuru() {
     payload.nama_lengkap = form.nama_lengkap;
     payload.jenis_kelamin = form.jenis_kelamin;
     payload.aktif = form.aktif !== "false";
+    payload.dokumen = Object.fromEntries(
+      Object.entries((form.dokumen ?? {}) as Record<string, string>).filter(([, v]) => String(v ?? "").trim() !== "")
+    );
     const res = editId ? await db.from("gtk").update(payload).eq("id", editId) : await db.from("gtk").insert(payload);
     setBusy(false);
-    if (res.error) return setMsg(res.error.message);
+    if (res.error)
+      return setMsg(
+        res.error.message +
+          (/dokumen/i.test(res.error.message) ? " (jalankan supabase/dokumen_guru.sql sekali di Supabase SQL Editor)" : "")
+      );
     setModal(false);
     catat("Data guru", editId ? "Ubah data guru" : "Tambah guru", String(payload.nama_lengkap ?? ""));
     setMsg(editId ? "Data guru diperbarui." : "Data guru ditambahkan.");
@@ -195,6 +265,27 @@ export default function DataGuru() {
               {F("Link foto (Google Drive, dibagikan ke \"siapa saja yang memiliki link\")", "foto_url", "text", true)}
             </div>
 
+            <h4 style={{ margin: "18px 0 4px" }}>Dokumen Guru (link Google Drive)</h4>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Upload file ke Google Drive, atur berbagi ke &quot;Siapa saja yang memiliki link&quot;, lalu tempel
+              link-nya di sini. Nama file di Drive bebas; disarankan satu folder per guru, mis. 01_Ijazah.pdf.
+            </p>
+            <div className="formGrid">
+              {JENIS_DOKUMEN.filter((j) => dokAktif(j.key)).map((j) => (
+                <label key={j.key} className="fullSpan">
+                  Link {j.label}
+                  <input
+                    type="text"
+                    placeholder="https://drive.google.com/file/d/.../view"
+                    value={(form.dokumen ?? {})[j.key] ?? ""}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, dokumen: { ...(f.dokumen ?? {}), [j.key]: e.target.value } }))
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+
             <div className="actions">
               <button type="button" className="secondary" onClick={() => setModal(false)}>
                 Batal
@@ -230,10 +321,25 @@ export default function DataGuru() {
             ))}
           </select>
           <span className="muted">{shown.length} orang</span>
+          <button className="secondary" onClick={() => setTampilAturDok((v) => !v)} aria-expanded={tampilAturDok}>
+            <Settings2 size={16} /> Dokumen
+          </button>
           <button className="iconBtn" onClick={load}>
             <RefreshCw size={17} />
           </button>
         </div>
+
+        {tampilAturDok && (
+          <div style={{ marginBottom: 12 }}>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Jenis dokumen yang dipakai di form dan tabel Data Guru. Mematikan jenis tidak menghapus link yang
+              sudah tersimpan.
+            </p>
+            {JENIS_DOKUMEN.map((j) => (
+              <SaklarDok key={j.key} label={j.label} on={dokAktif(j.key)} onChange={(v) => ubahJenisAktif(j.key, v)} />
+            ))}
+          </div>
+        )}
 
         <div className="studentTable">
           <table>
@@ -244,6 +350,7 @@ export default function DataGuru() {
                 <th>Jabatan</th>
                 <th>Mata Pelajaran</th>
                 <th>Status</th>
+                <th>Dokumen</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -278,6 +385,27 @@ export default function DataGuru() {
                   </td>
                   <td>
                     <div className="rowActions">
+                      {JENIS_DOKUMEN.filter((j) => dokAktif(j.key) && (r.dokumen ?? {})[j.key]).map((j) => (
+                        <a
+                          key={j.key}
+                          className="editBtn"
+                          href={(r.dokumen ?? {})[j.key]}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={`${j.label} — ${nm(r)}`}
+                          aria-label={`${j.label} ${nm(r)}`}
+                          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
+                        >
+                          <FileText size={15} />
+                        </a>
+                      ))}
+                      {!JENIS_DOKUMEN.some((j) => dokAktif(j.key) && (r.dokumen ?? {})[j.key]) && (
+                        <span className="muted">-</span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="rowActions">
                       <button className="editBtn" onClick={() => openEdit(r)} title="Edit">
                         <Pencil size={15} />
                       </button>
@@ -290,7 +418,7 @@ export default function DataGuru() {
               ))}
               {!shown.length && !busy && (
                 <tr>
-                  <td colSpan={6} className="emptyRow">
+                  <td colSpan={7} className="emptyRow">
                     Belum ada data guru.
                   </td>
                 </tr>
@@ -322,6 +450,7 @@ function ImportGuru({ existing, onClose, onDone }: { existing: any[]; onClose: (
       "01/01/1980", "Islam", "Jl. Contoh No. 1 Jember", "081234567890", "ahmad@contoh.com", "PNS", "Guru",
       "S1", "Matematika", "Wali Kelas 8A", "III/c", "01/07/2005", "Sudah", "Ya",
       "https://drive.google.com/file/d/xxxxxxxxxxxxxxxxxxxx/view",
+      "https://drive.google.com/file/d/xxxxxxxxxxxxxxxxxxxx/view", "", "", "", "", "", "",
     ];
     const ws = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADER, contoh]);
     const wb = XLSX.utils.book_new();
@@ -386,6 +515,14 @@ function ImportGuru({ existing, onClose, onDone }: { existing: any[]; onClose: (
         const akt = txt(rec.aktif).toLowerCase();
         data.aktif = akt === "" ? true : !["tidak", "nonaktif", "false", "0", "t"].includes(akt);
 
+        const dokumen: Record<string, string> = {};
+        t.headers.forEach((h, j) => {
+          const jenis = DOKUMEN_ALIAS[h];
+          const link = txt(cells[j]);
+          if (jenis && link) dokumen[jenis] = link;
+        });
+        if (Object.keys(dokumen).length) data.dokumen = dokumen;
+
         const matchId =
           (data.nip && byNip.get(String(data.nip).replace(/\s/g, ""))) ||
           (data.nik && byNik.get(String(data.nik))) ||
@@ -421,7 +558,13 @@ function ImportGuru({ existing, onClose, onDone }: { existing: any[]; onClose: (
       const res = await Promise.all(
         chunk.map((u) => {
           // sel kosong tidak menimpa data lama
-          const payload = Object.fromEntries(Object.entries(u.data).filter(([, v]) => v !== null && v !== ""));
+          const payload: Record<string, any> = Object.fromEntries(
+            Object.entries(u.data).filter(([, v]) => v !== null && v !== "")
+          );
+          if (payload.dokumen) {
+            const lama = existing.find((e) => e.id === u.matchId);
+            payload.dokumen = { ...(lama?.dokumen ?? {}), ...payload.dokumen };
+          }
           return db.from("gtk").update(payload).eq("id", u.matchId!);
         })
       );
