@@ -24,6 +24,16 @@ function tingkatDari(nama?: string | null): string {
 }
 const TINGKAT = ["7", "8", "9"];
 
+// "Jember, 7 Februari 2012" dari tempat_lahir + tanggal_lahir (YYYY-MM-DD).
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+function ttl(tempat?: string | null, tanggal?: string | null): string {
+  const t = (tempat || "").trim();
+  const m = (tanggal || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const tgl = m ? `${Number(m[3])} ${BULAN[Number(m[2]) - 1]} ${m[1]}` : "";
+  if (t && tgl) return `${t}, ${tgl}`;
+  return t || tgl || "-";
+}
+
 type Student = {
   id: string;
   nis: string | null;
@@ -377,6 +387,7 @@ export default function DataSiswa() {
                 <th style={{ width: 44 }}>No</th>
                 <th>Siswa</th>
                 <th>NISN</th>
+                <th>Tempat, Tanggal Lahir</th>
                 <th>Kelas</th>
                 <th>JK</th>
                 <th>Status</th>
@@ -407,6 +418,7 @@ export default function DataSiswa() {
                     </div>
                   </td>
                   <td>{s.nisn || "-"}</td>
+                  <td>{ttl(s.tempat_lahir, s.tanggal_lahir)}</td>
                   <td>{s.kelas?.nama_kelas || "Belum diatur"}</td>
                   <td>{s.jenis_kelamin || "-"}</td>
                   <td>
@@ -430,7 +442,7 @@ export default function DataSiswa() {
 
               {!shown.length && !busy && (
                 <tr>
-                  <td colSpan={8} className="emptyRow">
+                  <td colSpan={9} className="emptyRow">
                     Belum ada data siswa.
                   </td>
                 </tr>
