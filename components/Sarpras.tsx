@@ -5,7 +5,7 @@ import {
   Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
   ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
   Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
-  CheckCircle2, TriangleAlert,
+  CheckCircle2, TriangleAlert, Menu,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -120,6 +120,8 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const [bagianAktif, setBagianAktif] = useState<Record<string, boolean>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pilihBagian = (k: BagianKey) => { setBagian(k); setMenuOpen(false); };
   const aktif = (key: string) => key === "dashboard" || bagianAktif[key] !== false;
 
   async function load() {
@@ -161,13 +163,21 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   return (
     <div className="sarprasPage" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
       <style>{`
-.sarprasPage .sarprasHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
-.sarprasPage .sarprasHead h1{margin:0;font-size:17px;line-height:1.25}
-.sarprasPage .sarprasHead p{margin:0;font-size:12.5px}
-.sarprasPage .sarprasNav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px 12px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.sarprasPage .sarprasNav::-webkit-scrollbar{display:none}
-.sarprasPage .sarprasNav button{flex:none;padding:7px 12px;font-size:13px;border-radius:999px;white-space:nowrap}
-.sarprasPage .sarprasMain{padding:12px;max-width:1200px;margin:0 auto}
+.sarprasPage{display:flex;min-height:100vh}
+.sarprasSide{position:fixed;inset:0 auto 0 0;width:248px;z-index:40;display:flex;flex-direction:column;gap:4px;padding:16px 12px;background:var(--surface);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto;box-sizing:border-box}
+.sarprasSide.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+.sarprasScrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.4)}
+.sarprasBrand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px}
+.sarprasBrand h1{margin:0;font-size:16px;line-height:1.25}
+.sarprasBrand p{margin:0;font-size:12px}
+.sarprasNav{display:flex;flex-direction:column;gap:4px}
+.sarprasNav button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasSideFoot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:14px}
+.sarprasSideFoot button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasKolom{flex:1;min-width:0;display:flex;flex-direction:column}
+.sarprasTop{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:30}
+.sarprasTop h2{margin:0;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sarprasPage .sarprasMain{padding:12px;max-width:1200px;margin:0 auto;width:100%;box-sizing:border-box}
 .sarprasPage .sarprasKartu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sarprasPage .sarprasCard{padding:12px;margin:0;text-align:left}
 .sarprasPage .sarprasCard .lbl{margin:0;font-size:12.5px}
@@ -177,44 +187,53 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasPage .toolbar{gap:8px}
 .sarprasPage .toolbar button,.sarprasPage .toolbar label.secondary{padding:8px 12px;font-size:13px}
 .sarprasPage table{font-size:13.5px}
-@media (min-width:760px){
-.sarprasPage .sarprasHead{padding:14px 18px}
-.sarprasPage .sarprasHead h1{font-size:20px}
-.sarprasPage .sarprasNav{flex-wrap:wrap;overflow:visible;padding:12px 18px 0}
-.sarprasPage .sarprasNav button{padding:9px 16px;font-size:14px}
+@media (min-width:900px){
+.sarprasSide{position:sticky;top:0;height:100vh;transform:none;box-shadow:none;flex:none}
+.sarprasScrim{display:none}
+.sarprasTop .hambSarpras{display:none}
 .sarprasPage .sarprasMain{padding:18px}
 .sarprasPage .sarprasKartu{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .sarprasPage .sarprasCard{padding:16px}
 .sarprasPage .sarprasCard .nil{font-size:22px}
 }
 `}</style>
-      <header className="sarprasHead">
-        <Warehouse size={24} aria-hidden style={{ flex: "none" }} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h1>e-Sarpras MTs Al-Qodiri I Jember</h1>
-          <p className="muted">Sarana dan prasarana madrasah</p>
+      {menuOpen && <div className="sarprasScrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <aside className={menuOpen ? "sarprasSide open" : "sarprasSide"} aria-label="Menu e-Sarpras">
+        <div className="sarprasBrand">
+          <Warehouse size={26} aria-hidden style={{ flex: "none" }} />
+          <div style={{ minWidth: 0 }}>
+            <h1>e-Sarpras</h1>
+            <p className="muted">MTs Al-Qodiri I Jember</p>
+          </div>
         </div>
-        <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
-        {onKembali && (
-          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={onKembali}><ArrowLeft size={15} /> Kembali</button>
-        )}
-        {onKeluar && (
-          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={onKeluar}><LogOut size={15} /> Keluar</button>
-        )}
-      </header>
+        <nav className="sarprasNav">
+          {BAGIAN.filter((b) => aktif(b.key)).map((b) => (
+            <button key={b.key} className={bagian === b.key ? "primary" : "secondary"} onClick={() => pilihBagian(b.key)} aria-current={bagian === b.key ? "page" : undefined}>
+              <b.icon size={17} /> {b.label}
+            </button>
+          ))}
+          {bolehAtur && (
+            <button className={bagian === "pengaturan" ? "primary" : "secondary"} onClick={() => pilihBagian("pengaturan")} aria-current={bagian === "pengaturan" ? "page" : undefined}>
+              <Settings2 size={17} /> Pengaturan
+            </button>
+          )}
+        </nav>
+        <div className="sarprasSideFoot">
+          {onKembali && (
+            <button className="secondary" onClick={onKembali}><ArrowLeft size={16} /> Kembali ke Administrasi</button>
+          )}
+          {onKeluar && (
+            <button className="secondary" onClick={onKeluar}><LogOut size={16} /> Keluar</button>
+          )}
+        </div>
+      </aside>
 
-      <nav aria-label="Menu e-Sarpras" className="sarprasNav">
-        {BAGIAN.filter((b) => aktif(b.key)).map((b) => (
-          <button key={b.key} className={bagian === b.key ? "primary" : "secondary"} onClick={() => setBagian(b.key)} aria-current={bagian === b.key ? "page" : undefined}>
-            <b.icon size={16} /> {b.label}
-          </button>
-        ))}
-        {bolehAtur && (
-          <button className={bagian === "pengaturan" ? "primary" : "secondary"} onClick={() => setBagian("pengaturan")} aria-current={bagian === "pengaturan" ? "page" : undefined}>
-            <Settings2 size={16} /> Pengaturan
-          </button>
-        )}
-      </nav>
+      <div className="sarprasKolom">
+        <header className="sarprasTop">
+          <button className="iconBtn hambSarpras" onClick={() => setMenuOpen(true)} aria-label="Buka menu e-Sarpras"><Menu size={19} /></button>
+          <h2>{bagian === "pengaturan" ? "Pengaturan" : BAGIAN.find((b) => b.key === bagian)?.label}</h2>
+          <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
+        </header>
 
       <main className="sarprasMain">
         {msg && (
@@ -242,6 +261,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
           </section>
         )}
       </main>
+      </div>
     </div>
   );
 }
