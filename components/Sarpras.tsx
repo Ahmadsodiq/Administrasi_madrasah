@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
   ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
   Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
-  CheckCircle2, TriangleAlert, Menu,
+  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -121,6 +121,8 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [aksiBarang, setAksiBarang] = useState<any>(null);
   const pilihBagian = (k: BagianKey) => { setBagian(k); setMenuOpen(false); };
   const aktif = (key: string) => key === "dashboard" || bagianAktif[key] !== false;
 
@@ -158,7 +160,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const namaRuangan = (id?: string | null) => data.ruangan.find((r) => r.id === id)?.nama ?? "-";
   const namaBarang = (row: any) =>
     data.barang.find((b) => b.id === row.barang_id)?.nama ?? row.nama_barang ?? "-";
-  const ctx = { data, load, setMsg, namaRuangan, namaBarang };
+  const ctx = { data, load, setMsg, namaRuangan, namaBarang, aksiBarang, setAksiBarang, bukaScan: () => setScanOpen(true) };
 
   return (
     <div className="sarprasPage" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
@@ -234,6 +236,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
         <header className="sarprasTop">
           <button className="iconBtn hambSarpras" onClick={() => setMenuOpen(true)} aria-label="Buka menu e-Sarpras"><Menu size={19} /></button>
           <h2>{bagian === "pengaturan" ? "Pengaturan" : BAGIAN.find((b) => b.key === bagian)?.label}</h2>
+          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={() => setScanOpen(true)}><ScanLine size={15} /> Scan QR</button>
           <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
         </header>
 
@@ -263,6 +266,140 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
           </section>
         )}
       </main>
+      </div>
+      {scanOpen && (
+        <ScanQr data={data} namaRuangan={namaRuangan}
+          onTutup={() => setScanOpen(false)}
+          onAksi={(jenis: string, barang: any) => {
+            setScanOpen(false);
+            setAksiBarang({ jenis, barang, t: Date.now() });
+            setBagian(jenis === "edit" ? "inventaris" : jenis === "pinjam" ? "peminjaman" : "perbaikan");
+          }} />
+      )}
+    </div>
+  );
+}
+
+
+/* ================= Scan QR ================= */
+function ScanQr({ data, namaRuangan, onTutup, onAksi }: any) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<any>(null);
+  const timerRef = useRef<any>(null);
+  const [status, setStatus] = useState("Menyiapkan kamera...");
+  const [hasil, setHasil] = useState<any>(null);
+  const [kodeManual, setKodeManual] = useState("");
+  const [tidakKetemu, setTidakKetemu] = useState("");
+
+  function cariBarang(teks: string) {
+    const bersih = String(teks || "").trim();
+    const m = bersih.match(/SRP-\d+/i);
+    const kode = (m ? m[0] : bersih).toLowerCase();
+    return data.barang.find((b: any) => String(b.kode_barang ?? "").toLowerCase() === kode) ?? null;
+  }
+  function berhenti() {
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+    streamRef.current?.getTracks?.().forEach((t: any) => t.stop());
+    streamRef.current = null;
+  }
+  function ketemu(teks: string) {
+    const b = cariBarang(teks);
+    if (b) { berhenti(); setHasil(b); setTidakKetemu(""); }
+    else setTidakKetemu(`Kode "${String(teks).trim()}" tidak ditemukan di inventaris.`);
+  }
+  async function mulai() {
+    setHasil(null); setTidakKetemu("");
+    const BD = (window as any).BarcodeDetector;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setStatus("Kamera tidak tersedia di browser ini. Ketik kode barang di bawah.");
+      return;
+    }
+    if (!BD) {
+      setStatus("Browser ini belum mendukung scan QR. Pakai Chrome di HP, atau ketik kode barang di bawah.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+      const detektor = new BD({ formats: ["qr_code"] });
+      setStatus("Arahkan kamera ke label QR barang...");
+      timerRef.current = setInterval(async () => {
+        if (!videoRef.current || videoRef.current.readyState < 2) return;
+        try {
+          const codes = await detektor.detect(videoRef.current);
+          if (codes?.length) ketemu(codes[0].rawValue);
+        } catch { /* frame belum siap */ }
+      }, 350);
+    } catch {
+      setStatus("Kamera tidak bisa dibuka. Izinkan akses kamera untuk situs ini, atau ketik kode barang di bawah.");
+    }
+  }
+  useEffect(() => { mulai(); return berhenti; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const baris: [string, any][] = hasil ? [
+    ["Kode barang", hasil.kode_barang ?? "-"],
+    ["Kategori", hasil.kategori],
+    ["Merk/Tipe", hasil.merk_tipe ?? "-"],
+    ["Jumlah", `${hasil.jumlah} ${hasil.satuan}`],
+    ["Kondisi", hasil.kondisi],
+    ["Ruangan", namaRuangan(hasil.ruangan_id)],
+    ["Sumber dana", hasil.sumber_dana ?? "-"],
+    ["Tahun perolehan", hasil.tahun_perolehan ?? "-"],
+    ["Harga per unit", rp(hasil.harga)],
+    ["Keterangan", hasil.keterangan ?? "-"],
+  ] : [];
+
+  return (
+    <div className="modalShade" role="dialog" aria-modal="true" aria-label="Scan QR barang">
+      <div className="studentModal" style={{ maxWidth: 480, width: "100%" }}>
+        <div className="titleRow">
+          <h2><ScanLine size={19} /> Scan QR Barang</h2>
+          <button className="iconBtn" onClick={() => { berhenti(); onTutup(); }} aria-label="Tutup"><X size={17} /></button>
+        </div>
+        {!hasil ? (
+          <>
+            <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", background: "#111", aspectRatio: "4/3" }}>
+              <video ref={videoRef} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              <div aria-hidden style={{ position: "absolute", inset: "18% 22%", border: "3px solid rgba(255,255,255,.85)", borderRadius: 16 }} />
+            </div>
+            <p className="muted" style={{ margin: "10px 0 0" }}><Camera size={14} /> {status}</p>
+            {tidakKetemu && <p className="notice" role="alert" style={{ marginTop: 10 }}>{tidakKetemu}</p>}
+            <form className="toolbar" style={{ marginTop: 12, gap: 8 }}
+              onSubmit={(e) => { e.preventDefault(); if (kodeManual.trim()) ketemu(kodeManual); }}>
+              <label style={{ flex: 1 }}>
+                <span className="muted">Atau ketik kode barang</span>
+                <input value={kodeManual} onChange={(e) => setKodeManual(e.target.value)} placeholder="mis. SRP-0001" />
+              </label>
+              <button className="primary" type="submit" style={{ alignSelf: "flex-end" }}>Cari</button>
+            </form>
+          </>
+        ) : (
+          <>
+            {hasil.foto_url && (
+              <img src={fotoSrc(hasil.foto_url, 640)} alt="" referrerPolicy="no-referrer"
+                style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 14 }} />
+            )}
+            <h3 style={{ margin: "10px 0 6px", fontSize: 18 }}>{hasil.nama}</h3>
+            <div>
+              {baris.map(([k, v]) => (
+                <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 14, padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
+                  <span className="muted">{k}</span><b style={{ textAlign: "right" }}>{v}</b>
+                </div>
+              ))}
+            </div>
+            <div className="rowActions" style={{ flexWrap: "wrap", marginTop: 14, gap: 8 }}>
+              <button className="secondary" onClick={() => onAksi("pinjam", hasil)}><ArrowLeftRight size={15} /> Pinjamkan</button>
+              <button className="secondary" onClick={() => onAksi("perbaikan", hasil)}><Wrench size={15} /> Laporkan Perbaikan</button>
+              <button className="secondary" onClick={() => onAksi("edit", hasil)}><Pencil size={15} /> Edit Barang</button>
+              <button className="primary" onClick={mulai}><ScanLine size={15} /> Scan Lagi</button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -344,7 +481,7 @@ const BARANG_KOSONG = {
   foto_url: "", keterangan: "",
 };
 
-function Inventaris({ data, load, setMsg, namaRuangan }: any) {
+function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang, bukaScan }: any) {
   const [q, setQ] = useState("");
   const [fKategori, setFKategori] = useState("");
   const [fKondisi, setFKondisi] = useState("");
@@ -369,6 +506,10 @@ function Inventaris({ data, load, setMsg, namaRuangan }: any) {
     return `SRP-${String(n).padStart(4, "0")}`;
   }
   function openNew() { setEditId(null); setForm({ ...BARANG_KOSONG, kode_barang: kodeOtomatis() }); setModal(true); }
+  useEffect(() => {
+    if (aksiBarang?.jenis === "edit") { openEdit(aksiBarang.barang); setAksiBarang(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aksiBarang]);
   function openEdit(b: any) {
     setEditId(b.id);
     const f: any = { ...BARANG_KOSONG };
@@ -432,6 +573,7 @@ function Inventaris({ data, load, setMsg, namaRuangan }: any) {
       <div className="panelHead">
         <h2>Inventaris Barang</h2>
         <div className="rowActions">
+          <button className="secondary" onClick={bukaScan}><ScanLine size={16} /> Scan QR</button>
           <button className="secondary" onClick={() => setImportOpen(true)}><Upload size={16} /> Import Excel</button>
           <button className="secondary" onClick={exportExcel}><Download size={16} /> Export</button>
           <button className="secondary" onClick={cetakLabel}><QrCode size={16} /> Label QR{pilih.size ? ` (${pilih.size})` : ""}</button>
@@ -793,7 +935,7 @@ function Ruangan({ data, load, setMsg }: any) {
 }
 
 /* ================= Peminjaman ================= */
-function Peminjaman({ data, load, setMsg, namaBarang }: any) {
+function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang }: any) {
   const [filter, setFilter] = useState("semua");
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -805,6 +947,12 @@ function Peminjaman({ data, load, setMsg, namaBarang }: any) {
     filter === "semua" || (filter === "belum" && !p.tanggal_kembali) || (filter === "terlambat" && status(p) === "Terlambat"));
 
   function openNew() { setEditId(null); setForm(kosong); setModal(true); }
+  useEffect(() => {
+    if (aksiBarang?.jenis === "pinjam") {
+      setEditId(null); setForm({ ...kosong, barang_id: aksiBarang.barang.id }); setModal(true); setAksiBarang(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aksiBarang]);
   function openEdit(p: any) {
     setEditId(p.id);
     const f: any = { ...kosong };
@@ -896,7 +1044,7 @@ function Peminjaman({ data, load, setMsg, namaBarang }: any) {
 }
 
 /* ================= Perbaikan ================= */
-function Perbaikan({ data, load, setMsg, namaBarang }: any) {
+function Perbaikan({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang }: any) {
   const [filter, setFilter] = useState("semua");
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -906,6 +1054,12 @@ function Perbaikan({ data, load, setMsg, namaBarang }: any) {
   const shown = data.perbaikan.filter((p: any) => filter === "semua" || p.status === filter);
 
   function openNew() { setEditId(null); setForm(kosong); setModal(true); }
+  useEffect(() => {
+    if (aksiBarang?.jenis === "perbaikan") {
+      setEditId(null); setForm({ ...kosong, barang_id: aksiBarang.barang.id }); setModal(true); setAksiBarang(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aksiBarang]);
   function openEdit(p: any) {
     setEditId(p.id);
     const f: any = { ...kosong };
