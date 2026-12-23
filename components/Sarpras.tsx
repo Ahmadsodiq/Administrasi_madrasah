@@ -5,7 +5,7 @@ import {
   Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
   ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
   Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
-  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus,
+  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus, ClipboardCheck, MessageCircle,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -32,6 +32,7 @@ const BAGIAN = [
   { key: "perbaikan", label: "Perbaikan", icon: Wrench },
   { key: "pengadaan", label: "Pengadaan", icon: ShoppingCart },
   { key: "penghapusan", label: "Penghapusan", icon: Trash2 },
+  { key: "opname", label: "Stock Opname", icon: ClipboardCheck },
   { key: "laporan", label: "Laporan", icon: BarChart3 },
 ] as const;
 type BagianKey = (typeof BAGIAN)[number]["key"] | "pengaturan";
@@ -269,6 +270,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
         {bagian === "perbaikan" && aktif("perbaikan") && <Perbaikan {...ctx} />}
         {bagian === "pengadaan" && aktif("pengadaan") && <Pengadaan {...ctx} />}
         {bagian === "penghapusan" && aktif("penghapusan") && <Penghapusan {...ctx} />}
+        {bagian === "opname" && aktif("opname") && <Opname {...ctx} />}
         {bagian === "laporan" && aktif("laporan") && <Laporan {...ctx} />}
         {bagian === "pengaturan" && bolehAtur && (
           <section className="panel">
@@ -578,6 +580,175 @@ function FotoField({ label, folder, form, setForm, setMsg }: any) {
       <input value={form.foto_url ?? ""} placeholder="atau tempel link Google Drive (siapa saja yang memiliki link)"
         onChange={(e) => setForm((f: any) => ({ ...f, foto_url: e.target.value }))} />
     </div>
+  );
+}
+
+
+/* ================= Stock Opname ================= */
+function Opname({ data, setMsg, namaRuangan }: any) {
+  const [fRuangan, setFRuangan] = useState("");
+  const [dicek, setDicek] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem("sarpras-opname") || "{}"); } catch { return {}; }
+  });
+  const [kode, setKode] = useState("");
+  const [memindai, setMemindai] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<any>(null);
+  const timerRef = useRef<any>(null);
+
+  const daftar = data.barang.filter((b: any) => !fRuangan || b.ruangan_id === fRuangan);
+  const sudah = daftar.filter((b: any) => dicek[b.id]);
+  const belum = daftar.filter((b: any) => !dicek[b.id]);
+
+  function simpanDicek(baru: Record<string, string>) {
+    setDicek(baru);
+    try { localStorage.setItem("sarpras-opname", JSON.stringify(baru)); } catch { /* abaikan */ }
+  }
+  function tandai(teks: string) {
+    const m = String(teks || "").match(/SRP-\d+/i);
+    const k = (m ? m[0] : String(teks || "").trim()).toLowerCase();
+    const b = data.barang.find((x: any) => String(x.kode_barang ?? "").toLowerCase() === k);
+    if (!b) { setMsg(`Kode "${String(teks).trim()}" tidak ditemukan di inventaris.`); return; }
+    if (dicek[b.id]) { setMsg(`${b.nama} (${b.kode_barang}) sudah dicek sebelumnya.`); return; }
+    simpanDicek({ ...dicek, [b.id]: new Date().toISOString() });
+    setMsg(`✓ ${b.nama} (${b.kode_barang}) — ${namaRuangan(b.ruangan_id)} tercatat ada.`);
+    setKode("");
+  }
+  function berhenti() {
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+    streamRef.current?.getTracks?.().forEach((t: any) => t.stop());
+    streamRef.current = null; setMemindai(false);
+  }
+  async function mulaiScan() {
+    const BD = (window as any).BarcodeDetector;
+    if (!navigator.mediaDevices?.getUserMedia || !BD) {
+      setMsg("Kamera scan tidak tersedia di browser ini. Ketik kode barangnya.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      streamRef.current = stream; setMemindai(true);
+      requestAnimationFrame(async () => {
+        if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play().catch(() => {}); }
+      });
+    } catch {
+      setMsg("Kamera tidak bisa dibuka. Izinkan akses kamera, atau ketik kode barangnya.");
+    }
+  }
+  useEffect(() => berhenti, []);
+  // tandai memakai dicek terbaru saat scan berjalan
+  const tandaiRef = useRef(tandai);
+  tandaiRef.current = tandai;
+  useEffect(() => {
+    if (!memindai) return;
+    const BD = (window as any).BarcodeDetector;
+    if (!BD || !videoRef.current) return;
+    const detektor = new BD({ formats: ["qr_code"] });
+    let terakhirKode = "";
+    const t = setInterval(async () => {
+      if (!videoRef.current || videoRef.current.readyState < 2) return;
+      try {
+        const codes = await detektor.detect(videoRef.current);
+        if (codes?.length && codes[0].rawValue !== terakhirKode) {
+          terakhirKode = codes[0].rawValue;
+          tandaiRef.current(codes[0].rawValue);
+        }
+      } catch { /* frame belum siap */ }
+    }, 350);
+    return () => clearInterval(t);
+  }, [memindai]);
+
+  async function exportHasil() {
+    const XLSX = await import("xlsx");
+    const rows = daftar.map((b: any, i: number) => ({
+      No: i + 1, "Kode Barang": b.kode_barang ?? "", Nama: b.nama, Ruangan: namaRuangan(b.ruangan_id),
+      Jumlah: b.jumlah, Satuan: b.satuan, Kondisi: b.kondisi,
+      "Hasil Opname": dicek[b.id] ? "Ada" : "Belum ketemu",
+      "Waktu Cek": dicek[b.id] ? new Date(dicek[b.id]).toLocaleString("id-ID") : "",
+    }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Stock Opname");
+    XLSX.writeFile(wb, "stock_opname_sarpras.xlsx");
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Stock Opname</h2>
+        <div className="rowActions">
+          <button className="secondary" onClick={exportHasil}><Download size={15} /> Export Hasil</button>
+          <button className="secondary" onClick={() => {
+            if (confirm("Mulai opname baru? Tanda cek yang sekarang akan dihapus.")) simpanDicek({});
+          }}><RefreshCw size={15} /> Opname Baru</button>
+        </div>
+      </div>
+      <p className="muted">Keliling ruangan sambil scan label QR tiap barang. Barang yang ter-scan ditandai <b>Ada</b>; sisanya tampil sebagai <b>Belum ketemu</b>. Tanda cek tersimpan di perangkat ini.</p>
+      <div className="toolbar" style={{ flexWrap: "wrap", gap: 8 }}>
+        <label>Ruangan
+          <select value={fRuangan} onChange={(e) => setFRuangan(e.target.value)}>
+            <option value="">Semua ruangan</option>
+            {data.ruangan.map((r: any) => <option key={r.id} value={r.id}>{r.nama}</option>)}
+          </select></label>
+        <span className="sumChip">{sudah.length} dari {daftar.length} barang sudah dicek</span>
+        <span className="sumChip">{belum.length} belum ketemu</span>
+      </div>
+      <div style={{ height: 10, borderRadius: 999, background: "var(--surface-muted)", overflow: "hidden", margin: "10px 0" }}>
+        <div style={{ height: "100%", width: daftar.length ? `${Math.round((sudah.length / daftar.length) * 100)}%` : "0%", background: "var(--accent)", transition: "width .3s" }} />
+      </div>
+      {memindai ? (
+        <>
+          <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", background: "#111", aspectRatio: "4/3", maxWidth: 480 }}>
+            <video ref={videoRef} playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+            <div aria-hidden style={{ position: "absolute", inset: "18% 22%", border: "3px solid rgba(255,255,255,.85)", borderRadius: 16 }} />
+          </div>
+          <p className="muted">Arahkan kamera ke label QR barang satu per satu, kamera tetap menyala.</p>
+          <button className="secondary" onClick={berhenti}>Berhenti Scan</button>
+        </>
+      ) : (
+        <button className="primary" onClick={mulaiScan}><ScanLine size={16} /> Mulai Scan Opname</button>
+      )}
+      <form className="toolbar" style={{ marginTop: 12, gap: 8 }}
+        onSubmit={(e) => { e.preventDefault(); if (kode.trim()) tandai(kode); }}>
+        <label style={{ flex: 1 }}>
+          <span className="muted">Atau ketik kode barang</span>
+          <input value={kode} onChange={(e) => setKode(e.target.value)} placeholder="mis. SRP-0001" />
+        </label>
+        <button className="primary" type="submit" style={{ alignSelf: "flex-end" }}>Tandai Ada</button>
+      </form>
+
+      <h3 style={{ margin: "18px 0 8px" }}>Belum ketemu ({belum.length})</h3>
+      <div className="studentTable"><table>
+        <thead><tr><th>Kode</th><th>Barang</th><th>Ruangan</th><th>Jumlah</th><th>Kondisi</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {belum.map((b: any) => (
+            <tr key={b.id}>
+              <td>{b.kode_barang ?? "-"}</td><td>{b.nama}</td><td>{namaRuangan(b.ruangan_id)}</td>
+              <td>{b.jumlah} {b.satuan}</td><td>{b.kondisi}</td>
+              <td><button className="secondary" style={{ padding: "6px 10px", fontSize: 12.5 }}
+                onClick={() => tandai(b.kode_barang ?? "")}>Tandai Ada</button></td>
+            </tr>
+          ))}
+          {!belum.length && <tr><td colSpan={6} className="muted" style={{ textAlign: "center" }}>
+            {daftar.length ? "Semua barang sudah ketemu. Opname selesai." : "Belum ada barang di pilihan ini."}</td></tr>}
+        </tbody>
+      </table></div>
+
+      <h3 style={{ margin: "18px 0 8px" }}>Sudah dicek ({sudah.length})</h3>
+      <div className="studentTable"><table>
+        <thead><tr><th>Kode</th><th>Barang</th><th>Ruangan</th><th>Waktu cek</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {sudah.map((b: any) => (
+            <tr key={b.id}>
+              <td>{b.kode_barang ?? "-"}</td><td>{b.nama}</td><td>{namaRuangan(b.ruangan_id)}</td>
+              <td>{new Date(dicek[b.id]).toLocaleString("id-ID")}</td>
+              <td><button className="ghost" style={{ padding: "6px 10px", fontSize: 12.5 }}
+                onClick={() => { const baru = { ...dicek }; delete baru[b.id]; simpanDicek(baru); }}>Batalkan</button></td>
+            </tr>
+          ))}
+          {!sudah.length && <tr><td colSpan={5} className="muted" style={{ textAlign: "center" }}>Belum ada barang yang dicek.</td></tr>}
+        </tbody>
+      </table></div>
+    </section>
   );
 }
 
@@ -1179,6 +1350,16 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
       <div className="panelHead">
         <h2>Peminjaman Barang</h2>
         <div className="rowActions">
+          <button className="secondary" onClick={() => {
+            const telat = data.peminjaman.filter((x: any) => !x.tanggal_kembali && x.rencana_kembali && x.rencana_kembali < hariIni());
+            if (!telat.length) return setMsg("Tidak ada peminjaman yang terlambat. Semua tepat waktu.");
+            const teks = "Assalamu'alaikum, pengingat peminjaman barang e-Sarpras MTs Al-Qodiri I Jember:\n\n" +
+              telat.map((x: any, i: number) =>
+                `${i + 1}. ${x.nama_peminjam} — ${namaBarang(x)} (${x.jumlah}), pinjam ${tglId(x.tanggal_pinjam)}, rencana kembali ${tglId(x.rencana_kembali)}`).join("\n") +
+              "\n\nMohon barangnya segera dikembalikan dan scan QR labelnya untuk mencatat pengembalian. Terima kasih.";
+            navigator.clipboard?.writeText(teks);
+            setMsg(`Teks pengingat ${telat.length} peminjaman terlambat disalin, siap ditempel ke WhatsApp.`);
+          }}><MessageCircle size={16} /> Pengingat Terlambat</button>
           <button className="secondary" onClick={bukaScanPinjam}><ScanLine size={16} /> Pinjam via Scan QR</button>
           <button className="primary" onClick={openNew}><Plus size={16} /> Catat Peminjaman</button>
         </div>
