@@ -171,9 +171,11 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasBrand h1{margin:0;font-size:16px;line-height:1.25}
 .sarprasBrand p{margin:0;font-size:12px}
 .sarprasNav{display:flex;flex-direction:column;gap:4px}
-.sarprasNav button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasNav button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:11px 14px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasNav button svg{flex:none;width:20px}
 .sarprasSideFoot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:14px}
-.sarprasSideFoot button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasSideFoot button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:11px 14px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasSideFoot button svg{flex:none;width:20px}
 .sarprasKolom{flex:1;min-width:0;display:flex;flex-direction:column}
 .sarprasTop{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:30}
 .sarprasTop h2{margin:0;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
