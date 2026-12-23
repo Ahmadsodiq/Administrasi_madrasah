@@ -188,7 +188,16 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasPage .sarprasCard .lbl{margin:0;font-size:12.5px}
 .sarprasPage .sarprasCard .nil{margin:3px 0;font-size:19px;font-weight:700;line-height:1.2}
 .sarprasPage .sarprasCard .sub{margin:0;font-size:12px}
-.sarprasPage .panel{padding:14px}
+".sarprasPage .panel{padding:14px;max-width:100%;box-sizing:border-box;overflow:hidden}
+.sarprasPage .panelHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sarprasPage .panelHead h2{flex:1 1 auto;min-width:0}
+.sarprasPage .rowActions{display:flex;flex-wrap:wrap;gap:6px}
+.sarprasPage .rowActions button{padding:8px 11px;font-size:13px}
+.sarprasPage .toolbar{display:flex;flex-wrap:wrap}
+.sarprasPage .toolbar label{flex:1 1 150px;min-width:0}
+.sarprasPage .toolbar input,.sarprasPage .toolbar select{width:100%;box-sizing:border-box}
+.sarprasPage .studentTable{overflow-x:auto;max-width:100%}
+.sarprasPage .formGrid input,.sarprasPage .formGrid select,.sarprasPage .formGrid textarea{width:100%;box-sizing:border-box}
 .sarprasPage .toolbar{gap:8px}
 .sarprasPage .toolbar button,.sarprasPage .toolbar label.secondary{padding:8px 12px;font-size:13px}
 .sarprasPage table{font-size:13.5px}
