@@ -122,6 +122,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  const [scanMode, setScanMode] = useState("detail");
   const [aksiBarang, setAksiBarang] = useState<any>(null);
   const pilihBagian = (k: BagianKey) => { setBagian(k); setMenuOpen(false); };
   const aktif = (key: string) => key === "dashboard" || bagianAktif[key] !== false;
@@ -160,7 +161,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const namaRuangan = (id?: string | null) => data.ruangan.find((r) => r.id === id)?.nama ?? "-";
   const namaBarang = (row: any) =>
     data.barang.find((b) => b.id === row.barang_id)?.nama ?? row.nama_barang ?? "-";
-  const ctx = { data, load, setMsg, namaRuangan, namaBarang, aksiBarang, setAksiBarang, bukaScan: () => setScanOpen(true) };
+  const ctx = { data, load, setMsg, namaRuangan, namaBarang, aksiBarang, setAksiBarang, bukaScan: () => { setScanMode("detail"); setScanOpen(true); }, bukaScanPinjam: () => { setScanMode("pinjam"); setScanOpen(true); } };
 
   return (
     <div className="sarprasPage" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
@@ -236,7 +237,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
         <header className="sarprasTop">
           <button className="iconBtn hambSarpras" onClick={() => setMenuOpen(true)} aria-label="Buka menu e-Sarpras"><Menu size={19} /></button>
           <h2>{bagian === "pengaturan" ? "Pengaturan" : BAGIAN.find((b) => b.key === bagian)?.label}</h2>
-          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={() => setScanOpen(true)}><ScanLine size={15} /> Scan QR</button>
+          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={() => { setScanMode("detail"); setScanOpen(true); }}><ScanLine size={15} /> Scan QR</button>
           <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
         </header>
 
@@ -268,7 +269,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
       </main>
       </div>
       {scanOpen && (
-        <ScanQr data={data} namaRuangan={namaRuangan}
+        <ScanQr data={data} namaRuangan={namaRuangan} mode={scanMode} load={load} setMsg={setMsg}
           onTutup={() => setScanOpen(false)}
           onAksi={(jenis: string, barang: any) => {
             setScanOpen(false);
@@ -282,7 +283,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 
 
 /* ================= Scan QR ================= */
-function ScanQr({ data, namaRuangan, onTutup, onAksi }: any) {
+function ScanQr({ data, namaRuangan, mode, load, setMsg, onTutup, onAksi }: any) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<any>(null);
   const timerRef = useRef<any>(null);
@@ -290,6 +291,32 @@ function ScanQr({ data, namaRuangan, onTutup, onAksi }: any) {
   const [hasil, setHasil] = useState<any>(null);
   const [kodeManual, setKodeManual] = useState("");
   const [tidakKetemu, setTidakKetemu] = useState("");
+  const [pinjam, setPinjam] = useState<any>({ nama_peminjam: "", jumlah: "1", keperluan: "", rencana_kembali: "" });
+  const [menyimpan, setMenyimpan] = useState(false);
+  const sedangDipinjam = hasil
+    ? data.peminjaman.filter((x: any) => x.barang_id === hasil.id && !x.tanggal_kembali)
+    : [];
+  async function simpanPinjam(e: any) {
+    e.preventDefault();
+    if (!pinjam.nama_peminjam.trim()) return;
+    setMenyimpan(true);
+    const { error } = await db.from("sarpras_peminjaman").insert({
+      nama_peminjam: pinjam.nama_peminjam.trim(), barang_id: hasil.id, nama_barang: hasil.nama,
+      jumlah: Math.max(1, parseInt(pinjam.jumlah) || 1),
+      keperluan: pinjam.keperluan.trim() || null, tanggal_pinjam: hariIni(),
+      rencana_kembali: pinjam.rencana_kembali || null,
+    });
+    setMenyimpan(false);
+    if (error) { setTidakKetemu(pesanError(error)); return; }
+    setMsg(`${hasil.nama} dipinjam ${pinjam.nama_peminjam.trim()} hari ini.`);
+    load(); berhenti(); onTutup();
+  }
+  async function kembalikanScan(x: any) {
+    const { error } = await db.from("sarpras_peminjaman").update({ tanggal_kembali: hariIni() }).eq("id", x.id);
+    if (error) { setTidakKetemu(pesanError(error)); return; }
+    setMsg(`${hasil.nama} dari ${x.nama_peminjam} ditandai kembali hari ini.`);
+    load(); berhenti(); onTutup();
+  }
 
   function cariBarang(teks: string) {
     const bersih = String(teks || "").trim();
@@ -358,7 +385,7 @@ function ScanQr({ data, namaRuangan, onTutup, onAksi }: any) {
     <div className="modalShade" role="dialog" aria-modal="true" aria-label="Scan QR barang">
       <div className="studentModal" style={{ maxWidth: 480, width: "100%" }}>
         <div className="titleRow">
-          <h2><ScanLine size={19} /> Scan QR Barang</h2>
+          <h2><ScanLine size={19} /> {mode === "pinjam" ? "Pinjam Barang via Scan QR" : "Scan QR Barang"}</h2>
           <button className="iconBtn" onClick={() => { berhenti(); onTutup(); }} aria-label="Tutup"><X size={17} /></button>
         </div>
         {!hasil ? (
@@ -392,12 +419,51 @@ function ScanQr({ data, namaRuangan, onTutup, onAksi }: any) {
                 </div>
               ))}
             </div>
+            {mode === "pinjam" && sedangDipinjam.length > 0 && (
+              <div className="notice" style={{ marginTop: 12 }}>
+                <b>Sedang dipinjam:</b>
+                {sedangDipinjam.map((x: any) => (
+                  <div key={x.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 8 }}>
+                    <span>{x.nama_peminjam} ({x.jumlah}) sejak {tglId(x.tanggal_pinjam)}
+                      {x.rencana_kembali ? `, rencana kembali ${tglId(x.rencana_kembali)}` : ""}</span>
+                    <button className="primary" style={{ flex: "none", padding: "7px 12px", fontSize: 13 }}
+                      onClick={() => kembalikanScan(x)}>Kembalikan</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {mode === "pinjam" && (
+              <form onSubmit={simpanPinjam} style={{ marginTop: 14 }}>
+                <div className="formGrid">
+                  <label className="field fullSpan"><span className="muted">Nama peminjam *</span>
+                    <input required value={pinjam.nama_peminjam} placeholder="Nama guru/siswa yang meminjam"
+                      onChange={(e) => setPinjam({ ...pinjam, nama_peminjam: e.target.value })} /></label>
+                  <label className="field"><span className="muted">Jumlah</span>
+                    <input type="number" min="1" value={pinjam.jumlah}
+                      onChange={(e) => setPinjam({ ...pinjam, jumlah: e.target.value })} /></label>
+                  <label className="field"><span className="muted">Rencana kembali</span>
+                    <input type="date" value={pinjam.rencana_kembali}
+                      onChange={(e) => setPinjam({ ...pinjam, rencana_kembali: e.target.value })} /></label>
+                  <label className="field fullSpan"><span className="muted">Keperluan</span>
+                    <input value={pinjam.keperluan} placeholder="mis. Pembelajaran IPA kelas 8A"
+                      onChange={(e) => setPinjam({ ...pinjam, keperluan: e.target.value })} /></label>
+                </div>
+                {tidakKetemu && <p className="notice" role="alert" style={{ marginTop: 10 }}>{tidakKetemu}</p>}
+                <div className="rowActions" style={{ flexWrap: "wrap", marginTop: 12, gap: 8 }}>
+                  <button className="secondary" type="button" onClick={mulai}><ScanLine size={15} /> Scan Barang Lain</button>
+                  <button className="primary" type="submit" disabled={menyimpan}>
+                    <ArrowLeftRight size={15} /> {menyimpan ? "Menyimpan..." : "Simpan Peminjaman"}</button>
+                </div>
+              </form>
+            )}
+            {mode !== "pinjam" && (
             <div className="rowActions" style={{ flexWrap: "wrap", marginTop: 14, gap: 8 }}>
               <button className="secondary" onClick={() => onAksi("pinjam", hasil)}><ArrowLeftRight size={15} /> Pinjamkan</button>
               <button className="secondary" onClick={() => onAksi("perbaikan", hasil)}><Wrench size={15} /> Laporkan Perbaikan</button>
               <button className="secondary" onClick={() => onAksi("edit", hasil)}><Pencil size={15} /> Edit Barang</button>
               <button className="primary" onClick={mulai}><ScanLine size={15} /> Scan Lagi</button>
             </div>
+            )}
           </>
         )}
       </div>
@@ -996,7 +1062,7 @@ function Ruangan({ data, load, setMsg }: any) {
 }
 
 /* ================= Peminjaman ================= */
-function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang }: any) {
+function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang, bukaScanPinjam }: any) {
   const [filter, setFilter] = useState("semua");
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -1052,7 +1118,10 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang 
     <section className="panel">
       <div className="panelHead">
         <h2>Peminjaman Barang</h2>
-        <button className="primary" onClick={openNew}><Plus size={16} /> Catat Peminjaman</button>
+        <div className="rowActions">
+          <button className="secondary" onClick={bukaScanPinjam}><ScanLine size={16} /> Pinjam via Scan QR</button>
+          <button className="primary" onClick={openNew}><Plus size={16} /> Catat Peminjaman</button>
+        </div>
       </div>
       <div className="toolbar" style={{ gap: 8, flexWrap: "wrap" }}>
         {[["semua", "Semua"], ["belum", "Belum kembali"], ["terlambat", "Terlambat"]].map(([v, l]) => (
