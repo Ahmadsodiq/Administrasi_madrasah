@@ -111,10 +111,19 @@ export default function PinjamMandiri() {
   async function simpanPinjam(e: any) {
     e.preventDefault();
     if (!form.nama_peminjam.trim() || !barang) return;
+    const minta = Math.max(1, parseInt(form.jumlah) || 1);
+    const terpinjam = belumKembali.reduce((tot, x) => tot + (Number(x.jumlah) || 0), 0);
+    const tersedia = Math.max(0, (Number(barang.jumlah) || 0) - terpinjam);
+    if (minta > tersedia) {
+      setGalat(tersedia > 0
+        ? `Stok ${barang.nama} yang tersedia hanya ${tersedia} ${barang.satuan}, tidak bisa meminjam ${minta}.`
+        : `${barang.nama} sedang habis dipinjam, tidak ada stok tersedia.`);
+      return;
+    }
     setMenyimpan(true);
     const { error } = await db.from("sarpras_peminjaman").insert({
       nama_peminjam: form.nama_peminjam.trim(), barang_id: barang.id, nama_barang: barang.nama,
-      jumlah: Math.max(1, parseInt(form.jumlah) || 1),
+      jumlah: minta,
       keperluan: form.keperluan.trim() || null, tanggal_pinjam: hariIni(),
       rencana_kembali: form.rencana_kembali || null,
     });
@@ -200,6 +209,7 @@ export default function PinjamMandiri() {
             <h2 style={{ margin: "10px 0 4px", fontSize: 19 }}><Package size={18} /> {barang.nama}</h2>
             <p className="muted" style={{ margin: 0 }}>
               {barang.kode_barang ?? "-"} · {barang.kategori}{barang.merk_tipe ? ` · ${barang.merk_tipe}` : ""} · {ruangan} · kondisi {barang.kondisi}
+              <br />Stok tersedia: <b>{Math.max(0, (Number(barang.jumlah) || 0) - belumKembali.reduce((tot, x) => tot + (Number(x.jumlah) || 0), 0))} dari {barang.jumlah} {barang.satuan}</b>
             </p>
 
             {terakhir ? (
@@ -247,7 +257,7 @@ export default function PinjamMandiri() {
                   <input required value={form.nama_peminjam} placeholder="Nama lengkap Anda"
                     onChange={(e) => setForm({ ...form, nama_peminjam: e.target.value })} /></label>
                 <label className="field"><span className="muted">Jumlah</span>
-                  <input type="number" min="1" value={form.jumlah}
+                  <input type="number" min="1" max={Math.max(1, (Number(barang.jumlah) || 0) - belumKembali.reduce((tot, x) => tot + (Number(x.jumlah) || 0), 0))} value={form.jumlah}
                     onChange={(e) => setForm({ ...form, jumlah: e.target.value })} /></label>
                 <label className="field"><span className="muted">Rencana kembali</span>
                   <input type="date" value={form.rencana_kembali}

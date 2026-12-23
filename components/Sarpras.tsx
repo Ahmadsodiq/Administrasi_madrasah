@@ -45,6 +45,10 @@ const tglId = (s?: string | null) => {
   const bln = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
   return `${Number(m[3])} ${bln[Number(m[2]) - 1]} ${m[1]}`;
 };
+const stokTersedia = (barang: any, peminjaman: any[], kecualiId?: string) =>
+  Math.max(0, (Number(barang?.jumlah) || 0) -
+    peminjaman.filter((x: any) => x.barang_id === barang?.id && !x.tanggal_kembali && x.id !== kecualiId)
+      .reduce((t: number, x: any) => t + (Number(x.jumlah) || 0), 0));
 const pesanError = (e: any) =>
   (e?.message ?? String(e)) +
   (/sarpras_/i.test(e?.message ?? "") ? " (jalankan supabase/sarpras.sql sekali di Supabase SQL Editor)" : "");
@@ -336,10 +340,18 @@ function ScanQr({ data, namaRuangan, mode, load, setMsg, onTutup, onAksi }: any)
   async function simpanPinjam(e: any) {
     e.preventDefault();
     if (!pinjam.nama_peminjam.trim()) return;
+    const minta = Math.max(1, parseInt(pinjam.jumlah) || 1);
+    const tersedia = stokTersedia(hasil, data.peminjaman);
+    if (minta > tersedia) {
+      setTidakKetemu(tersedia > 0
+        ? `Stok ${hasil.nama} yang tersedia hanya ${tersedia} ${hasil.satuan}, tidak bisa meminjam ${minta}.`
+        : `${hasil.nama} sedang habis dipinjam, tidak ada stok tersedia.`);
+      return;
+    }
     setMenyimpan(true);
     const { error } = await db.from("sarpras_peminjaman").insert({
       nama_peminjam: pinjam.nama_peminjam.trim(), barang_id: hasil.id, nama_barang: hasil.nama,
-      jumlah: Math.max(1, parseInt(pinjam.jumlah) || 1),
+      jumlah: minta,
       keperluan: pinjam.keperluan.trim() || null, tanggal_pinjam: hariIni(),
       rencana_kembali: pinjam.rencana_kembali || null,
     });
@@ -1127,6 +1139,16 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
   async function save(e: any) {
     e.preventDefault();
     const barang = data.barang.find((b: any) => b.id === form.barang_id);
+    if (barang && !form.tanggal_kembali) {
+      const minta = Math.max(1, parseInt(form.jumlah) || 1);
+      const tersedia = stokTersedia(barang, data.peminjaman, editId ?? undefined);
+      if (minta > tersedia) {
+        setMsg(tersedia > 0
+          ? `Stok ${barang.nama} yang tersedia hanya ${tersedia} ${barang.satuan}, tidak bisa meminjam ${minta}.`
+          : `${barang.nama} sedang habis dipinjam, tidak ada stok tersedia.`);
+        return;
+      }
+    }
     const payload: any = {
       nama_peminjam: form.nama_peminjam.trim(), barang_id: form.barang_id || null,
       nama_barang: barang?.nama ?? null, jumlah: Math.max(1, parseInt(form.jumlah) || 1),
