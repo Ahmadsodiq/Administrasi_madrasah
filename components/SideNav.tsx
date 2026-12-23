@@ -28,6 +28,7 @@ const KELOMPOK: Record<string, string> = {
   "Riwayat Siswa": "Bimbingan Konseling",
   "Dokumen BK": "Bimbingan Konseling",
   Persuratan: "Persuratan",
+  "e-Sarpras": "Operasional",
   "Nomor & Klasifikasi": "Persuratan",
 };
 

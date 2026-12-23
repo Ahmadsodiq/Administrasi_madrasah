@@ -20,6 +20,7 @@ import {
   X,
   Trophy,
   BookUser,
+  Warehouse,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -51,6 +52,7 @@ const RaporAsts = dynamic(() => import("../components/RaporAsts"), { loading: Me
 const AbsenFinger = dynamic(() => import("../components/AbsenFinger"), { loading: MemuatMenu });
 const Ekstrakurikuler = dynamic(() => import("../components/Ekstrakurikuler"), { loading: MemuatMenu });
 const BukuTamu = dynamic(() => import("../components/BukuTamu"), { loading: MemuatMenu });
+const Sarpras = dynamic(() => import("../components/Sarpras"), { loading: MemuatMenu });
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -88,6 +90,7 @@ const adminNav = [
   ["BK", HeartHandshake],
   ["Persuratan", FileText],
   ["Nomor & Klasifikasi", Hash],
+  ["e-Sarpras", Warehouse],
 ] as const;
 
 const waliNav = [
@@ -99,6 +102,10 @@ const piketNav = [
   ["Dashboard", Home],
   ["Piket", CalendarCheck],
   ["Buku Tamu", BookUser],
+] as const;
+
+const sarprasNav = [
+  ["e-Sarpras", Warehouse],
 ] as const;
 
 const bkNav = [
@@ -220,7 +227,7 @@ export default function Page() {
         setProfileMissing(false);
         setProfileError("");
         setProfile(data as Profile);
-        setActive(data.role === "bk" ? "Dashboard BK" : "Dashboard");
+        setActive(data.role === "bk" ? "Dashboard BK" : data.role === "sarpras" ? "e-Sarpras" : "Dashboard");
       });
 
     return () => {
@@ -362,10 +369,11 @@ export default function Page() {
   }
 
   const isBK = profile.role === "bk";
+  const isSarpras = profile.role === "sarpras";
   const labelHalaman = sc(active);
   const isPiket = profile.role === "piket";
   const isWali = profile.role === "wali_kelas";
-  const nav = isBK ? bkNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
+  const nav = isBK ? bkNav : isSarpras ? sarprasNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
   const stats = [
     { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "yellow" },
     { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "teal" },
@@ -375,7 +383,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || active === "e-Sarpras" || bkViews.includes(active);
 
   // Bungkus tampilan menu: hanya dirender setelah pertama dibuka,
   // sesudah itu disembunyikan (bukan dibuang) saat pindah menu.
@@ -389,6 +397,16 @@ export default function Page() {
         {isi}
       </div>
     ) : null;
+
+  if (active === "e-Sarpras") {
+    return (
+      <Sarpras
+        bolehAtur={["admin", "kepala_madrasah", "tu"].includes(profile.role ?? "")}
+        onKembali={isSarpras ? undefined : () => setActive("Dashboard")}
+        onKeluar={isSarpras ? () => db.auth.signOut() : undefined}
+      />
+    );
+  }
 
   return (
     <div className="shell">

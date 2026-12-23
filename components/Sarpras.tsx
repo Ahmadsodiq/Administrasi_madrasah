@@ -1,0 +1,1241 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
+  ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
+  Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
+  CheckCircle2, TriangleAlert,
+} from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { bukaCetak, esc } from "../lib/cetak";
+import { qrSvg } from "../lib/qr";
+import { fotoSrc } from "../lib/foto";
+import { KOTA } from "../lib/identitas";
+
+const db = supabase();
+
+const KATEGORI = ["Mebel", "Elektronik", "Alat Laboratorium", "Alat Olahraga", "Buku/Perpustakaan", "Kendaraan", "Alat Kebersihan", "Lainnya"];
+const KONDISI = ["Baik", "Rusak Ringan", "Rusak Berat"];
+const SUMBER_DANA = ["BOS", "Yayasan", "Hibah", "Lainnya"];
+const JENIS_RUANGAN = ["Ruang Kelas", "Kantor", "Perpustakaan", "Laboratorium", "Musholla/Masjid", "UKS", "Gudang", "Lapangan", "Lainnya"];
+const STATUS_PERBAIKAN = ["Dilaporkan", "Diperbaiki", "Selesai", "Tidak Bisa Diperbaiki"];
+const PRIORITAS = ["Tinggi", "Sedang", "Rendah"];
+const STATUS_PENGADAAN = ["Usulan", "Disetujui", "Ditolak", "Terealisasi"];
+const ALASAN_HAPUS = ["Rusak Berat", "Hilang", "Usang", "Lainnya"];
+
+const BAGIAN = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { key: "inventaris", label: "Inventaris Barang", icon: Package },
+  { key: "ruangan", label: "Ruangan & Gedung", icon: DoorOpen },
+  { key: "peminjaman", label: "Peminjaman", icon: ArrowLeftRight },
+  { key: "perbaikan", label: "Perbaikan", icon: Wrench },
+  { key: "pengadaan", label: "Pengadaan", icon: ShoppingCart },
+  { key: "penghapusan", label: "Penghapusan", icon: Trash2 },
+  { key: "laporan", label: "Laporan", icon: BarChart3 },
+] as const;
+type BagianKey = (typeof BAGIAN)[number]["key"] | "pengaturan";
+
+const hariIni = () => new Date().toISOString().slice(0, 10);
+const rp = (n: any) => (n == null || n === "" ? "-" : "Rp" + Number(n).toLocaleString("id-ID"));
+const tglId = (s?: string | null) => {
+  if (!s) return "-";
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(s);
+  const bln = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  return `${Number(m[3])} ${bln[Number(m[2]) - 1]} ${m[1]}`;
+};
+const pesanError = (e: any) =>
+  (e?.message ?? String(e)) +
+  (/sarpras_/i.test(e?.message ?? "") ? " (jalankan supabase/sarpras.sql sekali di Supabase SQL Editor)" : "");
+
+function Saklar({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+      <div style={{ fontWeight: 500 }}>{label}</div>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
+        style={{ flex: "none", width: 48, height: 28, borderRadius: 999, border: "1px solid var(--border)", background: on ? "var(--accent)" : "var(--surface-muted)", position: "relative", cursor: "pointer", padding: 0 }}>
+        <span style={{ position: "absolute", top: 2, left: on ? 22 : 2, width: 22, height: 22, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.3)", transition: "left .2s" }} />
+      </button>
+    </div>
+  );
+}
+
+function Modal({ judul, eyebrow, onClose, onSubmit, children, simpanLabel = "Simpan" }: any) {
+  return (
+    <div className="modalShade" onMouseDown={onClose}>
+      <form className="studentModal" onMouseDown={(e: any) => e.stopPropagation()} onSubmit={onSubmit}>
+        <div className="modalTitle">
+          <div>
+            <p className="eyebrow">{eyebrow}</p>
+            <h3>{judul}</h3>
+          </div>
+          <button type="button" className="iconBtn" onClick={onClose} aria-label="Tutup"><X /></button>
+        </div>
+        {children}
+        <div className="rowActions" style={{ justifyContent: "flex-end", marginTop: 16 }}>
+          <button type="button" className="secondary" onClick={onClose}>Batal</button>
+          <button type="submit" className="primary"><Save size={16} /> {simpanLabel}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// Pembuat field form sederhana: F(label, name, type?, full?)
+function pembuatField(form: any, setForm: any) {
+  return (label: string, name: string, type = "text", full = false, required = false) => (
+    <label key={name} className={full ? "fullSpan" : undefined}>
+      {label}{required ? " *" : ""}
+      <input type={type} required={required} value={form[name] ?? ""}
+        onChange={(e) => setForm((f: any) => ({ ...f, [name]: e.target.value }))} />
+    </label>
+  );
+}
+function Pilihan({ label, name, form, setForm, opsi, kosongLabel }: any) {
+  return (
+    <label>
+      {label}
+      <select value={form[name] ?? ""} onChange={(e) => setForm((f: any) => ({ ...f, [name]: e.target.value }))}>
+        {kosongLabel !== undefined && <option value="">{kosongLabel}</option>}
+        {opsi.map((o: any) => (
+          <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+type Data = {
+  barang: any[]; ruangan: any[]; peminjaman: any[]; perbaikan: any[];
+  pengadaan: any[]; penghapusan: any[];
+};
+const DATA_KOSONG: Data = { barang: [], ruangan: [], peminjaman: [], perbaikan: [], pengadaan: [], penghapusan: [] };
+
+export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
+  bolehAtur: boolean; onKembali?: () => void; onKeluar?: () => void;
+}) {
+  const [bagian, setBagian] = useState<BagianKey>("dashboard");
+  const [data, setData] = useState<Data>(DATA_KOSONG);
+  const [bagianAktif, setBagianAktif] = useState<Record<string, boolean>>({});
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const aktif = (key: string) => key === "dashboard" || bagianAktif[key] !== false;
+
+  async function load() {
+    setBusy(true);
+    const [b, r, p, pb, pg, ph, atur] = await Promise.all([
+      db.from("sarpras_barang").select("*").order("nama"),
+      db.from("sarpras_ruangan").select("*").order("nama"),
+      db.from("sarpras_peminjaman").select("*").order("tanggal_pinjam", { ascending: false }),
+      db.from("sarpras_perbaikan").select("*").order("tanggal_lapor", { ascending: false }),
+      db.from("sarpras_pengadaan").select("*").order("created_at", { ascending: false }),
+      db.from("sarpras_penghapusan").select("*").order("tanggal_hapus", { ascending: false }),
+      db.from("sarpras_pengaturan").select("bagian_aktif").eq("id", 1).maybeSingle(),
+    ]);
+    setBusy(false);
+    const err = [b, r, p, pb, pg, ph].find((x) => x.error);
+    if (err?.error) setMsg(pesanError(err.error));
+    setData({
+      barang: b.data ?? [], ruangan: r.data ?? [], peminjaman: p.data ?? [],
+      perbaikan: pb.data ?? [], pengadaan: pg.data ?? [], penghapusan: ph.data ?? [],
+    });
+    if (atur.data?.bagian_aktif) setBagianAktif(atur.data.bagian_aktif as Record<string, boolean>);
+  }
+  useEffect(() => { load(); }, []);
+
+  async function ubahBagianAktif(key: string, v: boolean) {
+    const baru = { ...bagianAktif, [key]: v };
+    setBagianAktif(baru);
+    if (!v && bagian === key) setBagian("dashboard");
+    const { error } = await db.from("sarpras_pengaturan")
+      .upsert({ id: 1, bagian_aktif: baru, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    if (error) setMsg(pesanError(error));
+  }
+
+  const namaRuangan = (id?: string | null) => data.ruangan.find((r) => r.id === id)?.nama ?? "-";
+  const namaBarang = (row: any) =>
+    data.barang.find((b) => b.id === row.barang_id)?.nama ?? row.nama_barang ?? "-";
+  const ctx = { data, load, setMsg, namaRuangan, namaBarang };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
+      <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 18px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
+        <Warehouse size={28} aria-hidden />
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <h1 style={{ margin: 0, fontSize: 20 }}>e-Sarpras MTs Al-Qodiri I Jember</h1>
+          <p className="muted" style={{ margin: 0 }}>Sarana dan prasarana madrasah</p>
+        </div>
+        <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
+        {onKembali && (
+          <button className="secondary" onClick={onKembali}><ArrowLeft size={16} /> Kembali ke Administrasi</button>
+        )}
+        {onKeluar && (
+          <button className="secondary" onClick={onKeluar}><LogOut size={16} /> Keluar</button>
+        )}
+      </header>
+
+      <nav aria-label="Menu e-Sarpras" style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "12px 18px 0" }}>
+        {BAGIAN.filter((b) => aktif(b.key)).map((b) => (
+          <button key={b.key} className={bagian === b.key ? "primary" : "secondary"} onClick={() => setBagian(b.key)} aria-current={bagian === b.key ? "page" : undefined}>
+            <b.icon size={16} /> {b.label}
+          </button>
+        ))}
+        {bolehAtur && (
+          <button className={bagian === "pengaturan" ? "primary" : "secondary"} onClick={() => setBagian("pengaturan")} aria-current={bagian === "pengaturan" ? "page" : undefined}>
+            <Settings2 size={16} /> Pengaturan
+          </button>
+        )}
+      </nav>
+
+      <main style={{ padding: 18, maxWidth: 1200, margin: "0 auto" }}>
+        {msg && (
+          <div className="notice" role="status" style={{ marginBottom: 12, display: "flex", gap: 8, alignItems: "center" }}>
+            <span style={{ flex: 1 }}>{msg}</span>
+            <button className="iconBtn" onClick={() => setMsg("")} aria-label="Tutup pesan"><X size={15} /></button>
+          </div>
+        )}
+        {busy && <p className="muted">Memuat data sarpras...</p>}
+        {bagian === "dashboard" && <Dashboard {...ctx} keBagian={setBagian} aktif={aktif} />}
+        {bagian === "inventaris" && aktif("inventaris") && <Inventaris {...ctx} />}
+        {bagian === "ruangan" && aktif("ruangan") && <Ruangan {...ctx} />}
+        {bagian === "peminjaman" && aktif("peminjaman") && <Peminjaman {...ctx} />}
+        {bagian === "perbaikan" && aktif("perbaikan") && <Perbaikan {...ctx} />}
+        {bagian === "pengadaan" && aktif("pengadaan") && <Pengadaan {...ctx} />}
+        {bagian === "penghapusan" && aktif("penghapusan") && <Penghapusan {...ctx} />}
+        {bagian === "laporan" && aktif("laporan") && <Laporan {...ctx} />}
+        {bagian === "pengaturan" && bolehAtur && (
+          <section className="panel">
+            <div className="panelHead"><h2>Pengaturan e-Sarpras</h2></div>
+            <p className="muted">Bagian yang dipakai di halaman e-Sarpras. Mematikan bagian tidak menghapus datanya. Dashboard selalu tampil.</p>
+            {BAGIAN.filter((b) => b.key !== "dashboard").map((b) => (
+              <Saklar key={b.key} label={b.label} on={aktif(b.key)} onChange={(v) => ubahBagianAktif(b.key, v)} />
+            ))}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* ================= Dashboard ================= */
+function Dashboard({ data, namaBarang, keBagian, aktif }: any) {
+  const totalUnit = data.barang.reduce((s: number, b: any) => s + (Number(b.jumlah) || 0), 0);
+  const perKondisi = (k: string) =>
+    data.barang.filter((b: any) => b.kondisi === k).reduce((s: number, b: any) => s + (Number(b.jumlah) || 0), 0);
+  const belumKembali = data.peminjaman.filter((p: any) => !p.tanggal_kembali);
+  const terlambat = belumKembali.filter((p: any) => p.rencana_kembali && p.rencana_kembali < hariIni());
+  const perbaikanJalan = data.perbaikan.filter((p: any) => p.status === "Dilaporkan" || p.status === "Diperbaiki");
+  const kartu = [
+    { label: "Total barang", nilai: `${data.barang.length} item`, sub: `${totalUnit} unit`, ke: "inventaris" },
+    { label: "Kondisi baik", nilai: `${perKondisi("Baik")} unit`, sub: "siap pakai", ke: "inventaris" },
+    { label: "Rusak ringan", nilai: `${perKondisi("Rusak Ringan")} unit`, sub: "perlu perbaikan", ke: "perbaikan" },
+    { label: "Rusak berat", nilai: `${perKondisi("Rusak Berat")} unit`, sub: "pertimbangkan penghapusan", ke: "penghapusan" },
+    { label: "Ruangan terdata", nilai: `${data.ruangan.length} ruangan`, sub: "gedung & ruang", ke: "ruangan" },
+    { label: "Peminjaman belum kembali", nilai: `${belumKembali.length}`, sub: terlambat.length ? `${terlambat.length} terlambat` : "tidak ada yang terlambat", ke: "peminjaman" },
+    { label: "Perbaikan berjalan", nilai: `${perbaikanJalan.length}`, sub: "dilaporkan / diperbaiki", ke: "perbaikan" },
+  ];
+  return (
+    <>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
+        {kartu.map((k) => (
+          <button key={k.label} className="panel" style={{ textAlign: "left", cursor: aktif(k.ke) ? "pointer" : "default", margin: 0 }}
+            onClick={() => aktif(k.ke) && keBagian(k.ke)}>
+            <p className="muted" style={{ margin: 0 }}>{k.label}</p>
+            <p style={{ margin: "4px 0", fontSize: 22, fontWeight: 700 }}>{k.nilai}</p>
+            <p className="muted" style={{ margin: 0 }}>{k.sub}</p>
+          </button>
+        ))}
+      </div>
+
+      {terlambat.length > 0 && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="panelHead"><h2><TriangleAlert size={18} /> Peminjaman terlambat</h2></div>
+          <div className="studentTable"><table>
+            <thead><tr><th>Peminjam</th><th>Barang</th><th>Pinjam</th><th>Rencana kembali</th></tr></thead>
+            <tbody>
+              {terlambat.map((p: any) => (
+                <tr key={p.id}><td>{p.nama_peminjam}</td><td>{namaBarang(p)} ({p.jumlah})</td>
+                  <td>{tglId(p.tanggal_pinjam)}</td><td>{tglId(p.rencana_kembali)}</td></tr>
+              ))}
+            </tbody>
+          </table></div>
+        </section>
+      )}
+
+      {perbaikanJalan.length > 0 && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="panelHead"><h2><Wrench size={18} /> Perbaikan terbaru</h2></div>
+          <div className="studentTable"><table>
+            <thead><tr><th>Barang</th><th>Kerusakan</th><th>Tanggal lapor</th><th>Status</th></tr></thead>
+            <tbody>
+              {perbaikanJalan.slice(0, 8).map((p: any) => (
+                <tr key={p.id}><td>{namaBarang(p)}</td><td>{p.kerusakan}</td>
+                  <td>{tglId(p.tanggal_lapor)}</td><td><span className="statusPill">{p.status}</span></td></tr>
+              ))}
+            </tbody>
+          </table></div>
+        </section>
+      )}
+      {!data.barang.length && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="empty"><b>Belum ada data sarpras</b>
+            <p>Mulai dari menu Inventaris Barang dan Ruangan, atau import Excel inventaris yang sudah ada.</p></div>
+        </section>
+      )}
+    </>
+  );
+}
+
+/* ================= Inventaris Barang ================= */
+const BARANG_KOSONG = {
+  kode_barang: "", nama: "", kategori: "Mebel", merk_tipe: "", jumlah: "1", satuan: "unit",
+  kondisi: "Baik", ruangan_id: "", sumber_dana: "", tahun_perolehan: "", harga: "",
+  foto_url: "", keterangan: "",
+};
+
+function Inventaris({ data, load, setMsg, namaRuangan }: any) {
+  const [q, setQ] = useState("");
+  const [fKategori, setFKategori] = useState("");
+  const [fKondisi, setFKondisi] = useState("");
+  const [fRuangan, setFRuangan] = useState("");
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<any>(BARANG_KOSONG);
+  const [pilih, setPilih] = useState<Set<string>>(new Set());
+  const [importOpen, setImportOpen] = useState(false);
+  const F = pembuatField(form, setForm);
+
+  const shown = useMemo(() => data.barang.filter((b: any) => {
+    const cocokQ = !q || `${b.kode_barang ?? ""} ${b.nama} ${b.merk_tipe ?? ""}`.toLowerCase().includes(q.toLowerCase());
+    return cocokQ && (!fKategori || b.kategori === fKategori) && (!fKondisi || b.kondisi === fKondisi)
+      && (!fRuangan || b.ruangan_id === fRuangan);
+  }), [data.barang, q, fKategori, fKondisi, fRuangan]);
+
+  function kodeOtomatis() {
+    const dipakai = new Set(data.barang.map((b: any) => b.kode_barang));
+    let n = data.barang.length + 1;
+    while (dipakai.has(`SRP-${String(n).padStart(4, "0")}`)) n++;
+    return `SRP-${String(n).padStart(4, "0")}`;
+  }
+  function openNew() { setEditId(null); setForm({ ...BARANG_KOSONG, kode_barang: kodeOtomatis() }); setModal(true); }
+  function openEdit(b: any) {
+    setEditId(b.id);
+    const f: any = { ...BARANG_KOSONG };
+    Object.keys(f).forEach((k) => { if (b[k] != null) f[k] = String(b[k]); });
+    setForm(f); setModal(true);
+  }
+  async function save(e: any) {
+    e.preventDefault();
+    const payload: any = {
+      kode_barang: form.kode_barang.trim() || kodeOtomatis(),
+      nama: form.nama.trim(), kategori: form.kategori, merk_tipe: form.merk_tipe.trim() || null,
+      jumlah: Math.max(0, parseInt(form.jumlah) || 0), satuan: form.satuan.trim() || "unit",
+      kondisi: form.kondisi, ruangan_id: form.ruangan_id || null,
+      sumber_dana: form.sumber_dana || null,
+      tahun_perolehan: form.tahun_perolehan ? parseInt(form.tahun_perolehan) : null,
+      harga: form.harga ? Number(String(form.harga).replace(/[^\d.]/g, "")) : null,
+      foto_url: form.foto_url.trim() || null, keterangan: form.keterangan.trim() || null,
+    };
+    const res = editId
+      ? await db.from("sarpras_barang").update(payload).eq("id", editId)
+      : await db.from("sarpras_barang").insert(payload);
+    if (res.error) return setMsg(pesanError(res.error));
+    setModal(false); setMsg(editId ? "Barang diperbarui." : "Barang ditambahkan."); load();
+  }
+  async function hapus(b: any) {
+    if (!confirm(`Hapus barang "${b.nama}" (${b.kode_barang ?? "-"}) dari inventaris?`)) return;
+    const { error } = await db.from("sarpras_barang").delete().eq("id", b.id);
+    if (error) return setMsg(pesanError(error));
+    setMsg("Barang dihapus."); load();
+  }
+
+  async function exportExcel() {
+    const XLSX = await import("xlsx");
+    const rows = shown.map((b: any, i: number) => ({
+      No: i + 1, "Kode Barang": b.kode_barang ?? "", Nama: b.nama, Kategori: b.kategori,
+      "Merk/Tipe": b.merk_tipe ?? "", Jumlah: b.jumlah, Satuan: b.satuan, Kondisi: b.kondisi,
+      Ruangan: namaRuangan(b.ruangan_id), "Sumber Dana": b.sumber_dana ?? "",
+      "Tahun Perolehan": b.tahun_perolehan ?? "", Harga: b.harga ?? "",
+      "Link Foto": b.foto_url ?? "", Keterangan: b.keterangan ?? "",
+    }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Inventaris");
+    XLSX.writeFile(wb, "inventaris_sarpras.xlsx");
+  }
+
+  function cetakLabel() {
+    const daftar = pilih.size ? shown.filter((b: any) => pilih.has(b.id)) : shown;
+    if (!daftar.length) return setMsg("Tidak ada barang untuk dicetak labelnya.");
+    const body = `<div style="display:flex;flex-wrap:wrap;gap:6mm">` + daftar.map((b: any) => `
+      <div style="width:58mm;border:1px solid #999;border-radius:3mm;padding:3mm;text-align:center;page-break-inside:avoid">
+        ${qrSvg(b.kode_barang || b.nama, "30mm")}
+        <div style="font-weight:bold;font-size:11pt">${esc(b.kode_barang ?? "-")}</div>
+        <div style="font-size:10pt">${esc(b.nama)}</div>
+        <div style="font-size:9pt;color:#444">${esc(namaRuangan(b.ruangan_id))} · MTs Al-Qodiri I Jember</div>
+      </div>`).join("") + `</div>`;
+    bukaCetak("Label QR Barang Sarpras", body, "", false);
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Inventaris Barang</h2>
+        <div className="rowActions">
+          <button className="secondary" onClick={() => setImportOpen(true)}><Upload size={16} /> Import Excel</button>
+          <button className="secondary" onClick={exportExcel}><Download size={16} /> Export</button>
+          <button className="secondary" onClick={cetakLabel}><QrCode size={16} /> Label QR{pilih.size ? ` (${pilih.size})` : ""}</button>
+          <button className="primary" onClick={openNew}><Plus size={16} /> Tambah Barang</button>
+        </div>
+      </div>
+
+      <div className="toolbar" style={{ flexWrap: "wrap", gap: 8 }}>
+        <label style={{ flex: "1 1 200px" }}>
+          <span className="muted"><Search size={14} /> Cari kode/nama/merk</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari barang..." />
+        </label>
+        <label>Kategori
+          <select value={fKategori} onChange={(e) => setFKategori(e.target.value)}>
+            <option value="">Semua kategori</option>
+            {KATEGORI.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select></label>
+        <label>Kondisi
+          <select value={fKondisi} onChange={(e) => setFKondisi(e.target.value)}>
+            <option value="">Semua kondisi</option>
+            {KONDISI.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select></label>
+        <label>Ruangan
+          <select value={fRuangan} onChange={(e) => setFRuangan(e.target.value)}>
+            <option value="">Semua ruangan</option>
+            {data.ruangan.map((r: any) => <option key={r.id} value={r.id}>{r.nama}</option>)}
+          </select></label>
+        <span className="sumChip">{shown.length} item · {shown.reduce((s: number, b: any) => s + (Number(b.jumlah) || 0), 0)} unit</span>
+      </div>
+
+      <div className="studentTable"><table>
+        <thead><tr>
+          <th style={{ width: 36 }}>
+            <input type="checkbox" aria-label="Pilih semua yang tampil"
+              checked={shown.length > 0 && shown.every((b: any) => pilih.has(b.id))}
+              onChange={(e) => setPilih(e.target.checked ? new Set(shown.map((b: any) => b.id)) : new Set())} />
+          </th>
+          <th>Barang</th><th>Kategori</th><th>Jumlah</th><th>Kondisi</th><th>Ruangan</th><th>Sumber/Tahun</th><th>Aksi</th>
+        </tr></thead>
+        <tbody>
+          {shown.map((b: any) => (
+            <tr key={b.id}>
+              <td><input type="checkbox" aria-label={`Pilih ${b.nama}`} checked={pilih.has(b.id)}
+                onChange={() => setPilih((s) => { const n = new Set(s); n.has(b.id) ? n.delete(b.id) : n.add(b.id); return n; })} /></td>
+              <td>
+                <div className="studentName">
+                  <span className="avatar" style={{ overflow: "hidden" }}>
+                    {b.foto_url
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={fotoSrc(b.foto_url, 80)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      : <Package size={17} />}
+                  </span>
+                  <div><b>{b.nama}</b><small>{b.kode_barang ?? "-"}{b.merk_tipe ? ` · ${b.merk_tipe}` : ""}</small></div>
+                </div>
+              </td>
+              <td>{b.kategori}</td>
+              <td>{b.jumlah} {b.satuan}</td>
+              <td><span className="statusPill">{b.kondisi}</span></td>
+              <td>{namaRuangan(b.ruangan_id)}</td>
+              <td>{b.sumber_dana ?? "-"}{b.tahun_perolehan ? ` / ${b.tahun_perolehan}` : ""}</td>
+              <td><div className="rowActions">
+                <button className="editBtn" onClick={() => openEdit(b)} title="Edit" aria-label={`Edit ${b.nama}`}><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(b)} title="Hapus" aria-label={`Hapus ${b.nama}`}><Trash2 size={15} /></button>
+              </div></td>
+            </tr>
+          ))}
+          {!shown.length && <tr><td colSpan={8} className="emptyRow">Belum ada barang yang cocok.</td></tr>}
+        </tbody>
+      </table></div>
+
+      {modal && (
+        <Modal judul={editId ? "Edit Barang" : "Tambah Barang"} eyebrow="INVENTARIS SARPRAS"
+          onClose={() => setModal(false)} onSubmit={save}>
+          <div className="formGrid">
+            {F("Kode Barang (kosong = otomatis)", "kode_barang")}
+            {F("Nama Barang", "nama", "text", false, true)}
+            <Pilihan label="Kategori" name="kategori" form={form} setForm={setForm} opsi={KATEGORI} />
+            {F("Merk/Tipe", "merk_tipe")}
+            {F("Jumlah", "jumlah", "number")}
+            {F("Satuan", "satuan")}
+            <Pilihan label="Kondisi" name="kondisi" form={form} setForm={setForm} opsi={KONDISI} />
+            <Pilihan label="Ruangan" name="ruangan_id" form={form} setForm={setForm} kosongLabel="— belum ditempatkan —"
+              opsi={data.ruangan.map((r: any) => ({ value: r.id, label: r.nama }))} />
+            <Pilihan label="Sumber Dana" name="sumber_dana" form={form} setForm={setForm} kosongLabel="—" opsi={SUMBER_DANA} />
+            {F("Tahun Perolehan", "tahun_perolehan", "number")}
+            {F("Harga per unit (Rp)", "harga", "number")}
+            {F("Link foto (Google Drive, siapa saja yang memiliki link)", "foto_url", "text", true)}
+            {F("Keterangan", "keterangan", "text", true)}
+          </div>
+        </Modal>
+      )}
+      {importOpen && <ImportBarang data={data} load={load} setMsg={setMsg} onClose={() => setImportOpen(false)} />}
+    </section>
+  );
+}
+
+function ImportBarang({ data, load, setMsg, onClose }: any) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+  const norm = (s: any) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  async function unduhTemplate() {
+    const XLSX = await import("xlsx");
+    const wb = XLSX.utils.book_new();
+    const contoh = [{
+      "Kode Barang": "SRP-0001", Nama: "Meja Siswa", Kategori: "Mebel", "Merk/Tipe": "Kayu",
+      Jumlah: 30, Satuan: "unit", Kondisi: "Baik", Ruangan: "Ruang Kelas 7A",
+      "Sumber Dana": "BOS", "Tahun Perolehan": 2024, Harga: 350000, "Link Foto": "", Keterangan: "",
+    }];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(contoh), "Inventaris");
+    XLSX.writeFile(wb, "template_inventaris_sarpras.xlsx");
+  }
+
+  async function baca(file: File) {
+    const XLSX = await import("xlsx");
+    const wb = XLSX.read(await file.arrayBuffer());
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const aoa: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    let h = -1;
+    for (let i = 0; i < Math.min(aoa.length, 10); i++) {
+      if ((aoa[i] ?? []).map(norm).includes("nama")) { h = i; break; }
+    }
+    if (h < 0) return setMsg("Kolom Nama tidak ditemukan di file Excel.");
+    const head = (aoa[h] ?? []).map(norm);
+    const idx = (n: string) => head.indexOf(n);
+    const out: any[] = [];
+    for (const c of aoa.slice(h + 1)) {
+      const nama = String(c[idx("nama")] ?? "").trim();
+      if (!nama) continue;
+      const ruanganNama = String(c[idx("ruangan")] ?? "").trim();
+      const ruangan = data.ruangan.find((r: any) => r.nama.toLowerCase() === ruanganNama.toLowerCase());
+      const ambil = (n: string) => { const v = c[idx(n)]; return v === "" || v == null ? null : v; };
+      out.push({
+        kode_barang: ambil("kodebarang") ? String(ambil("kodebarang")).trim() : null,
+        nama,
+        kategori: KATEGORI.includes(String(ambil("kategori"))) ? String(ambil("kategori")) : "Lainnya",
+        merk_tipe: ambil("merktipe") ? String(ambil("merktipe")) : null,
+        jumlah: ambil("jumlah") != null ? parseInt(String(ambil("jumlah"))) || 0 : null,
+        satuan: ambil("satuan") ? String(ambil("satuan")) : null,
+        kondisi: KONDISI.includes(String(ambil("kondisi"))) ? String(ambil("kondisi")) : null,
+        ruangan_id: ruangan?.id ?? null,
+        sumber_dana: ambil("sumberdana") ? String(ambil("sumberdana")) : null,
+        tahun_perolehan: ambil("tahunperolehan") != null ? parseInt(String(ambil("tahunperolehan"))) || null : null,
+        harga: ambil("harga") != null ? Number(String(ambil("harga")).replace(/[^\d.]/g, "")) || null : null,
+        foto_url: ambil("linkfoto") ? String(ambil("linkfoto")) : null,
+        keterangan: ambil("keterangan") ? String(ambil("keterangan")) : null,
+        _ruanganNama: ruanganNama,
+      });
+    }
+    setRows(out);
+  }
+
+  async function jalankan() {
+    setBusy(true);
+    const byKode = new Map(data.barang.filter((b: any) => b.kode_barang).map((b: any) => [b.kode_barang, b.id]));
+    let baru = 0, ubah = 0, gagal = 0;
+    for (const r of rows) {
+      const { _ruanganNama, ...payload } = r;
+      const bersih = Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== null && v !== ""));
+      const id = r.kode_barang ? byKode.get(r.kode_barang) : null;
+      const res = id
+        ? await db.from("sarpras_barang").update(bersih).eq("id", id)
+        : await db.from("sarpras_barang").insert({ jumlah: 1, satuan: "unit", kondisi: "Baik", ...bersih });
+      if (res.error) gagal++; else if (id) ubah++; else baru++;
+    }
+    setBusy(false); onClose(); load();
+    setMsg(`Import selesai: ${baru} barang baru, ${ubah} diperbarui${gagal ? `, ${gagal} gagal` : ""}.`);
+  }
+
+  return (
+    <div className="modalShade" onMouseDown={onClose}>
+      <div className="studentModal" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modalTitle">
+          <div><p className="eyebrow">IMPORT EXCEL</p><h3>Import Inventaris Barang</h3></div>
+          <button type="button" className="iconBtn" onClick={onClose} aria-label="Tutup"><X /></button>
+        </div>
+        <p className="muted">Kolom: Kode Barang, Nama, Kategori, Merk/Tipe, Jumlah, Satuan, Kondisi, Ruangan (nama ruangan persis seperti di menu Ruangan), Sumber Dana, Tahun Perolehan, Harga, Link Foto, Keterangan. Kode barang yang sudah ada akan diperbarui; sel kosong tidak menimpa data lama.</p>
+        <div className="rowActions" style={{ flexWrap: "wrap" }}>
+          <button className="secondary" onClick={unduhTemplate}><Download size={16} /> Unduh template</button>
+          <label className="secondary" style={{ cursor: "pointer" }}>
+            <Upload size={16} /> Pilih file Excel
+            <input type="file" accept=".xlsx,.xls" hidden onChange={(e) => e.target.files?.[0] && baca(e.target.files[0])} />
+          </label>
+        </div>
+        {rows.length > 0 && (
+          <>
+            <p><b>{rows.length} baris</b> siap diimpor. Pratinjau 8 pertama:</p>
+            <div className="studentTable"><table>
+              <thead><tr><th>Kode</th><th>Nama</th><th>Jumlah</th><th>Ruangan</th></tr></thead>
+              <tbody>{rows.slice(0, 8).map((r, i) => (
+                <tr key={i}><td>{r.kode_barang ?? "(baru)"}</td><td>{r.nama}</td><td>{r.jumlah ?? "-"}</td>
+                  <td>{r._ruanganNama || "-"}{r._ruanganNama && !r.ruangan_id ? " (tidak ditemukan)" : ""}</td></tr>
+              ))}</tbody>
+            </table></div>
+            <div className="rowActions" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+              <button className="secondary" onClick={onClose}>Batal</button>
+              <button className="primary" disabled={busy} onClick={jalankan}>{busy ? "Mengimpor..." : `Import ${rows.length} baris`}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ================= Ruangan & Gedung ================= */
+const RUANGAN_KOSONG = {
+  nama: "", jenis: "Ruang Kelas", gedung_lantai: "", luas_m2: "", kapasitas: "",
+  penanggung_jawab: "", kondisi: "Baik", foto_url: "", keterangan: "",
+};
+
+function Ruangan({ data, load, setMsg }: any) {
+  const [q, setQ] = useState("");
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<any>(RUANGAN_KOSONG);
+  const [detail, setDetail] = useState<any>(null);
+  const F = pembuatField(form, setForm);
+  const shown = data.ruangan.filter((r: any) =>
+    !q || `${r.nama} ${r.jenis} ${r.penanggung_jawab ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const barangDi = (id: string) => data.barang.filter((b: any) => b.ruangan_id === id);
+
+  function openNew() { setEditId(null); setForm(RUANGAN_KOSONG); setModal(true); }
+  function openEdit(r: any) {
+    setEditId(r.id);
+    const f: any = { ...RUANGAN_KOSONG };
+    Object.keys(f).forEach((k) => { if (r[k] != null) f[k] = String(r[k]); });
+    setForm(f); setModal(true);
+  }
+  async function save(e: any) {
+    e.preventDefault();
+    const payload: any = {
+      nama: form.nama.trim(), jenis: form.jenis,
+      gedung_lantai: form.gedung_lantai.trim() || null,
+      luas_m2: form.luas_m2 ? Number(form.luas_m2) : null,
+      kapasitas: form.kapasitas ? parseInt(form.kapasitas) : null,
+      penanggung_jawab: form.penanggung_jawab.trim() || null,
+      kondisi: form.kondisi, foto_url: form.foto_url.trim() || null,
+      keterangan: form.keterangan.trim() || null,
+    };
+    const res = editId
+      ? await db.from("sarpras_ruangan").update(payload).eq("id", editId)
+      : await db.from("sarpras_ruangan").insert(payload);
+    if (res.error) return setMsg(pesanError(res.error));
+    setModal(false); setMsg(editId ? "Ruangan diperbarui." : "Ruangan ditambahkan."); load();
+  }
+  async function hapus(r: any) {
+    const n = barangDi(r.id).length;
+    if (!confirm(`Hapus ruangan "${r.nama}"?${n ? ` ${n} barang di dalamnya menjadi belum ditempatkan.` : ""}`)) return;
+    const { error } = await db.from("sarpras_ruangan").delete().eq("id", r.id);
+    if (error) return setMsg(pesanError(error));
+    setDetail(null); setMsg("Ruangan dihapus."); load();
+  }
+  function cetakInventarisRuangan(r: any) {
+    const daftar = barangDi(r.id);
+    const baris = daftar.map((b: any, i: number) => `<tr>
+      <td>${i + 1}</td><td>${esc(b.kode_barang ?? "-")}</td><td>${esc(b.nama)}</td>
+      <td>${esc(b.merk_tipe ?? "-")}</td><td style="text-align:center">${b.jumlah} ${esc(b.satuan)}</td>
+      <td>${esc(b.kondisi)}</td><td>${esc(b.keterangan ?? "")}</td></tr>`).join("");
+    const body = `
+      <h3 style="text-align:center;margin:0">DAFTAR INVENTARIS RUANGAN</h3>
+      <p style="text-align:center;margin:2px 0 12px"><b>${esc(r.nama)}</b>${r.gedung_lantai ? ` · ${esc(r.gedung_lantai)}` : ""}</p>
+      <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:10.5pt">
+        <thead><tr><th>No</th><th>Kode</th><th>Nama Barang</th><th>Merk/Tipe</th><th>Jumlah</th><th>Kondisi</th><th>Keterangan</th></tr></thead>
+        <tbody>${baris || `<tr><td colspan="7" style="text-align:center">Belum ada barang</td></tr>`}</tbody>
+      </table>
+      <div style="display:flex;justify-content:space-between;margin-top:28px">
+        <div style="text-align:center">Penanggung Jawab Ruangan<br/><br/><br/><b>${esc(r.penanggung_jawab ?? "........................")}</b></div>
+        <div style="text-align:center">${esc(KOTA)}, ${tglId(hariIni())}<br/>Petugas Sarpras<br/><br/><br/><b>........................</b></div>
+      </div>`;
+    bukaCetak(`Inventaris ${r.nama}`, body);
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Ruangan & Gedung</h2>
+        <button className="primary" onClick={openNew}><Plus size={16} /> Tambah Ruangan</button>
+      </div>
+      <div className="toolbar">
+        <label style={{ flex: "1 1 200px" }}><span className="muted"><Search size={14} /> Cari ruangan</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari ruangan..." /></label>
+        <span className="sumChip">{shown.length} ruangan</span>
+      </div>
+      <div className="studentTable"><table>
+        <thead><tr><th>Ruangan</th><th>Jenis</th><th>Gedung/Lantai</th><th>Kapasitas</th><th>Penanggung Jawab</th><th>Barang</th><th>Kondisi</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {shown.map((r: any) => (
+            <tr key={r.id}>
+              <td>
+                <div className="studentName">
+                  <span className="avatar" style={{ overflow: "hidden" }}>
+                    {r.foto_url
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={fotoSrc(r.foto_url, 80)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      : <DoorOpen size={17} />}
+                  </span>
+                  <div><b>{r.nama}</b>{r.luas_m2 ? <small>{r.luas_m2} m²</small> : null}</div>
+                </div>
+              </td>
+              <td>{r.jenis}</td><td>{r.gedung_lantai ?? "-"}</td><td>{r.kapasitas ?? "-"}</td>
+              <td>{r.penanggung_jawab ?? "-"}</td>
+              <td>{barangDi(r.id).length} item</td>
+              <td><span className="statusPill">{r.kondisi}</span></td>
+              <td><div className="rowActions">
+                <button className="editBtn" onClick={() => setDetail(r)} title="Lihat barang" aria-label={`Barang di ${r.nama}`}><Package size={15} /></button>
+                <button className="editBtn" onClick={() => cetakInventarisRuangan(r)} title="Cetak inventaris ruangan" aria-label={`Cetak inventaris ${r.nama}`}><Printer size={15} /></button>
+                <button className="editBtn" onClick={() => openEdit(r)} title="Edit" aria-label={`Edit ${r.nama}`}><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(r)} title="Hapus" aria-label={`Hapus ${r.nama}`}><Trash2 size={15} /></button>
+              </div></td>
+            </tr>
+          ))}
+          {!shown.length && <tr><td colSpan={8} className="emptyRow">Belum ada ruangan terdata.</td></tr>}
+        </tbody>
+      </table></div>
+
+      {detail && (
+        <div className="modalShade" onMouseDown={() => setDetail(null)}>
+          <div className="studentModal" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="modalTitle">
+              <div><p className="eyebrow">BARANG DI RUANGAN</p><h3>{detail.nama}</h3></div>
+              <button type="button" className="iconBtn" onClick={() => setDetail(null)} aria-label="Tutup"><X /></button>
+            </div>
+            <div className="studentTable"><table>
+              <thead><tr><th>Kode</th><th>Nama Barang</th><th>Jumlah</th><th>Kondisi</th></tr></thead>
+              <tbody>
+                {barangDi(detail.id).map((b: any) => (
+                  <tr key={b.id}><td>{b.kode_barang ?? "-"}</td><td>{b.nama}</td>
+                    <td>{b.jumlah} {b.satuan}</td><td><span className="statusPill">{b.kondisi}</span></td></tr>
+                ))}
+                {!barangDi(detail.id).length && <tr><td colSpan={4} className="emptyRow">Belum ada barang di ruangan ini.</td></tr>}
+              </tbody>
+            </table></div>
+            <div className="rowActions" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+              <button className="secondary" onClick={() => cetakInventarisRuangan(detail)}><Printer size={16} /> Cetak daftar inventaris</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modal && (
+        <Modal judul={editId ? "Edit Ruangan" : "Tambah Ruangan"} eyebrow="RUANGAN SARPRAS"
+          onClose={() => setModal(false)} onSubmit={save}>
+          <div className="formGrid">
+            {F("Nama Ruangan", "nama", "text", false, true)}
+            <Pilihan label="Jenis" name="jenis" form={form} setForm={setForm} opsi={JENIS_RUANGAN} />
+            {F("Gedung/Lantai", "gedung_lantai")}
+            {F("Luas (m²)", "luas_m2", "number")}
+            {F("Kapasitas (orang)", "kapasitas", "number")}
+            {F("Penanggung Jawab", "penanggung_jawab")}
+            <Pilihan label="Kondisi" name="kondisi" form={form} setForm={setForm} opsi={KONDISI} />
+            {F("Link foto (Google Drive)", "foto_url", "text", true)}
+            {F("Keterangan", "keterangan", "text", true)}
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+/* ================= Peminjaman ================= */
+function Peminjaman({ data, load, setMsg, namaBarang }: any) {
+  const [filter, setFilter] = useState("semua");
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const kosong = { nama_peminjam: "", barang_id: "", jumlah: "1", keperluan: "", tanggal_pinjam: hariIni(), rencana_kembali: "", tanggal_kembali: "", keterangan: "" };
+  const [form, setForm] = useState<any>(kosong);
+  const F = pembuatField(form, setForm);
+  const status = (p: any) => p.tanggal_kembali ? "Kembali" : (p.rencana_kembali && p.rencana_kembali < hariIni() ? "Terlambat" : "Dipinjam");
+  const shown = data.peminjaman.filter((p: any) =>
+    filter === "semua" || (filter === "belum" && !p.tanggal_kembali) || (filter === "terlambat" && status(p) === "Terlambat"));
+
+  function openNew() { setEditId(null); setForm(kosong); setModal(true); }
+  function openEdit(p: any) {
+    setEditId(p.id);
+    const f: any = { ...kosong };
+    Object.keys(f).forEach((k) => { if (p[k] != null) f[k] = String(p[k]); });
+    setForm(f); setModal(true);
+  }
+  async function save(e: any) {
+    e.preventDefault();
+    const barang = data.barang.find((b: any) => b.id === form.barang_id);
+    const payload: any = {
+      nama_peminjam: form.nama_peminjam.trim(), barang_id: form.barang_id || null,
+      nama_barang: barang?.nama ?? null, jumlah: Math.max(1, parseInt(form.jumlah) || 1),
+      keperluan: form.keperluan.trim() || null, tanggal_pinjam: form.tanggal_pinjam,
+      rencana_kembali: form.rencana_kembali || null, tanggal_kembali: form.tanggal_kembali || null,
+      keterangan: form.keterangan.trim() || null,
+    };
+    const res = editId
+      ? await db.from("sarpras_peminjaman").update(payload).eq("id", editId)
+      : await db.from("sarpras_peminjaman").insert(payload);
+    if (res.error) return setMsg(pesanError(res.error));
+    setModal(false); setMsg("Peminjaman tersimpan."); load();
+  }
+  async function kembalikan(p: any) {
+    const { error } = await db.from("sarpras_peminjaman").update({ tanggal_kembali: hariIni() }).eq("id", p.id);
+    if (error) return setMsg(pesanError(error));
+    setMsg(`${namaBarang(p)} ditandai kembali hari ini.`); load();
+  }
+  async function hapus(p: any) {
+    if (!confirm(`Hapus catatan peminjaman ${namaBarang(p)} oleh ${p.nama_peminjam}?`)) return;
+    const { error } = await db.from("sarpras_peminjaman").delete().eq("id", p.id);
+    if (error) return setMsg(pesanError(error));
+    setMsg("Catatan peminjaman dihapus."); load();
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Peminjaman Barang</h2>
+        <button className="primary" onClick={openNew}><Plus size={16} /> Catat Peminjaman</button>
+      </div>
+      <div className="toolbar" style={{ gap: 8, flexWrap: "wrap" }}>
+        {[["semua", "Semua"], ["belum", "Belum kembali"], ["terlambat", "Terlambat"]].map(([v, l]) => (
+          <button key={v} className={filter === v ? "primary" : "secondary"} onClick={() => setFilter(v)}>{l}</button>
+        ))}
+        <span className="sumChip">{shown.length} catatan</span>
+      </div>
+      <div className="studentTable"><table>
+        <thead><tr><th>Peminjam</th><th>Barang</th><th>Keperluan</th><th>Pinjam</th><th>Rencana Kembali</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {shown.map((p: any) => (
+            <tr key={p.id}>
+              <td><b>{p.nama_peminjam}</b></td>
+              <td>{namaBarang(p)} ({p.jumlah})</td>
+              <td>{p.keperluan ?? "-"}</td>
+              <td>{tglId(p.tanggal_pinjam)}</td>
+              <td>{tglId(p.rencana_kembali)}</td>
+              <td><span className="statusPill">{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span></td>
+              <td><div className="rowActions">
+                {!p.tanggal_kembali && (
+                  <button className="editBtn" onClick={() => kembalikan(p)} title="Kembalikan hari ini" aria-label="Kembalikan"><CheckCircle2 size={15} /></button>
+                )}
+                <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit peminjaman"><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus peminjaman"><Trash2 size={15} /></button>
+              </div></td>
+            </tr>
+          ))}
+          {!shown.length && <tr><td colSpan={7} className="emptyRow">Tidak ada catatan peminjaman.</td></tr>}
+        </tbody>
+      </table></div>
+
+      {modal && (
+        <Modal judul={editId ? "Edit Peminjaman" : "Catat Peminjaman"} eyebrow="PEMINJAMAN SARPRAS"
+          onClose={() => setModal(false)} onSubmit={save}>
+          <div className="formGrid">
+            {F("Nama Peminjam", "nama_peminjam", "text", false, true)}
+            <Pilihan label="Barang" name="barang_id" form={form} setForm={setForm} kosongLabel="— pilih barang —"
+              opsi={data.barang.map((b: any) => ({ value: b.id, label: `${b.nama} (${b.kode_barang ?? "-"})` }))} />
+            {F("Jumlah", "jumlah", "number")}
+            {F("Keperluan", "keperluan")}
+            {F("Tanggal Pinjam", "tanggal_pinjam", "date")}
+            {F("Rencana Kembali", "rencana_kembali", "date")}
+            {F("Tanggal Kembali (kosong = belum)", "tanggal_kembali", "date")}
+            {F("Keterangan", "keterangan", "text", true)}
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+/* ================= Perbaikan ================= */
+function Perbaikan({ data, load, setMsg, namaBarang }: any) {
+  const [filter, setFilter] = useState("semua");
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const kosong = { barang_id: "", nama_barang: "", kerusakan: "", tanggal_lapor: hariIni(), pelapor: "", status: "Dilaporkan", tanggal_selesai: "", biaya: "", teknisi: "", foto_url: "", keterangan: "", perbaruiKondisi: true };
+  const [form, setForm] = useState<any>(kosong);
+  const F = pembuatField(form, setForm);
+  const shown = data.perbaikan.filter((p: any) => filter === "semua" || p.status === filter);
+
+  function openNew() { setEditId(null); setForm(kosong); setModal(true); }
+  function openEdit(p: any) {
+    setEditId(p.id);
+    const f: any = { ...kosong };
+    Object.keys(f).forEach((k) => { if (p[k] != null) f[k] = String(p[k]); });
+    f.perbaruiKondisi = true;
+    setForm(f); setModal(true);
+  }
+  async function save(e: any) {
+    e.preventDefault();
+    const barang = data.barang.find((b: any) => b.id === form.barang_id);
+    const payload: any = {
+      barang_id: form.barang_id || null,
+      nama_barang: barang?.nama ?? (form.nama_barang.trim() || null),
+      kerusakan: form.kerusakan.trim(), tanggal_lapor: form.tanggal_lapor,
+      pelapor: form.pelapor.trim() || null, status: form.status,
+      tanggal_selesai: form.status === "Selesai" ? (form.tanggal_selesai || hariIni()) : (form.tanggal_selesai || null),
+      biaya: form.biaya ? Number(String(form.biaya).replace(/[^\d.]/g, "")) : null,
+      teknisi: form.teknisi.trim() || null, foto_url: form.foto_url.trim() || null,
+      keterangan: form.keterangan.trim() || null,
+    };
+    const res = editId
+      ? await db.from("sarpras_perbaikan").update(payload).eq("id", editId)
+      : await db.from("sarpras_perbaikan").insert(payload);
+    if (res.error) return setMsg(pesanError(res.error));
+    if (form.status === "Selesai" && form.perbaruiKondisi && form.barang_id) {
+      await db.from("sarpras_barang").update({ kondisi: "Baik" }).eq("id", form.barang_id);
+    }
+    setModal(false); setMsg("Perbaikan tersimpan."); load();
+  }
+  async function hapus(p: any) {
+    if (!confirm(`Hapus laporan perbaikan "${namaBarang(p)} — ${p.kerusakan}"?`)) return;
+    const { error } = await db.from("sarpras_perbaikan").delete().eq("id", p.id);
+    if (error) return setMsg(pesanError(error));
+    setMsg("Laporan perbaikan dihapus."); load();
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Pemeliharaan & Perbaikan</h2>
+        <button className="primary" onClick={openNew}><Plus size={16} /> Laporkan Kerusakan</button>
+      </div>
+      <div className="toolbar" style={{ gap: 8, flexWrap: "wrap" }}>
+        {["semua", ...STATUS_PERBAIKAN].map((s) => (
+          <button key={s} className={filter === s ? "primary" : "secondary"} onClick={() => setFilter(s)}>
+            {s === "semua" ? "Semua" : s}
+          </button>
+        ))}
+        <span className="sumChip">{shown.length} laporan</span>
+      </div>
+      <div className="studentTable"><table>
+        <thead><tr><th>Barang</th><th>Kerusakan</th><th>Lapor</th><th>Pelapor</th><th>Status</th><th>Biaya</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {shown.map((p: any) => (
+            <tr key={p.id}>
+              <td><b>{namaBarang(p)}</b></td><td>{p.kerusakan}</td>
+              <td>{tglId(p.tanggal_lapor)}</td><td>{p.pelapor ?? "-"}</td>
+              <td><span className="statusPill">{p.status}</span></td><td>{rp(p.biaya)}</td>
+              <td><div className="rowActions">
+                <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit perbaikan"><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus perbaikan"><Trash2 size={15} /></button>
+              </div></td>
+            </tr>
+          ))}
+          {!shown.length && <tr><td colSpan={7} className="emptyRow">Tidak ada laporan perbaikan.</td></tr>}
+        </tbody>
+      </table></div>
+
+      {modal && (
+        <Modal judul={editId ? "Edit Perbaikan" : "Laporkan Kerusakan"} eyebrow="PERBAIKAN SARPRAS"
+          onClose={() => setModal(false)} onSubmit={save}>
+          <div className="formGrid">
+            <Pilihan label="Barang (dari inventaris)" name="barang_id" form={form} setForm={setForm} kosongLabel="— ketik manual di bawah —"
+              opsi={data.barang.map((b: any) => ({ value: b.id, label: `${b.nama} (${b.kode_barang ?? "-"})` }))} />
+            {F("Nama Barang (bila tidak ada di inventaris)", "nama_barang")}
+            {F("Kerusakan", "kerusakan", "text", true, true)}
+            {F("Tanggal Lapor", "tanggal_lapor", "date")}
+            {F("Pelapor", "pelapor")}
+            <Pilihan label="Status" name="status" form={form} setForm={setForm} opsi={STATUS_PERBAIKAN} />
+            {F("Tanggal Selesai", "tanggal_selesai", "date")}
+            {F("Biaya (Rp)", "biaya", "number")}
+            {F("Teknisi", "teknisi")}
+            {F("Link foto kerusakan (Google Drive)", "foto_url", "text", true)}
+            {F("Keterangan", "keterangan", "text", true)}
+            {form.status === "Selesai" && form.barang_id && (
+              <label className="fullSpan" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input type="checkbox" checked={form.perbaruiKondisi}
+                  onChange={(e) => setForm((f: any) => ({ ...f, perbaruiKondisi: e.target.checked }))} />
+                Perbarui kondisi barang di inventaris menjadi Baik
+              </label>
+            )}
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+/* ================= Pengadaan ================= */
+function Pengadaan({ data, load, setMsg }: any) {
+  const [filter, setFilter] = useState("semua");
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const kosong = { nama_barang: "", kategori: "Mebel", jumlah: "1", satuan: "unit", perkiraan_harga: "", alasan: "", prioritas: "Sedang", tahun_anggaran: String(new Date().getFullYear()), status: "Usulan", keterangan: "" };
+  const [form, setForm] = useState<any>(kosong);
+  const F = pembuatField(form, setForm);
+  const shown = data.pengadaan.filter((p: any) => filter === "semua" || p.status === filter);
+  const totalUsulan = data.pengadaan
+    .filter((p: any) => p.status === "Usulan" || p.status === "Disetujui")
+    .reduce((s: number, p: any) => s + (Number(p.jumlah) || 0) * (Number(p.perkiraan_harga) || 0), 0);
+
+  function openNew() { setEditId(null); setForm(kosong); setModal(true); }
+  function openEdit(p: any) {
+    setEditId(p.id);
+    const f: any = { ...kosong };
+    Object.keys(f).forEach((k) => { if (p[k] != null) f[k] = String(p[k]); });
+    setForm(f); setModal(true);
+  }
+  async function save(e: any) {
+    e.preventDefault();
+    const payload: any = {
+      nama_barang: form.nama_barang.trim(), kategori: form.kategori,
+      jumlah: Math.max(1, parseInt(form.jumlah) || 1), satuan: form.satuan.trim() || "unit",
+      perkiraan_harga: form.perkiraan_harga ? Number(String(form.perkiraan_harga).replace(/[^\d.]/g, "")) : null,
+      alasan: form.alasan.trim() || null, prioritas: form.prioritas,
+      tahun_anggaran: form.tahun_anggaran ? parseInt(form.tahun_anggaran) : null,
+      status: form.status, keterangan: form.keterangan.trim() || null,
+    };
+    const res = editId
+      ? await db.from("sarpras_pengadaan").update(payload).eq("id", editId)
+      : await db.from("sarpras_pengadaan").insert(payload);
+    if (res.error) return setMsg(pesanError(res.error));
+    setModal(false); setMsg("Usulan pengadaan tersimpan."); load();
+  }
+  async function hapus(p: any) {
+    if (!confirm(`Hapus usulan pengadaan "${p.nama_barang}"?`)) return;
+    const { error } = await db.from("sarpras_pengadaan").delete().eq("id", p.id);
+    if (error) return setMsg(pesanError(error));
+    setMsg("Usulan dihapus."); load();
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Pengadaan Barang</h2>
+        <button className="primary" onClick={openNew}><Plus size={16} /> Usulkan Pengadaan</button>
+      </div>
+      <div className="toolbar" style={{ gap: 8, flexWrap: "wrap" }}>
+        {["semua", ...STATUS_PENGADAAN].map((s) => (
+          <button key={s} className={filter === s ? "primary" : "secondary"} onClick={() => setFilter(s)}>
+            {s === "semua" ? "Semua" : s}
+          </button>
+        ))}
+        <span className="sumChip">Total perkiraan usulan berjalan: {rp(totalUsulan)}</span>
+      </div>
+      <div className="studentTable"><table>
+        <thead><tr><th>Barang</th><th>Jumlah</th><th>Perkiraan Harga</th><th>Total</th><th>Prioritas</th><th>Tahun</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {shown.map((p: any) => (
+            <tr key={p.id}>
+              <td><b>{p.nama_barang}</b>{p.alasan ? <div className="muted">{p.alasan}</div> : null}</td>
+              <td>{p.jumlah} {p.satuan}</td><td>{rp(p.perkiraan_harga)}</td>
+              <td>{rp((Number(p.jumlah) || 0) * (Number(p.perkiraan_harga) || 0))}</td>
+              <td><span className="statusPill">{p.prioritas}</span></td>
+              <td>{p.tahun_anggaran ?? "-"}</td>
+              <td><span className="statusPill">{p.status}</span></td>
+              <td><div className="rowActions">
+                <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit pengadaan"><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus pengadaan"><Trash2 size={15} /></button>
+              </div></td>
+            </tr>
+          ))}
+          {!shown.length && <tr><td colSpan={8} className="emptyRow">Belum ada usulan pengadaan.</td></tr>}
+        </tbody>
+      </table></div>
+
+      {modal && (
+        <Modal judul={editId ? "Edit Pengadaan" : "Usulkan Pengadaan"} eyebrow="PENGADAAN SARPRAS"
+          onClose={() => setModal(false)} onSubmit={save}>
+          <div className="formGrid">
+            {F("Nama Barang", "nama_barang", "text", false, true)}
+            <Pilihan label="Kategori" name="kategori" form={form} setForm={setForm} opsi={KATEGORI} />
+            {F("Jumlah", "jumlah", "number")}
+            {F("Satuan", "satuan")}
+            {F("Perkiraan Harga per unit (Rp)", "perkiraan_harga", "number")}
+            {F("Tahun Anggaran", "tahun_anggaran", "number")}
+            <Pilihan label="Prioritas" name="prioritas" form={form} setForm={setForm} opsi={PRIORITAS} />
+            <Pilihan label="Status" name="status" form={form} setForm={setForm} opsi={STATUS_PENGADAAN} />
+            {F("Alasan Kebutuhan", "alasan", "text", true)}
+            {F("Keterangan", "keterangan", "text", true)}
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+/* ================= Penghapusan ================= */
+function Penghapusan({ data, load, setMsg, namaBarang }: any) {
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const kosong = { barang_id: "", nama_barang: "", jumlah: "1", alasan: "Rusak Berat", tanggal_hapus: hariIni(), nomor_berita_acara: "", keterangan: "", kurangiInventaris: true };
+  const [form, setForm] = useState<any>(kosong);
+  const F = pembuatField(form, setForm);
+
+  function openNew() { setEditId(null); setForm(kosong); setModal(true); }
+  function openEdit(p: any) {
+    setEditId(p.id);
+    const f: any = { ...kosong };
+    Object.keys(f).forEach((k) => { if (p[k] != null) f[k] = String(p[k]); });
+    f.kurangiInventaris = false;
+    setForm(f); setModal(true);
+  }
+  async function save(e: any) {
+    e.preventDefault();
+    const barang = data.barang.find((b: any) => b.id === form.barang_id);
+    const jumlah = Math.max(1, parseInt(form.jumlah) || 1);
+    const payload: any = {
+      barang_id: form.barang_id || null,
+      nama_barang: barang?.nama ?? form.nama_barang.trim(),
+      jumlah, alasan: form.alasan, tanggal_hapus: form.tanggal_hapus,
+      nomor_berita_acara: form.nomor_berita_acara.trim() || null,
+      keterangan: form.keterangan.trim() || null,
+    };
+    if (!payload.nama_barang) return setMsg("Pilih barang dari inventaris atau ketik nama barangnya.");
+    const res = editId
+      ? await db.from("sarpras_penghapusan").update(payload).eq("id", editId)
+      : await db.from("sarpras_penghapusan").insert(payload);
+    if (res.error) return setMsg(pesanError(res.error));
+    if (!editId && form.kurangiInventaris && barang) {
+      const sisa = (Number(barang.jumlah) || 0) - jumlah;
+      if (sisa <= 0) await db.from("sarpras_barang").delete().eq("id", barang.id);
+      else await db.from("sarpras_barang").update({ jumlah: sisa }).eq("id", barang.id);
+    }
+    setModal(false); setMsg("Penghapusan tersimpan."); load();
+  }
+  async function hapus(p: any) {
+    if (!confirm(`Hapus catatan penghapusan "${namaBarang(p)}"? Jumlah di inventaris tidak dikembalikan otomatis.`)) return;
+    const { error } = await db.from("sarpras_penghapusan").delete().eq("id", p.id);
+    if (error) return setMsg(pesanError(error));
+    setMsg("Catatan penghapusan dihapus."); load();
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Penghapusan Barang</h2>
+        <button className="primary" onClick={openNew}><Plus size={16} /> Catat Penghapusan</button>
+      </div>
+      <div className="studentTable"><table>
+        <thead><tr><th>Barang</th><th>Jumlah</th><th>Alasan</th><th>Tanggal</th><th>No. Berita Acara</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {data.penghapusan.map((p: any) => (
+            <tr key={p.id}>
+              <td><b>{namaBarang(p)}</b>{p.keterangan ? <div className="muted">{p.keterangan}</div> : null}</td>
+              <td>{p.jumlah}</td><td><span className="statusPill">{p.alasan}</span></td>
+              <td>{tglId(p.tanggal_hapus)}</td><td>{p.nomor_berita_acara ?? "-"}</td>
+              <td><div className="rowActions">
+                <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit penghapusan"><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus penghapusan"><Trash2 size={15} /></button>
+              </div></td>
+            </tr>
+          ))}
+          {!data.penghapusan.length && <tr><td colSpan={6} className="emptyRow">Belum ada catatan penghapusan.</td></tr>}
+        </tbody>
+      </table></div>
+
+      {modal && (
+        <Modal judul={editId ? "Edit Penghapusan" : "Catat Penghapusan"} eyebrow="PENGHAPUSAN SARPRAS"
+          onClose={() => setModal(false)} onSubmit={save}>
+          <div className="formGrid">
+            <Pilihan label="Barang (dari inventaris)" name="barang_id" form={form} setForm={setForm} kosongLabel="— ketik manual di bawah —"
+              opsi={data.barang.map((b: any) => ({ value: b.id, label: `${b.nama} (${b.kode_barang ?? "-"}) · ${b.jumlah} ${b.satuan}` }))} />
+            {F("Nama Barang (bila tidak ada di inventaris)", "nama_barang")}
+            {F("Jumlah Dihapus", "jumlah", "number")}
+            <Pilihan label="Alasan" name="alasan" form={form} setForm={setForm} opsi={ALASAN_HAPUS} />
+            {F("Tanggal Penghapusan", "tanggal_hapus", "date")}
+            {F("Nomor Berita Acara", "nomor_berita_acara")}
+            {F("Keterangan", "keterangan", "text", true)}
+            {!editId && form.barang_id && (
+              <label className="fullSpan" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input type="checkbox" checked={form.kurangiInventaris}
+                  onChange={(e) => setForm((f: any) => ({ ...f, kurangiInventaris: e.target.checked }))} />
+                Kurangi jumlah barang di inventaris (dihapus dari inventaris bila habis)
+              </label>
+            )}
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+/* ================= Laporan ================= */
+function Laporan({ data, namaRuangan }: any) {
+  const rekap = (kunci: (b: any) => string) => {
+    const peta = new Map<string, { item: number; unit: number; nilai: number }>();
+    for (const b of data.barang) {
+      const k = kunci(b) || "-";
+      const r = peta.get(k) ?? { item: 0, unit: 0, nilai: 0 };
+      r.item++; r.unit += Number(b.jumlah) || 0;
+      r.nilai += (Number(b.jumlah) || 0) * (Number(b.harga) || 0);
+      peta.set(k, r);
+    }
+    return [...peta.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  };
+  const kelompok = [
+    { judul: "Per Kategori", rows: rekap((b) => b.kategori) },
+    { judul: "Per Ruangan", rows: rekap((b) => namaRuangan(b.ruangan_id)) },
+    { judul: "Per Kondisi", rows: rekap((b) => b.kondisi) },
+    { judul: "Per Sumber Dana", rows: rekap((b) => b.sumber_dana ?? "-") },
+  ];
+  const totalNilai = data.barang.reduce((s: number, b: any) => s + (Number(b.jumlah) || 0) * (Number(b.harga) || 0), 0);
+
+  async function exportExcel() {
+    const XLSX = await import("xlsx");
+    const wb = XLSX.utils.book_new();
+    for (const g of kelompok) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+        g.rows.map(([k, r]) => ({ Kelompok: k, Item: r.item, Unit: r.unit, "Nilai Perolehan": r.nilai }))
+      ), g.judul.replace("Per ", "Rekap ").slice(0, 31));
+    }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.barang.map((b: any, i: number) => ({
+      No: i + 1, "Kode Barang": b.kode_barang ?? "", Nama: b.nama, Kategori: b.kategori,
+      "Merk/Tipe": b.merk_tipe ?? "", Jumlah: b.jumlah, Satuan: b.satuan, Kondisi: b.kondisi,
+      Ruangan: namaRuangan(b.ruangan_id), "Sumber Dana": b.sumber_dana ?? "",
+      "Tahun Perolehan": b.tahun_perolehan ?? "", Harga: b.harga ?? "",
+      "Nilai Total": (Number(b.jumlah) || 0) * (Number(b.harga) || 0), Keterangan: b.keterangan ?? "",
+    }))), "Inventaris Lengkap");
+    XLSX.writeFile(wb, "laporan_sarpras.xlsx");
+  }
+
+  function cetak() {
+    const tabel = (judul: string, rows: [string, any][]) => `
+      <h4 style="margin:14px 0 6px">${esc(judul)}</h4>
+      <table border="1" cellspacing="0" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:10.5pt">
+        <thead><tr><th style="text-align:left">Kelompok</th><th>Item</th><th>Unit</th><th>Nilai Perolehan</th></tr></thead>
+        <tbody>${rows.map(([k, r]) => `<tr><td>${esc(k)}</td><td style="text-align:center">${r.item}</td>
+          <td style="text-align:center">${r.unit}</td><td style="text-align:right">${esc(rp(r.nilai))}</td></tr>`).join("")}
+        </tbody></table>`;
+    const body = `
+      <h3 style="text-align:center;margin:0">LAPORAN INVENTARIS SARANA DAN PRASARANA</h3>
+      <p style="text-align:center;margin:2px 0 4px">Per ${tglId(hariIni())} · Total nilai perolehan ${esc(rp(totalNilai))}</p>
+      ${kelompok.map((g) => tabel(g.judul, g.rows)).join("")}
+      <div style="display:flex;justify-content:space-between;margin-top:28px">
+        <div style="text-align:center">Mengetahui,<br/>Kepala Madrasah<br/><br/><br/><b>........................</b></div>
+        <div style="text-align:center">${esc(KOTA)}, ${tglId(hariIni())}<br/>Petugas Sarpras<br/><br/><br/><b>........................</b></div>
+      </div>`;
+    bukaCetak("Laporan Inventaris Sarpras", body);
+  }
+
+  return (
+    <section className="panel">
+      <div className="panelHead">
+        <h2>Laporan Sarpras</h2>
+        <div className="rowActions">
+          <button className="secondary" onClick={exportExcel}><Download size={16} /> Export Excel</button>
+          <button className="primary" onClick={cetak}><Printer size={16} /> Cetak Laporan</button>
+        </div>
+      </div>
+      <p className="muted">
+        {data.barang.length} item · {data.barang.reduce((s: number, b: any) => s + (Number(b.jumlah) || 0), 0)} unit ·
+        total nilai perolehan {rp(totalNilai)} (dari barang yang harganya terisi).
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16 }}>
+        {kelompok.map((g) => (
+          <div key={g.judul}>
+            <h3>{g.judul}</h3>
+            <div className="studentTable"><table>
+              <thead><tr><th>Kelompok</th><th>Item</th><th>Unit</th><th>Nilai</th></tr></thead>
+              <tbody>
+                {g.rows.map(([k, r]) => (
+                  <tr key={k}><td>{k}</td><td>{r.item}</td><td>{r.unit}</td><td>{rp(r.nilai)}</td></tr>
+                ))}
+                {!g.rows.length && <tr><td colSpan={4} className="emptyRow">Belum ada data.</td></tr>}
+              </tbody>
+            </table></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
