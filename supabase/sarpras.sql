@@ -114,3 +114,28 @@ alter table public.sarpras_pengaturan disable row level security;
 
 insert into public.sarpras_pengaturan (id) values (1)
 on conflict (id) do nothing;
+
+-- Bucket foto e-Sarpras (upload langsung dari aplikasi, foto terkompres otomatis)
+insert into storage.buckets (id, name, public)
+values ('sarpras', 'sarpras', true)
+on conflict (id) do nothing;
+
+drop policy if exists "foto sarpras bisa dilihat publik" on storage.objects;
+create policy "foto sarpras bisa dilihat publik"
+  on storage.objects for select to public
+  using (bucket_id = 'sarpras');
+
+drop policy if exists "petugas unggah foto sarpras" on storage.objects;
+create policy "petugas unggah foto sarpras"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'sarpras');
+
+drop policy if exists "petugas ubah foto sarpras" on storage.objects;
+create policy "petugas ubah foto sarpras"
+  on storage.objects for update to authenticated
+  using (bucket_id = 'sarpras') with check (bucket_id = 'sarpras');
+
+drop policy if exists "petugas hapus foto sarpras" on storage.objects;
+create policy "petugas hapus foto sarpras"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'sarpras');

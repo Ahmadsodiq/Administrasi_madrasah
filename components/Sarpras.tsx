@@ -5,7 +5,7 @@ import {
   Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
   ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
   Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
-  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera,
+  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -405,6 +405,67 @@ function ScanQr({ data, namaRuangan, onTutup, onAksi }: any) {
   );
 }
 
+
+/* Foto: upload langsung (kompres otomatis) atau tempel link Google Drive */
+function FotoField({ label, folder, form, setForm, setMsg }: any) {
+  const [mengunggah, setMengunggah] = useState(false);
+  async function unggah(file: File) {
+    setMengunggah(true);
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("gambar"));
+        img.src = url;
+      });
+      const maks = 1280;
+      const skala = Math.min(1, maks / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * skala));
+      c.height = Math.max(1, Math.round(img.height * skala));
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.8));
+      if (!blob) throw new Error("gambar");
+      const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await db.storage.from("sarpras").upload(path, blob, { contentType: "image/jpeg" });
+      if (error) throw error;
+      const { data } = db.storage.from("sarpras").getPublicUrl(path);
+      setForm((f: any) => ({ ...f, foto_url: data.publicUrl }));
+      setMsg(`Foto terunggah (terkompres jadi ${Math.max(1, Math.round(blob.size / 1024))} KB). Jangan lupa klik Simpan.`);
+    } catch (e: any) {
+      setMsg(`Gagal mengunggah foto: ${e?.message ?? e}. Pastikan SQL bucket sarpras sudah dijalankan sekali di Supabase.`);
+    } finally {
+      setMengunggah(false);
+    }
+  }
+  return (
+    <div className="field fullSpan">
+      <span className="muted">{label}</span>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        {form.foto_url ? (
+          <img src={fotoSrc(form.foto_url, 160)} alt="" referrerPolicy="no-referrer"
+            style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 12 }} />
+        ) : (
+          <span className="avatar" aria-hidden><ImagePlus size={20} /></span>
+        )}
+        <label className="secondary" style={{ cursor: mengunggah ? "wait" : "pointer", padding: "8px 12px", fontSize: 13 }}>
+          <Camera size={15} /> {mengunggah ? "Mengunggah..." : form.foto_url ? "Ganti Foto" : "Foto / Upload"}
+          <input type="file" accept="image/*" capture="environment" hidden disabled={mengunggah}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) unggah(f); e.target.value = ""; }} />
+        </label>
+        {form.foto_url && (
+          <button type="button" className="ghost" style={{ padding: "8px 10px", fontSize: 13 }}
+            onClick={() => setForm((f: any) => ({ ...f, foto_url: "" }))}>Hapus foto</button>
+        )}
+      </div>
+      <input value={form.foto_url ?? ""} placeholder="atau tempel link Google Drive (siapa saja yang memiliki link)"
+        onChange={(e) => setForm((f: any) => ({ ...f, foto_url: e.target.value }))} />
+    </div>
+  );
+}
+
 /* ================= Dashboard ================= */
 function Dashboard({ data, namaBarang, keBagian, aktif }: any) {
   const totalUnit = data.barang.reduce((s: number, b: any) => s + (Number(b.jumlah) || 0), 0);
@@ -660,7 +721,7 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
             <Pilihan label="Sumber Dana" name="sumber_dana" form={form} setForm={setForm} kosongLabel="—" opsi={SUMBER_DANA} />
             {F("Tahun Perolehan", "tahun_perolehan", "number")}
             {F("Harga per unit (Rp)", "harga", "number")}
-            {F("Link foto (Google Drive, siapa saja yang memiliki link)", "foto_url", "text", true)}
+            <FotoField label="Foto barang" folder="barang" form={form} setForm={setForm} setMsg={setMsg} />
             {F("Keterangan", "keterangan", "text", true)}
           </div>
         </Modal>
@@ -925,7 +986,7 @@ function Ruangan({ data, load, setMsg }: any) {
             {F("Kapasitas (orang)", "kapasitas", "number")}
             {F("Penanggung Jawab", "penanggung_jawab")}
             <Pilihan label="Kondisi" name="kondisi" form={form} setForm={setForm} opsi={KONDISI} />
-            {F("Link foto (Google Drive)", "foto_url", "text", true)}
+            <FotoField label="Foto ruangan" folder="ruangan" form={form} setForm={setForm} setMsg={setMsg} />
             {F("Keterangan", "keterangan", "text", true)}
           </div>
         </Modal>
@@ -1142,7 +1203,7 @@ function Perbaikan({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang }
             {F("Tanggal Selesai", "tanggal_selesai", "date")}
             {F("Biaya (Rp)", "biaya", "number")}
             {F("Teknisi", "teknisi")}
-            {F("Link foto kerusakan (Google Drive)", "foto_url", "text", true)}
+            <FotoField label="Foto kerusakan" folder="perbaikan" form={form} setForm={setForm} setMsg={setMsg} />
             {F("Keterangan", "keterangan", "text", true)}
             {form.status === "Selesai" && form.barang_id && (
               <label className="fullSpan" style={{ display: "flex", gap: 8, alignItems: "center" }}>
