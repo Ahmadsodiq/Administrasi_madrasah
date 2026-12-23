@@ -12,7 +12,7 @@ export const MAPEL_A = [
   "Ilmu Pengetahuan Sosial",
   "Bahasa Inggris",
 ];
-export const MAPEL_B = ["Seni Budaya", "PJOK", "Informatika", "Mulok : BTA"];
+export const MAPEL_B = ["Seni Budaya", "PJOK", "Informatika", "Mulok : Bahasa Jawa"];
 export const SEMUA_MAPEL = [...MAPEL_A, ...MAPEL_B];
 
 /** 1–6 = semester, 7 = Ujian Madrasah, 8 = Ijazah (sesuai kolom SMT 1–6, UM, IJAZAH di Buku Induk). */
@@ -36,7 +36,7 @@ export const ALIAS_MAPEL: Record<string, string> = Object.fromEntries([
   ...A("Seni Budaya", "senibudaya", "sbk", "senibudayadanprakarya", "senibudayaprakarya", "sb"),
   ...A("PJOK", "pjok", "pjkor", "penjaskes", "pendidikanjasmani", "pendidikanjasmanioahragadankesehatan", "pendidikanjasmaniolahragadankesehatan"),
   ...A("Informatika", "informatika", "tik", "prakarya", "informatikaprakarya"),
-  ...A("Mulok : BTA", "mulokbta", "bta", "mulok", "muatanlokal", "bacatulisalquran", "muatanlokalbta"),
+  ...A("Mulok : Bahasa Jawa", "mulokbahasajawa", "bahasajawa", "bj", "mulokbj", "mulok", "muatanlokal", "muatanlokalbahasajawa"),
 ]);
 
 export type NilaiMap = Record<number, Record<string, number>>;
