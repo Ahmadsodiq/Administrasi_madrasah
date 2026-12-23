@@ -264,6 +264,34 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
             {BAGIAN.filter((b) => b.key !== "dashboard").map((b) => (
               <Saklar key={b.key} label={b.label} on={aktif(b.key)} onChange={(v) => ubahBagianAktif(b.key, v)} />
             ))}
+            <h3 style={{ margin: "18px 0 4px" }}>Peminjaman Mandiri (tanpa login)</h3>
+            <p className="muted" style={{ margin: 0 }}>
+              Peminjam scan QR label barang dengan HP-nya sendiri, mengisi form peminjaman,
+              dan scan lagi untuk mengembalikan. Bila barang belum kembali, yang scan berikutnya
+              melihat nama peminjam terakhir. Label QR yang dicetak dari menu Inventaris sudah
+              berisi tautan halaman ini.
+            </p>
+            <Saklar label="Halaman peminjaman mandiri (/pinjam)"
+              on={bagianAktif.pinjamMandiri !== false}
+              onChange={(v) => ubahBagianAktif("pinjamMandiri", v)} />
+            <div className="rowActions" style={{ flexWrap: "wrap", marginTop: 10, gap: 8 }}>
+              <button className="secondary" onClick={() => {
+                const url = `${window.location.origin}/pinjam`;
+                navigator.clipboard?.writeText(url);
+                setMsg(`Tautan peminjaman mandiri disalin: ${url}`);
+              }}><QrCode size={15} /> Salin Tautan /pinjam</button>
+              <button className="secondary" onClick={() => {
+                const url = `${window.location.origin}/pinjam`;
+                bukaCetak("QR Peminjaman Mandiri e-Sarpras",
+                  `<div style="text-align:center;padding-top:18mm">
+                    <h2 style="margin:0">PEMINJAMAN BARANG e-SARPRAS</h2>
+                    <p style="margin:4px 0 14px">MTs Al-Qodiri I Jember</p>
+                    ${qrSvg(url, "70mm")}
+                    <p style="font-size:13pt;margin:14px 0 4px"><b>Scan untuk meminjam / mengembalikan barang</b></p>
+                    <p style="color:#444;margin:0">Lalu arahkan kamera ke QR pada label barang.<br/>${esc(url)}</p>
+                  </div>`, "", false);
+              }}><Printer size={15} /> Cetak Poster QR</button>
+            </div>
           </section>
         )}
       </main>
@@ -687,10 +715,11 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
     if (!daftar.length) return setMsg("Tidak ada barang untuk dicetak labelnya.");
     const body = `<div style="display:flex;flex-wrap:wrap;gap:6mm">` + daftar.map((b: any) => `
       <div style="width:58mm;border:1px solid #999;border-radius:3mm;padding:3mm;text-align:center;page-break-inside:avoid">
-        ${qrSvg(b.kode_barang || b.nama, "30mm")}
+        ${qrSvg(b.kode_barang ? `${window.location.origin}/pinjam?kode=${encodeURIComponent(b.kode_barang)}` : b.nama, "30mm")}
         <div style="font-weight:bold;font-size:11pt">${esc(b.kode_barang ?? "-")}</div>
         <div style="font-size:10pt">${esc(b.nama)}</div>
         <div style="font-size:9pt;color:#444">${esc(namaRuangan(b.ruangan_id))} · MTs Al-Qodiri I Jember</div>
+        <div style="font-size:8.5pt;color:#444">Scan untuk pinjam / kembalikan</div>
       </div>`).join("") + `</div>`;
     bukaCetak("Label QR Barang Sarpras", body, "", false);
   }
