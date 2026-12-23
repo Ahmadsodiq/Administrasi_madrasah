@@ -159,23 +159,51 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const ctx = { data, load, setMsg, namaRuangan, namaBarang };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
-      <header style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", padding: "14px 18px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
-        <Warehouse size={28} aria-hidden />
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 style={{ margin: 0, fontSize: 20 }}>e-Sarpras MTs Al-Qodiri I Jember</h1>
-          <p className="muted" style={{ margin: 0 }}>Sarana dan prasarana madrasah</p>
+    <div className="sarprasPage" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
+      <style>{`
+.sarprasPage .sarprasHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface)}
+.sarprasPage .sarprasHead h1{margin:0;font-size:17px;line-height:1.25}
+.sarprasPage .sarprasHead p{margin:0;font-size:12.5px}
+.sarprasPage .sarprasNav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px 12px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sarprasPage .sarprasNav::-webkit-scrollbar{display:none}
+.sarprasPage .sarprasNav button{flex:none;padding:7px 12px;font-size:13px;border-radius:999px;white-space:nowrap}
+.sarprasPage .sarprasMain{padding:12px;max-width:1200px;margin:0 auto}
+.sarprasPage .sarprasKartu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sarprasPage .sarprasCard{padding:12px;margin:0;text-align:left}
+.sarprasPage .sarprasCard .lbl{margin:0;font-size:12.5px}
+.sarprasPage .sarprasCard .nil{margin:3px 0;font-size:19px;font-weight:700;line-height:1.2}
+.sarprasPage .sarprasCard .sub{margin:0;font-size:12px}
+.sarprasPage .panel{padding:14px}
+.sarprasPage .toolbar{gap:8px}
+.sarprasPage .toolbar button,.sarprasPage .toolbar label.secondary{padding:8px 12px;font-size:13px}
+.sarprasPage table{font-size:13.5px}
+@media (min-width:760px){
+.sarprasPage .sarprasHead{padding:14px 18px}
+.sarprasPage .sarprasHead h1{font-size:20px}
+.sarprasPage .sarprasNav{flex-wrap:wrap;overflow:visible;padding:12px 18px 0}
+.sarprasPage .sarprasNav button{padding:9px 16px;font-size:14px}
+.sarprasPage .sarprasMain{padding:18px}
+.sarprasPage .sarprasKartu{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.sarprasPage .sarprasCard{padding:16px}
+.sarprasPage .sarprasCard .nil{font-size:22px}
+}
+`}</style>
+      <header className="sarprasHead">
+        <Warehouse size={24} aria-hidden style={{ flex: "none" }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1>e-Sarpras MTs Al-Qodiri I Jember</h1>
+          <p className="muted">Sarana dan prasarana madrasah</p>
         </div>
         <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
         {onKembali && (
-          <button className="secondary" onClick={onKembali}><ArrowLeft size={16} /> Kembali ke Administrasi</button>
+          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={onKembali}><ArrowLeft size={15} /> Kembali</button>
         )}
         {onKeluar && (
-          <button className="secondary" onClick={onKeluar}><LogOut size={16} /> Keluar</button>
+          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={onKeluar}><LogOut size={15} /> Keluar</button>
         )}
       </header>
 
-      <nav aria-label="Menu e-Sarpras" style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "12px 18px 0" }}>
+      <nav aria-label="Menu e-Sarpras" className="sarprasNav">
         {BAGIAN.filter((b) => aktif(b.key)).map((b) => (
           <button key={b.key} className={bagian === b.key ? "primary" : "secondary"} onClick={() => setBagian(b.key)} aria-current={bagian === b.key ? "page" : undefined}>
             <b.icon size={16} /> {b.label}
@@ -188,7 +216,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
         )}
       </nav>
 
-      <main style={{ padding: 18, maxWidth: 1200, margin: "0 auto" }}>
+      <main className="sarprasMain">
         {msg && (
           <div className="notice" role="status" style={{ marginBottom: 12, display: "flex", gap: 8, alignItems: "center" }}>
             <span style={{ flex: 1 }}>{msg}</span>
@@ -237,13 +265,13 @@ function Dashboard({ data, namaBarang, keBagian, aktif }: any) {
   ];
   return (
     <>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
+      <div className="sarprasKartu">
         {kartu.map((k) => (
-          <button key={k.label} className="panel" style={{ textAlign: "left", cursor: aktif(k.ke) ? "pointer" : "default", margin: 0 }}
+          <button key={k.label} className="panel sarprasCard" style={{ cursor: aktif(k.ke) ? "pointer" : "default" }}
             onClick={() => aktif(k.ke) && keBagian(k.ke)}>
-            <p className="muted" style={{ margin: 0 }}>{k.label}</p>
-            <p style={{ margin: "4px 0", fontSize: 22, fontWeight: 700 }}>{k.nilai}</p>
-            <p className="muted" style={{ margin: 0 }}>{k.sub}</p>
+            <p className="muted lbl">{k.label}</p>
+            <p className="nil">{k.nilai}</p>
+            <p className="muted sub">{k.sub}</p>
           </button>
         ))}
       </div>
