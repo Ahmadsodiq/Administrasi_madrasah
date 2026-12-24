@@ -239,7 +239,7 @@ export default function Page() {
           : data.role === "piket" ? piketNav : data.role === "wali_kelas" ? waliNav : adminNav;
         let terakhir: string | null = null;
         try { terakhir = localStorage.getItem(`am-menu-${userId}`); } catch {}
-        setActive(terakhir && navPeran.some(([n]) => n === terakhir) ? terakhir : bawaan);
+        setActive(terakhir && navPeran.some((item: any) => item[0] === terakhir) ? terakhir : bawaan);
       });
 
     return () => {
