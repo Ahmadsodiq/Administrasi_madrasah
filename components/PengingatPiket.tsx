@@ -15,6 +15,9 @@ export default function PengingatPiket() {
   const [daftar, setDaftar] = useState<Pengingat[]>([]);
   const [ditutup, setDitutup] = useState<string[]>([]);
   const [izin, setIzin] = useState<string>("tidak-didukung");
+  const [izinDitutup, setIzinDitutup] = useState(() => {
+    try { return localStorage.getItem("am-notif-ditutup") === "1"; } catch { return false; }
+  });
 
   const cek = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
@@ -62,12 +65,13 @@ export default function PengingatPiket() {
   }
 
   const tampil = daftar.filter((p) => !ditutup.includes(p.id));
-  const perluIzin = izin === "default" && daftar.length > 0;
+  const perluIzin = izin === "default" && daftar.length > 0 && !izinDitutup;
   if (!tampil.length && !perluIzin) return null;
 
   return (
     <section
       aria-label="Pengingat piket"
+      className="pengingatPiket"
       style={{
         position: "fixed",
         right: 16,
@@ -95,13 +99,23 @@ export default function PengingatPiket() {
         </div>
       ))}
       {perluIzin && (
-        <div className="studentPanel" style={{ margin: 0, padding: "10px 14px" }}>
+        <div className="studentPanel" style={{ margin: 0, padding: "10px 14px", display: "flex", gap: 8, alignItems: "center" }}>
           <Button variant="secondary" size="sm" onClick={mintaIzin}>
             <BellRing size={16} aria-hidden="true" />
             Aktifkan notifikasi browser
           </Button>
+          <button type="button" aria-label="Tutup tawaran notifikasi" title="Tutup"
+            onClick={() => { setIzinDitutup(true); try { localStorage.setItem("am-notif-ditutup", "1"); } catch {} }}
+            style={{ background: "none", border: 0, padding: 4, cursor: "pointer", color: "inherit", marginLeft: "auto" }}>
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
+      <style>{`
+@media (max-width:760px){
+.pengingatPiket{bottom:calc(104px + env(safe-area-inset-bottom)) !important;right:12px !important;left:12px;width:auto !important}
+}
+`}</style>
     </section>
   );
 }
