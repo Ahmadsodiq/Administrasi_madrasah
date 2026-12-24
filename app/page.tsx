@@ -21,6 +21,8 @@ import {
   Trophy,
   BookUser,
   Warehouse,
+  LayoutGrid,
+  Plus,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -239,7 +241,7 @@ export default function Page() {
           : data.role === "piket" ? piketNav : data.role === "wali_kelas" ? waliNav : adminNav;
         let terakhir: string | null = null;
         try { terakhir = localStorage.getItem(`am-menu-${userId}`); } catch {}
-        setActive(terakhir && navPeran.some((item: any) => item[0] === terakhir) ? terakhir : bawaan);
+        setActive(terakhir && (terakhir === "Lainnya" || navPeran.some((item: any) => item[0] === terakhir)) ? terakhir : bawaan);
       });
 
     return () => {
@@ -386,6 +388,41 @@ export default function Page() {
   const isPiket = profile.role === "piket";
   const isWali = profile.role === "wali_kelas";
   const nav = isBK ? bkNav : isSarpras ? sarprasNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
+  const isKepala = profile.role === "kepala_madrasah";
+  // Navigasi bawah HP untuk piket, wali kelas, BK, dan kepala madrasah.
+  // Admin/TU menyusul setelah hasilnya dinilai.
+  const peranMobile = isPiket || isWali || isBK || isKepala;
+  const tabBawah: { label: string; icon: any; ke: string; tengah?: boolean }[] = isPiket
+    ? [
+        { label: "Dashboard", icon: Home, ke: "Dashboard" },
+        { label: "Piket", icon: CalendarCheck, ke: "Piket" },
+        { label: "Absen", icon: Plus, ke: "Piket", tengah: true },
+        { label: "Buku Tamu", icon: BookUser, ke: "Buku Tamu" },
+        { label: "Lainnya", icon: LayoutGrid, ke: "Lainnya" },
+      ]
+    : isWali
+      ? [
+          { label: "Dashboard", icon: Home, ke: "Dashboard" },
+          { label: "Wali Kelas", icon: BookOpenCheck, ke: "Wali Kelas" },
+          { label: "Catat", icon: Plus, ke: "Wali Kelas", tengah: true },
+          { label: "Lainnya", icon: LayoutGrid, ke: "Lainnya" },
+        ]
+      : isBK
+        ? [
+            { label: "Dashboard", icon: Home, ke: "Dashboard BK" },
+            { label: "Layanan", icon: HeartHandshake, ke: "Layanan BK" },
+            { label: "Catat", icon: Plus, ke: "Layanan BK", tengah: true },
+            { label: "Pelanggaran", icon: TriangleAlert, ke: "Pelanggaran" },
+            { label: "Lainnya", icon: LayoutGrid, ke: "Lainnya" },
+          ]
+        : [
+            { label: "Dashboard", icon: Home, ke: "Dashboard" },
+            { label: "Siswa", icon: Users, ke: "Data Siswa" },
+            { label: "Aksi Cepat", icon: Plus, ke: "Data Siswa", tengah: true },
+            { label: "Guru", icon: GraduationCap, ke: "Data Guru" },
+            { label: "Lainnya", icon: LayoutGrid, ke: "Lainnya" },
+          ];
+  const diTabBawah = new Set(tabBawah.map((t) => t.ke));
   const stats = [
     { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "yellow" },
     { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "teal" },
@@ -395,7 +432,7 @@ export default function Page() {
   const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
-    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || active === "e-Sarpras" || bkViews.includes(active);
+    active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || active === "e-Sarpras" || active === "Lainnya" || bkViews.includes(active);
 
   // Bungkus tampilan menu: hanya dirender setelah pertama dibuka,
   // sesudah itu disembunyikan (bukan dibuang) saat pindah menu.
@@ -421,7 +458,23 @@ export default function Page() {
   }
 
   return (
-    <div className="shell">
+    <div className={peranMobile ? "shell shellMobile" : "shell"}>
+      <style>{`
+.amBottom{display:none}
+.amMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.amMenuGrid button{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(20,40,25,.08);cursor:pointer;color:var(--foreground)}
+@media (max-width:760px){
+.shellMobile .content{padding-bottom:104px}
+.shellMobile .content>header{background:#14532d;color:#fff;border-radius:0 0 18px 18px;padding:14px 16px;margin:-12px -12px 14px}
+.shellMobile .content>header h1{color:#fff;font-size:17px}
+.shellMobile .hamb{display:none}
+.amBottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--border);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+.amBottom .tabBawah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;box-shadow:none}
+.amBottom .tabBawah.on{color:#14532d}
+.amBottom .tengah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:700;color:#14532d;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;box-shadow:none}
+.amBottom .tengah span{display:grid;place-items:center;width:56px;height:56px;margin-top:-32px;border-radius:50%;background:#facc15;color:#111827;border:5px solid var(--background);box-shadow:0 8px 18px rgba(0,0,0,.18)}
+}
+`}</style>
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={open ? "side open" : "side"} aria-label="Menu utama">
         <div className="sideBrand">
@@ -539,6 +592,19 @@ export default function Page() {
           ,
           true
         )}
+        {active === "Lainnya" && peranMobile && (
+          <div className="view">
+            <div className="amMenuGrid">
+              {(nav as readonly (readonly [string, any])[]).filter(([n]) => !diTabBawah.has(n)).map(([n, Ikon]) => (
+                <button key={n} onClick={() => setActive(n)}><Ikon size={24} />{n}</button>
+              ))}
+              <button onClick={() => db.auth.signOut()}><LogOut size={24} />Keluar</button>
+            </div>
+            <p className="muted" style={{ marginTop: 14 }}>
+              {profile.nama_lengkap || "Pengguna"} · {profile.role?.replace("_", " ")}. Menu yang jarang dipakai dikumpulkan di sini.
+            </p>
+          </div>
+        )}
         {!isDashboard && !known && (
           <div className="view">
             <section className="panel">
@@ -550,6 +616,22 @@ export default function Page() {
           </div>
         )}
       </main>
+      {peranMobile && (
+        <nav className="amBottom" aria-label="Navigasi bawah">
+          {tabBawah.map((t) =>
+            t.tengah ? (
+              <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} aria-label={t.label}>
+                <span><Plus size={26} /></span>{t.label}
+              </button>
+            ) : (
+              <button key={t.label} className={active === t.ke || (t.ke === "Lainnya" && !diTabBawah.has(active) && active !== "Dashboard" && active !== "Dashboard BK") ? "tabBawah on" : "tabBawah"}
+                onClick={() => setActive(t.ke)} aria-current={active === t.ke ? "page" : undefined}>
+                <t.icon size={21} />{t.label}
+              </button>
+            ),
+          )}
+        </nav>
+      )}
     </div>
   );
 }
