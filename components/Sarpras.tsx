@@ -5,7 +5,7 @@ import {
   Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
   ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
   Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
-  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus, ClipboardCheck, MessageCircle,
+  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus, ClipboardCheck, MessageCircle, LayoutGrid,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -35,7 +35,7 @@ const BAGIAN = [
   { key: "opname", label: "Stock Opname", icon: ClipboardCheck },
   { key: "laporan", label: "Laporan", icon: BarChart3 },
 ] as const;
-type BagianKey = (typeof BAGIAN)[number]["key"] | "pengaturan";
+type BagianKey = (typeof BAGIAN)[number]["key"] | "pengaturan" | "lainnya";
 
 const hariIni = () => new Date().toISOString().slice(0, 10);
 const rp = (n: any) => (n == null || n === "" ? "-" : "Rp" + Number(n).toLocaleString("id-ID"));
@@ -123,7 +123,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   const [bagian, setBagian] = useState<BagianKey>(() => {
     try {
       const simpan = localStorage.getItem("sarpras-bagian");
-      if (simpan && (BAGIAN.some((b) => b.key === simpan) || simpan === "pengaturan")) return simpan as BagianKey;
+      if (simpan && (BAGIAN.some((b) => b.key === simpan) || simpan === "pengaturan" || simpan === "lainnya")) return simpan as BagianKey;
     } catch {}
     return "dashboard";
   });
@@ -241,6 +241,29 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasPage input,.sarprasPage select,.sarprasPage textarea{font-size:14px}
 .sarprasPage .sarprasCard{border-radius:14px;box-shadow:0 1px 4px rgba(20,40,25,.08)}
 }
+.sarprasBottom{display:none}
+.sarprasPage .kartuHp{display:none}
+.sarprasMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sarprasMenuGrid button{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(20,40,25,.08);cursor:pointer;color:var(--foreground)}
+@media (max-width:760px){
+.sarprasTop{background:#14532d;color:#fff;border-bottom:none}
+.sarprasTop h2{color:#fff}
+.sarprasTop .hambSarpras{display:none}
+.sarprasTop .scanAtas{display:none}
+.sarprasTop .iconBtn{color:#fff}
+.sarprasMain{padding-bottom:104px !important}
+.sarprasBottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--border);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+.sarprasBottom .tabBawah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;box-shadow:none}
+.sarprasBottom .tabBawah.on{color:#14532d}
+.sarprasBottom .scanTengah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:700;color:#14532d;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;box-shadow:none}
+.sarprasBottom .scanTengah span{display:grid;place-items:center;width:56px;height:56px;margin-top:-32px;border-radius:50%;background:#facc15;color:#111827;border:5px solid var(--background);box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.sarprasPage .tabelDesktop{display:none}
+.sarprasPage .kartuHp{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.sarprasPage .kartuItem{border:1px solid var(--border);border-radius:14px;padding:11px;background:var(--surface)}
+.sarprasPage .kartuItem .kepala{display:flex;gap:11px;align-items:flex-start}
+.sarprasPage .kartuItem .jempol{width:48px;height:48px;border-radius:12px;background:#dcfce7;display:grid;place-items:center;flex:none;overflow:hidden}
+.sarprasPage .kartuItem .jempol img{width:100%;height:100%;object-fit:cover}
+}
 @media (min-width:900px){
 .sarprasSide{position:sticky;top:0;height:100vh;transform:none;box-shadow:none;flex:none}
 .sarprasScrim{display:none}
@@ -285,8 +308,8 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
       <div className="sarprasKolom">
         <header className="sarprasTop">
           <button className="iconBtn hambSarpras" onClick={() => setMenuOpen(true)} aria-label="Buka menu e-Sarpras"><Menu size={19} /></button>
-          <h2>{bagian === "pengaturan" ? "Pengaturan" : BAGIAN.find((b) => b.key === bagian)?.label}</h2>
-          <button className="secondary" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={() => { setScanMode("detail"); setScanOpen(true); }}><ScanLine size={15} /> Scan QR</button>
+          <h2>{bagian === "pengaturan" ? "Pengaturan" : bagian === "lainnya" ? "Menu Lainnya" : BAGIAN.find((b) => b.key === bagian)?.label}</h2>
+          <button className="secondary scanAtas" style={{ flex: "none", padding: "8px 12px", fontSize: 13 }} onClick={() => { setScanMode("detail"); setScanOpen(true); }}><ScanLine size={15} /> Scan QR</button>
           <button className="iconBtn" onClick={load} title="Muat ulang" aria-label="Muat ulang"><RefreshCw size={17} /></button>
         </header>
 
@@ -298,6 +321,19 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
           </div>
         )}
         {busy && <p className="muted">Memuat data sarpras...</p>}
+        {bagian === "lainnya" && (
+          <section>
+            <div className="sarprasMenuGrid">
+              {BAGIAN.filter((b) => !["dashboard", "inventaris", "peminjaman"].includes(b.key) && aktif(b.key)).map((b) => (
+                <button key={b.key} onClick={() => pilihBagian(b.key)}><b.icon size={24} />{b.label}</button>
+              ))}
+              {bolehAtur && <button onClick={() => pilihBagian("pengaturan")}><Settings2 size={24} />Pengaturan</button>}
+              {onKembali && <button onClick={onKembali}><ArrowLeft size={24} />Kembali ke Administrasi</button>}
+              {onKeluar && <button onClick={onKeluar}><LogOut size={24} />Keluar</button>}
+            </div>
+            <p className="muted" style={{ marginTop: 14 }}>Menu yang jarang dipakai dikumpulkan di sini, supaya navigasi bawah tetap ringkas: Dashboard, Inventaris, Scan QR, Peminjaman, Lainnya.</p>
+          </section>
+        )}
         {bagian === "dashboard" && <Dashboard {...ctx} keBagian={setBagian} aktif={aktif} />}
         {bagian === "inventaris" && aktif("inventaris") && <Inventaris {...ctx} />}
         {bagian === "ruangan" && aktif("ruangan") && <Ruangan {...ctx} />}
@@ -346,6 +382,13 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
         )}
       </main>
       </div>
+      <nav className="sarprasBottom" aria-label="Navigasi bawah e-Sarpras">
+        <button className={bagian === "dashboard" ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("dashboard")}><LayoutDashboard size={21} />Dashboard</button>
+        <button className={bagian === "inventaris" ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("inventaris")}><Package size={21} />Inventaris</button>
+        <button className="scanTengah" onClick={() => { setScanMode("detail"); setScanOpen(true); }} aria-label="Scan QR barang"><span><ScanLine size={24} /></span>Scan QR</button>
+        <button className={bagian === "peminjaman" ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("peminjaman")}><ArrowLeftRight size={21} />Peminjaman</button>
+        <button className={bagian === "lainnya" || !["dashboard", "inventaris", "peminjaman"].includes(bagian) ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("lainnya")}><LayoutGrid size={21} />Lainnya</button>
+      </nav>
       {scanOpen && (
         <ScanQr data={data} namaRuangan={namaRuangan} mode={scanMode} load={load} setMsg={setMsg}
           onTutup={() => setScanOpen(false)}
@@ -987,7 +1030,7 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
         <span className="sumChip">{shown.length} item · {shown.reduce((s: number, b: any) => s + (Number(b.jumlah) || 0), 0)} unit</span>
       </div>
 
-      <div className="studentTable"><table>
+      <div className="studentTable tabelDesktop"><table>
         <thead><tr>
           <th style={{ width: 36 }}>
             <input type="checkbox" aria-label="Pilih semua yang tampil"
@@ -1026,6 +1069,35 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
           {!shown.length && <tr><td colSpan={8} className="emptyRow">Belum ada barang yang cocok.</td></tr>}
         </tbody>
       </table></div>
+
+      <div className="kartuHp">
+        {shown.map((b: any) => (
+          <div key={b.id} className="kartuItem">
+            <div className="kepala">
+              <span className="jempol">
+                {b.foto_url
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={fotoSrc(b.foto_url, 120)} alt="" referrerPolicy="no-referrer" />
+                  : <Package size={22} />}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b>{b.nama}</b> <span className="statusPill">{b.kondisi}</span>
+                <div className="muted" style={{ marginTop: 3 }}>
+                  {b.kode_barang ?? "-"}{b.merk_tipe ? ` · ${b.merk_tipe}` : ""} · {b.kategori}<br />
+                  {b.jumlah} {b.satuan} · {namaRuangan(b.ruangan_id)}
+                </div>
+              </div>
+              <input type="checkbox" aria-label={`Pilih ${b.nama}`} checked={pilih.has(b.id)}
+                onChange={() => setPilih((s) => { const n = new Set(s); n.has(b.id) ? n.delete(b.id) : n.add(b.id); return n; })} />
+            </div>
+            <div className="rowActions" style={{ marginTop: 9 }}>
+              <button className="secondary" onClick={() => openEdit(b)}><Pencil size={14} /> Edit</button>
+              <button className="secondary" onClick={() => hapus(b)}><Trash2 size={14} /> Hapus</button>
+            </div>
+          </div>
+        ))}
+        {!shown.length && <p className="muted">Belum ada barang yang cocok.</p>}
+      </div>
 
       {modal && (
         <Modal judul={editId ? "Edit Barang" : "Tambah Barang"} eyebrow="INVENTARIS SARPRAS"
@@ -1523,7 +1595,7 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
         ))}
         <span className="sumChip">{shown.length} catatan</span>
       </div>
-      <div className="studentTable"><table>
+      <div className="studentTable tabelDesktop"><table>
         <thead><tr><th>Peminjam</th><th>Barang</th><th>Keperluan</th><th>Pinjam</th><th>Rencana Kembali</th><th>Status</th><th>Aksi</th></tr></thead>
         <tbody>
           {shown.map((p: any) => (
@@ -1546,6 +1618,27 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
           {!shown.length && <tr><td colSpan={7} className="emptyRow">Tidak ada catatan peminjaman.</td></tr>}
         </tbody>
       </table></div>
+
+      <div className="kartuHp">
+        {shown.map((p: any) => (
+          <div key={p.id} className="kartuItem">
+            <b>{namaBarang(p)}</b> <span className="statusPill">{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span>
+            <div className="muted" style={{ marginTop: 4 }}>
+              {p.nama_peminjam} · {p.jumlah} unit<br />
+              Pinjam {tglId(p.tanggal_pinjam)} · rencana kembali {tglId(p.rencana_kembali)}
+              {p.keperluan ? <><br />Keperluan: {p.keperluan}</> : null}
+            </div>
+            <div className="rowActions" style={{ marginTop: 9 }}>
+              {!p.tanggal_kembali && (
+                <button className="primary" onClick={() => kembalikan(p)}><CheckCircle2 size={14} /> Kembalikan</button>
+              )}
+              <button className="secondary" onClick={() => openEdit(p)}><Pencil size={14} /> Edit</button>
+              <button className="secondary" onClick={() => hapus(p)}><Trash2 size={14} /> Hapus</button>
+            </div>
+          </div>
+        ))}
+        {!shown.length && <p className="muted">Tidak ada catatan peminjaman.</p>}
+      </div>
 
       {modal && (
         <Modal judul={editId ? "Edit Peminjaman" : "Catat Peminjaman"} eyebrow="PEMINJAMAN SARPRAS"
