@@ -55,6 +55,7 @@ const AbsenFinger = dynamic(() => import("../components/AbsenFinger"), { loading
 const Ekstrakurikuler = dynamic(() => import("../components/Ekstrakurikuler"), { loading: MemuatMenu });
 const BukuTamu = dynamic(() => import("../components/BukuTamu"), { loading: MemuatMenu });
 const Sarpras = dynamic(() => import("../components/Sarpras"), { loading: MemuatMenu });
+const DashboardPeran = dynamic(() => import("../components/DashboardPeran"), { loading: MemuatMenu });
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -543,6 +544,9 @@ export default function Page() {
         {bungkus(
           "Dashboard",
           isDashboard,
+          peranMobile ? (
+            <DashboardPeran role={profile.role ?? ""} nama={profile.nama_lengkap || ""} keBagian={setActive} />
+          ) : (
             <>
               <section className="greeting">
                 <h2>Selamat datang, {profile.nama_lengkap?.split(" ")[0] || "Pengguna"}</h2>
@@ -589,7 +593,7 @@ export default function Page() {
                 </div>
               </div>
             </>
-          ,
+          ),
           true
         )}
         {active === "Lainnya" && peranMobile && (
