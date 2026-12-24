@@ -144,6 +144,26 @@ export default function Page() {
   // Menu yang pernah dibuka tetap hidup (disembunyikan), jadi kembali
   // ke menu itu tidak memuat ulang data dari server.
   const [pernahDibuka, setPernahDibuka] = useState<string[]>(["Dashboard"]);
+  // Mode lihat sebagai wali kelas (impersonate tampilan, sesi tetap admin)
+  const [samaran, setSamaran] = useState<{ nama: string; kelas: string } | null>(null);
+  const [daftarWali, setDaftarWali] = useState<{ nama: string; kelas: string }[]>([]);
+  const [waliDipilih, setWaliDipilih] = useState("");
+
+  useEffect(() => {
+    if (!profile || !["admin", "kepala_madrasah", "tu"].includes(profile.role ?? "")) return;
+    (async () => {
+      const [{ data: kelas }, { data: guru }] = await Promise.all([
+        db.from("kelas").select("nama_kelas,wali_kelas_id").eq("aktif", true).order("nama_kelas"),
+        db.from("gtk").select("id,nama_lengkap,gelar_belakang"),
+      ]);
+      const namaGuru = new Map((guru ?? []).map((x: any) => [x.id, [x.nama_lengkap, x.gelar_belakang].filter(Boolean).join(", ")]));
+      const list = (kelas ?? [])
+        .filter((k: any) => k.wali_kelas_id && namaGuru.has(k.wali_kelas_id))
+        .map((k: any) => ({ nama: namaGuru.get(k.wali_kelas_id) as string, kelas: k.nama_kelas }));
+      setDaftarWali(list);
+      if (list.length) setWaliDipilih((v) => v || `${list[0].kelas}|${list[0].nama}`);
+    })();
+  }, [profile]);
   useEffect(() => {
     const kunci =
       active === "Dashboard" || active === "Dashboard BK"
@@ -383,13 +403,14 @@ export default function Page() {
     );
   }
 
-  const isBK = profile.role === "bk";
-  const isSarpras = profile.role === "sarpras";
+  const peranEfektif = samaran ? "wali_kelas" : profile.role;
+  const isBK = peranEfektif === "bk";
+  const isSarpras = peranEfektif === "sarpras";
   const labelHalaman = sc(active);
-  const isPiket = profile.role === "piket";
-  const isWali = profile.role === "wali_kelas";
+  const isPiket = peranEfektif === "piket";
+  const isWali = peranEfektif === "wali_kelas";
   const nav = isBK ? bkNav : isSarpras ? sarprasNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
-  const isKepala = profile.role === "kepala_madrasah";
+  const isKepala = peranEfektif === "kepala_madrasah";
   // Navigasi bawah HP untuk piket, wali kelas, BK, dan kepala madrasah.
   // Admin/TU menyusul setelah hasilnya dinilai.
   const peranMobile = isPiket || isWali || isBK || isKepala;
@@ -523,14 +544,42 @@ export default function Page() {
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 
-        {["admin", "kepala_madrasah", "tu", "piket"].includes(profile.role ?? "") && <PengingatPiket />}
+        {samaran && (
+          <div style={{ display: "flex", gap: 10, alignItems: "center", background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", borderRadius: 14, padding: "10px 14px", marginBottom: 12, fontSize: 13.5 }}>
+            <span style={{ flex: 1 }}>Mode lihat sebagai wali kelas <b>{samaran.kelas} · {samaran.nama}</b>. Sesi tetap akun adminmu.</span>
+            <button onClick={() => { setSamaran(null); setActive("Wali Kelas"); }} style={{ padding: "8px 12px", borderRadius: 10, fontWeight: 700 }}>Keluar mode</button>
+          </div>
+        )}
+        {["admin", "kepala_madrasah", "tu", "piket"].includes(profile.role ?? "") && !samaran && <PengingatPiket />}
 
         {bungkus("Data Siswa", active === "Data Siswa", <ModulSiswa />)}
         {bungkus("Data Guru", active === "Data Guru", <DataGuru />)}
         {bungkus("Piket", active === "Piket", <Piket />)}
         {bungkus("Buku Tamu", active === "Buku Tamu", <BukuTamu bolehAtur={!isPiket} />)}
         {bungkus("Absen Finger", active === "Absen Finger", <AbsenFinger />)}
-        {bungkus("Wali Kelas", active === "Wali Kelas", <WaliKelas />)}
+        {bungkus("Wali Kelas", active === "Wali Kelas", (
+          <>
+            {!samaran && ["admin", "kepala_madrasah", "tu"].includes(profile.role ?? "") && daftarWali.length > 0 && (
+              <section className="panel" style={{ marginBottom: 12 }}>
+                <div className="panelHead"><h2>Lihat sebagai wali kelas</h2></div>
+                <p className="muted">Masuk ke tampilan wali kelas tanpa keluar dari akun admin. Sesi tetap akunmu, jadi catatan yang disimpan tercatat atas namamu.</p>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <select value={waliDipilih} onChange={(e) => setWaliDipilih(e.target.value)} aria-label="Pilih wali kelas" style={{ flex: "1 1 220px", padding: "10px 12px", borderRadius: 12 }}>
+                    {daftarWali.map((w) => (
+                      <option key={w.kelas} value={`${w.kelas}|${w.nama}`}>{w.kelas} · {w.nama}</option>
+                    ))}
+                  </select>
+                  <button className="primary" onClick={() => {
+                    const [kelas, nama] = waliDipilih.split("|");
+                    setSamaran({ nama, kelas });
+                    setActive("Dashboard");
+                  }}>Lihat sebagai Wali Kelas</button>
+                </div>
+              </section>
+            )}
+            <WaliKelas />
+          </>
+        ))}
         {bungkus("Ujian", active === "Ujian", <KartuUjian />)}
         {bungkus("Rapor ASTS", active === "Rapor ASTS", <RaporAsts />)}
         {bungkus("Ekstrakurikuler", active === "Ekstrakurikuler", <Ekstrakurikuler />)}
@@ -545,7 +594,7 @@ export default function Page() {
           "Dashboard",
           isDashboard,
           peranMobile ? (
-            <DashboardPeran role={profile.role ?? ""} nama={profile.nama_lengkap || ""} keBagian={setActive} />
+            <DashboardPeran role={peranEfektif ?? ""} nama={samaran?.nama || profile.nama_lengkap || ""} keBagian={setActive} />
           ) : (
             <>
               <section className="greeting">
