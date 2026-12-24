@@ -220,6 +220,27 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasPage .toolbar{gap:8px}
 .sarprasPage .toolbar button,.sarprasPage .toolbar label.secondary{padding:8px 12px;font-size:13px}
 .sarprasPage table{font-size:13.5px}
+@media (max-width:760px){
+.sarprasPage{font-size:14px}
+.sarprasTop h2{font-size:17px}
+.sarprasPage .panel{border-radius:16px;padding:12px;box-shadow:0 1px 4px rgba(20,40,25,.08)}
+.sarprasPage .panelHead h2{font-size:16px}
+.sarprasPage h3{font-size:15px}
+.sarprasSide{width:232px;padding:12px 10px}
+.sarprasBrand h1{font-size:15px}
+.sarprasNav button{min-height:44px;padding:9px 12px;font-size:13.5px;border-radius:10px;box-shadow:none}
+.sarprasNav button.primary{background:#14532d;color:#fff;box-shadow:none}
+.sarprasSideFoot button{min-height:44px;padding:9px 12px;font-size:13.5px;border-radius:10px;box-shadow:none}
+.sarprasPage .rowActions button{padding:7px 10px;font-size:12.5px;border-radius:10px;box-shadow:none}
+.sarprasPage .toolbar{gap:6px}
+.sarprasPage .toolbar>button{padding:6px 12px;font-size:12.5px;border-radius:999px;box-shadow:none;min-height:34px}
+.sarprasPage .toolbar>button.primary{background:#14532d;color:#fff}
+.sarprasPage .sumChip{font-size:12px;padding:5px 10px}
+.sarprasPage table{font-size:13px}
+.sarprasPage th,.sarprasPage td{padding:8px 8px}
+.sarprasPage input,.sarprasPage select,.sarprasPage textarea{font-size:14px}
+.sarprasPage .sarprasCard{border-radius:14px;box-shadow:0 1px 4px rgba(20,40,25,.08)}
+}
 @media (min-width:900px){
 .sarprasSide{position:sticky;top:0;height:100vh;transform:none;box-shadow:none;flex:none}
 .sarprasScrim{display:none}
