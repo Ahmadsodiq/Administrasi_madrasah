@@ -195,7 +195,12 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasPage .sarprasCard .sub{margin:0;font-size:12px}
 ".sarprasPage .panel{padding:14px;max-width:100%;box-sizing:border-box;overflow:hidden}
 .sarprasPage .panelHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.sarprasPage .panelHead h2{flex:1 1 auto;min-width:0}
+.sarprasPage .panelHead h2{flex:1 1 auto;min-width:0;margin:0}
+@media (max-width:760px){
+.sarprasPage .panelHead{flex-direction:column;align-items:stretch}
+.sarprasPage .panelHead h2{flex:none}
+.sarprasPage .panelHead .rowActions{justify-content:flex-start}
+}
 .sarprasPage .rowActions{display:flex;flex-wrap:wrap;gap:6px}
 .sarprasPage .rowActions button{padding:8px 11px;font-size:13px}
 .sarprasPage .toolbar{display:flex;flex-wrap:wrap}
