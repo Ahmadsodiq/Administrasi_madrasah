@@ -5,7 +5,7 @@ import {
   Warehouse, LayoutDashboard, Package, DoorOpen, ArrowLeftRight, Wrench,
   ShoppingCart, Trash2, BarChart3, Settings2, ArrowLeft, LogOut, Search,
   Plus, Pencil, X, Save, RefreshCw, Upload, Download, Printer, QrCode,
-  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus, ClipboardCheck, MessageCircle, LayoutGrid,
+  CheckCircle2, TriangleAlert, Menu, ScanLine, Camera, ImagePlus, ClipboardCheck, MessageCircle, LayoutGrid, Wallet, TrendingUp, History,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
@@ -242,6 +242,19 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 .sarprasPage .sarprasCard{border-radius:14px;box-shadow:0 1px 4px rgba(20,40,25,.08)}
 }
 .sarprasBottom{display:none}
+.sarprasHero{background:linear-gradient(135deg,#14532d,#1d7a44 60%,#2f9e5f);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.sarprasHero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;background:rgba(250,204,21,.22)}
+.sarprasHero .sapa{margin:0;font-size:13px;opacity:.9}
+.sarprasHero .nilaiAset{margin:4px 0 2px;font-size:27px;font-weight:800;line-height:1.15}
+.sarprasHero .subHero{margin:0;font-size:12.5px;opacity:.9}
+.sarprasHero .barBaik{height:9px;border-radius:999px;background:rgba(255,255,255,.28);overflow:hidden;margin:14px 0 6px;position:relative;z-index:1}
+.sarprasHero .barBaik i{display:block;height:100%;background:#facc15;border-radius:999px;transition:width .4s}
+.sarprasHero .ketBar{display:flex;justify-content:space-between;font-size:12px;opacity:.95;position:relative;z-index:1}
+.sarprasCard .ikonKartu{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:8px}
+.sarprasBaris{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.sarprasBaris:last-child{border-bottom:0}
+.sarprasBatang{height:8px;border-radius:999px;background:var(--surface-muted);overflow:hidden;flex:1}
+.sarprasBatang i{display:block;height:100%;background:#1d7a44;border-radius:999px}
 .sarprasPage .kartuHp{display:none}
 .sarprasMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .sarprasMenuGrid button{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(20,40,25,.08);cursor:pointer;color:var(--foreground)}
@@ -839,26 +852,77 @@ function Dashboard({ data, namaBarang, keBagian, aktif }: any) {
   const terlambat = belumKembali.filter((p: any) => p.rencana_kembali && p.rencana_kembali < hariIni());
   const perbaikanJalan = data.perbaikan.filter((p: any) => p.status === "Dilaporkan" || p.status === "Diperbaiki");
   const kartu = [
-    { label: "Total barang", nilai: `${data.barang.length} item`, sub: `${totalUnit} unit`, ke: "inventaris" },
-    { label: "Kondisi baik", nilai: `${perKondisi("Baik")} unit`, sub: "siap pakai", ke: "inventaris" },
-    { label: "Rusak ringan", nilai: `${perKondisi("Rusak Ringan")} unit`, sub: "perlu perbaikan", ke: "perbaikan" },
-    { label: "Rusak berat", nilai: `${perKondisi("Rusak Berat")} unit`, sub: "pertimbangkan penghapusan", ke: "penghapusan" },
-    { label: "Ruangan terdata", nilai: `${data.ruangan.length} ruangan`, sub: "gedung & ruang", ke: "ruangan" },
-    { label: "Peminjaman belum kembali", nilai: `${belumKembali.length}`, sub: terlambat.length ? `${terlambat.length} terlambat` : "tidak ada yang terlambat", ke: "peminjaman" },
-    { label: "Perbaikan berjalan", nilai: `${perbaikanJalan.length}`, sub: "dilaporkan / diperbaiki", ke: "perbaikan" },
+    { label: "Total barang", nilai: `${data.barang.length} item`, sub: `${totalUnit} unit`, ke: "inventaris", icon: Package, warna: "#dcfce7", teks: "#166534" },
+    { label: "Kondisi baik", nilai: `${perKondisi("Baik")} unit`, sub: "siap pakai", ke: "inventaris", icon: CheckCircle2, warna: "#dbeafe", teks: "#1d4ed8" },
+    { label: "Rusak ringan", nilai: `${perKondisi("Rusak Ringan")} unit`, sub: "perlu perbaikan", ke: "perbaikan", icon: Wrench, warna: "#fef3c7", teks: "#92400e" },
+    { label: "Rusak berat", nilai: `${perKondisi("Rusak Berat")} unit`, sub: "pertimbangkan penghapusan", ke: "penghapusan", icon: Trash2, warna: "#fee2e2", teks: "#991b1b" },
+    { label: "Ruangan terdata", nilai: `${data.ruangan.length} ruangan`, sub: "gedung & ruang", ke: "ruangan", icon: DoorOpen, warna: "#ede9fe", teks: "#6d28d9" },
+    { label: "Peminjaman belum kembali", nilai: `${belumKembali.length}`, sub: terlambat.length ? `${terlambat.length} terlambat` : "tidak ada yang terlambat", ke: "peminjaman", icon: ArrowLeftRight, warna: "#ffedd5", teks: "#c2410c" },
+    { label: "Perbaikan berjalan", nilai: `${perbaikanJalan.length}`, sub: "dilaporkan / diperbaiki", ke: "perbaikan", icon: TriangleAlert, warna: "#fce7f3", teks: "#be185d" },
   ];
+  const nilaiAset = data.barang.reduce((t: number, b: any) => t + (Number(b.harga) || 0) * (Number(b.jumlah) || 0), 0);
+  const persenBaik = totalUnit ? Math.round((perKondisi("Baik") / totalUnit) * 100) : 0;
+  const perKategori = KATEGORI.map((k) => ({
+    k, unit: data.barang.filter((b: any) => b.kategori === k).reduce((t: number, b: any) => t + (Number(b.jumlah) || 0), 0),
+  })).filter((x) => x.unit > 0).sort((a, b) => b.unit - a.unit);
+  const maksKategori = Math.max(1, ...perKategori.map((x) => x.unit));
+  const aktivitas = [
+    ...data.peminjaman.slice(0, 5).map((p: any) => ({
+      tgl: p.tanggal_kembali ?? p.tanggal_pinjam, icon: ArrowLeftRight, warna: "#ffedd5", teks: "#c2410c",
+      judul: p.tanggal_kembali ? `${namaBarang(p)} kembali` : `${namaBarang(p)} dipinjam`,
+      sub: `${p.nama_peminjam} · ${tglId(p.tanggal_kembali ?? p.tanggal_pinjam)}`,
+    })),
+    ...data.perbaikan.slice(0, 5).map((p: any) => ({
+      tgl: p.tanggal_selesai ?? p.tanggal_lapor, icon: Wrench, warna: "#fef3c7", teks: "#92400e",
+      judul: `Perbaikan ${namaBarang(p)} — ${p.status}`,
+      sub: `${p.kerusakan} · ${tglId(p.tanggal_selesai ?? p.tanggal_lapor)}`,
+    })),
+  ].sort((a, b) => String(b.tgl).localeCompare(String(a.tgl))).slice(0, 6);
   return (
     <>
+      <section className="sarprasHero">
+        <p className="sapa">Assalamu'alaikum, Petugas Sarpras</p>
+        <p className="nilaiAset">{nilaiAset ? rp(nilaiAset) : `${data.barang.length} item · ${totalUnit} unit`}</p>
+        <p className="subHero">{nilaiAset ? "Total nilai aset terdata" : "Total barang terdata"} · {data.ruangan.length} ruangan · {belumKembali.length} sedang dipinjam{terlambat.length ? ` (${terlambat.length} terlambat)` : ""}</p>
+        <div className="barBaik"><i style={{ width: `${persenBaik}%` }} /></div>
+        <div className="ketBar"><span>Kondisi baik {persenBaik}%</span><span>{perKondisi("Baik")} dari {totalUnit} unit</span></div>
+      </section>
       <div className="sarprasKartu">
         {kartu.map((k) => (
           <button key={k.label} className="panel sarprasCard" style={{ cursor: aktif(k.ke) ? "pointer" : "default" }}
             onClick={() => aktif(k.ke) && keBagian(k.ke)}>
+            <span className="ikonKartu" style={{ background: k.warna, color: k.teks }}><k.icon size={19} /></span>
             <p className="muted lbl">{k.label}</p>
             <p className="nil">{k.nilai}</p>
             <p className="muted sub">{k.sub}</p>
           </button>
         ))}
       </div>
+
+      {perKategori.length > 0 && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="panelHead"><h2><TrendingUp size={18} /> Barang per Kategori</h2></div>
+          {perKategori.map((x) => (
+            <div key={x.k} className="sarprasBaris">
+              <span style={{ width: 130, flex: "none" }}>{x.k}</span>
+              <span className="sarprasBatang"><i style={{ width: `${Math.round((x.unit / maksKategori) * 100)}%` }} /></span>
+              <b style={{ width: 64, textAlign: "right", flex: "none" }}>{x.unit} unit</b>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {aktivitas.length > 0 && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <div className="panelHead"><h2><History size={18} /> Aktivitas Terakhir</h2></div>
+          {aktivitas.map((a, i) => (
+            <div key={i} className="sarprasBaris">
+              <span className="ikonKartu" style={{ background: a.warna, color: a.teks, width: 34, height: 34, borderRadius: 10, display: "grid", placeItems: "center", flex: "none" }}><a.icon size={16} /></span>
+              <span style={{ flex: 1, minWidth: 0 }}><b>{a.judul}</b><br /><span className="muted">{a.sub}</span></span>
+            </div>
+          ))}
+        </section>
+      )}
 
       {terlambat.length > 0 && (
         <section className="panel" style={{ marginTop: 16 }}>
