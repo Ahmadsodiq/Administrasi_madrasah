@@ -1127,6 +1127,119 @@ function ImportBarang({ data, load, setMsg, onClose }: any) {
   );
 }
 
+
+function ImportRuangan({ data, load, setMsg, onClose }: any) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+  const norm = (s: any) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  async function unduhTemplate() {
+    const XLSX = await import("xlsx");
+    const wb = XLSX.utils.book_new();
+    const contoh = [
+      { "Nama Ruangan": "Ruang Kelas 7A", Jenis: "Ruang Kelas", "Gedung/Lantai": "Gedung A / Lantai 1", "Luas (m2)": 56, "Kapasitas (orang)": 32, "Penanggung Jawab": "Nama Wali Kelas", Kondisi: "Baik", "Ada?": "Ya", Keterangan: "" },
+      { "Nama Ruangan": "Perpustakaan", Jenis: "Perpustakaan", "Gedung/Lantai": "", "Luas (m2)": "", "Kapasitas (orang)": "", "Penanggung Jawab": "", Kondisi: "Baik", "Ada?": "Ya", Keterangan: "" },
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(contoh), "Ruangan");
+    XLSX.writeFile(wb, "template_ruangan_sarpras.xlsx");
+  }
+
+  async function baca(file: File) {
+    const XLSX = await import("xlsx");
+    const wb = XLSX.read(await file.arrayBuffer());
+    // cari sheet yang punya kolom Nama Ruangan (file daftar ruangan: sheet 1_Ruangan)
+    for (const namaSheet of wb.SheetNames) {
+      const ws = wb.Sheets[namaSheet];
+      const aoa: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      let h = -1;
+      for (let i = 0; i < Math.min(aoa.length, 10); i++) {
+        const kepala = (aoa[i] ?? []).map(norm);
+        if (kepala.includes("namaruangan") || kepala.includes("nama")) { h = i; break; }
+      }
+      if (h < 0) continue;
+      const head = (aoa[h] ?? []).map(norm);
+      const idx = (...ns: string[]) => { for (const n of ns) { const k = head.indexOf(n); if (k >= 0) return k; } return -1; };
+      const ambil = (c: any[], ...ns: string[]) => {
+        const k = idx(...ns); const v = k >= 0 ? c[k] : "";
+        return v === "" || v == null ? null : v;
+      };
+      const out: any[] = [];
+      for (const c of aoa.slice(h + 1)) {
+        const nama = String(ambil(c, "namaruangan", "nama") ?? "").trim();
+        if (!nama) continue;
+        const ada = String(ambil(c, "ada") ?? "").trim().toLowerCase();
+        if (ada === "tidak" || ada === "no" || ada === "belum") continue;
+        const jenis = String(ambil(c, "jenis") ?? "").trim();
+        const kondisi = String(ambil(c, "kondisi") ?? "").trim();
+        out.push({
+          nama,
+          jenis: JENIS_RUANGAN.includes(jenis) ? jenis : (jenis || null),
+          gedung_lantai: ambil(c, "gedunglantai") ? String(ambil(c, "gedunglantai")).trim() : null,
+          luas_m2: ambil(c, "luasm2", "luas") != null ? Number(String(ambil(c, "luasm2", "luas")).replace(",", ".")) || null : null,
+          kapasitas: ambil(c, "kapasitasorang", "kapasitas") != null ? parseInt(String(ambil(c, "kapasitasorang", "kapasitas"))) || null : null,
+          penanggung_jawab: ambil(c, "penanggungjawab") ? String(ambil(c, "penanggungjawab")).trim() : null,
+          kondisi: KONDISI.includes(kondisi) ? kondisi : null,
+          keterangan: ambil(c, "keterangan") ? String(ambil(c, "keterangan")).trim() : null,
+        });
+      }
+      if (out.length) { setRows(out); return; }
+    }
+    setRows([]);
+    setMsg("Kolom Nama Ruangan tidak ditemukan di file Excel itu.");
+  }
+
+  async function jalankan() {
+    setBusy(true);
+    let baru = 0, ubah = 0, gagal = 0;
+    for (const r of rows) {
+      const lama = data.ruangan.find((x: any) => x.nama.toLowerCase() === r.nama.toLowerCase());
+      const bersih: any = {};
+      Object.entries(r).forEach(([k, v]) => { if (v != null && v !== "") bersih[k] = v; });
+      const res = lama
+        ? await db.from("sarpras_ruangan").update(bersih).eq("id", lama.id)
+        : await db.from("sarpras_ruangan").insert({ jenis: "Lainnya", kondisi: "Baik", ...bersih });
+      if (res.error) gagal++; else if (lama) ubah++; else baru++;
+    }
+    setBusy(false); onClose(); load();
+    setMsg(`Import ruangan selesai: ${baru} ruangan baru, ${ubah} diperbarui${gagal ? `, ${gagal} gagal` : ""}.`);
+  }
+
+  return (
+    <div className="modalShade" onMouseDown={onClose}>
+      <div className="studentModal" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modalTitle">
+          <div><p className="eyebrow">IMPORT EXCEL</p><h3>Import Ruangan & Gedung</h3></div>
+          <button type="button" className="iconBtn" onClick={onClose} aria-label="Tutup"><X /></button>
+        </div>
+        <p className="muted">Kolom: Nama Ruangan, Jenis, Gedung/Lantai, Luas (m2), Kapasitas (orang), Penanggung Jawab, Kondisi, Ada?, Keterangan. Baris dengan Ada? = Tidak dilewati. Nama ruangan yang sudah ada akan diperbarui; sel kosong tidak menimpa data lama. File daftar ruangan dari Muse (sheet 1_Ruangan) bisa langsung dipakai.</p>
+        <div className="rowActions" style={{ flexWrap: "wrap" }}>
+          <button className="secondary" onClick={unduhTemplate}><Download size={16} /> Unduh template</button>
+          <label className="secondary" style={{ cursor: "pointer" }}>
+            <Upload size={16} /> Pilih file Excel
+            <input type="file" accept=".xlsx,.xls" hidden onChange={(e) => e.target.files?.[0] && baca(e.target.files[0])} />
+          </label>
+        </div>
+        {rows.length > 0 && (
+          <>
+            <p><b>{rows.length} ruangan</b> siap diimpor. Pratinjau 8 pertama:</p>
+            <div className="studentTable"><table>
+              <thead><tr><th>Nama Ruangan</th><th>Jenis</th><th>Kondisi</th><th>Status</th></tr></thead>
+              <tbody>{rows.slice(0, 8).map((r, i) => (
+                <tr key={i}><td>{r.nama}</td><td>{r.jenis ?? "-"}</td><td>{r.kondisi ?? "-"}</td>
+                  <td>{data.ruangan.some((x: any) => x.nama.toLowerCase() === r.nama.toLowerCase()) ? "Perbarui" : "Baru"}</td></tr>
+              ))}</tbody>
+            </table></div>
+            <div className="rowActions" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+              <button className="secondary" onClick={onClose}>Batal</button>
+              <button className="primary" disabled={busy} onClick={jalankan}>{busy ? "Mengimpor..." : `Import ${rows.length} ruangan`}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ================= Ruangan & Gedung ================= */
 const RUANGAN_KOSONG = {
   nama: "", jenis: "Ruang Kelas", gedung_lantai: "", luas_m2: "", kapasitas: "",
@@ -1139,6 +1252,7 @@ function Ruangan({ data, load, setMsg }: any) {
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<any>(RUANGAN_KOSONG);
   const [detail, setDetail] = useState<any>(null);
+  const [importOpen, setImportOpen] = useState(false);
   const F = pembuatField(form, setForm);
   const shown = data.ruangan.filter((r: any) =>
     !q || `${r.nama} ${r.jenis} ${r.penanggung_jawab ?? ""}`.toLowerCase().includes(q.toLowerCase()));
@@ -1199,7 +1313,10 @@ function Ruangan({ data, load, setMsg }: any) {
     <section className="panel">
       <div className="panelHead">
         <h2>Ruangan & Gedung</h2>
-        <button className="primary" onClick={openNew}><Plus size={16} /> Tambah Ruangan</button>
+        <div className="rowActions">
+          <button className="secondary" onClick={() => setImportOpen(true)}><Upload size={16} /> Import Excel</button>
+          <button className="primary" onClick={openNew}><Plus size={16} /> Tambah Ruangan</button>
+        </div>
       </div>
       <div className="toolbar">
         <label style={{ flex: "1 1 200px" }}><span className="muted"><Search size={14} /> Cari ruangan</span>
@@ -1278,6 +1395,7 @@ function Ruangan({ data, load, setMsg }: any) {
           </div>
         </Modal>
       )}
+      {importOpen && <ImportRuangan data={data} load={load} setMsg={setMsg} onClose={() => setImportOpen(false)} />}
     </section>
   );
 }
