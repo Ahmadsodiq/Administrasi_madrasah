@@ -120,7 +120,16 @@ const DATA_KOSONG: Data = { barang: [], ruangan: [], peminjaman: [], perbaikan: 
 export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
   bolehAtur: boolean; onKembali?: () => void; onKeluar?: () => void;
 }) {
-  const [bagian, setBagian] = useState<BagianKey>("dashboard");
+  const [bagian, setBagian] = useState<BagianKey>(() => {
+    try {
+      const simpan = localStorage.getItem("sarpras-bagian");
+      if (simpan && (BAGIAN.some((b) => b.key === simpan) || simpan === "pengaturan")) return simpan as BagianKey;
+    } catch {}
+    return "dashboard";
+  });
+  useEffect(() => {
+    try { localStorage.setItem("sarpras-bagian", bagian); } catch {}
+  }, [bagian]);
   const [data, setData] = useState<Data>(DATA_KOSONG);
   const [bagianAktif, setBagianAktif] = useState<Record<string, boolean>>({});
   const [msg, setMsg] = useState("");

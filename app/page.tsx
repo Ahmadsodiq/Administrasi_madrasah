@@ -153,6 +153,13 @@ export default function Page() {
 
   const userId = session?.user.id;
 
+  // Ingat menu terakhir yang dibuka, supaya muat ulang halaman
+  // kembali ke menu itu, bukan selalu ke Dashboard.
+  useEffect(() => {
+    if (!profile || !userId) return;
+    try { localStorage.setItem(`am-menu-${userId}`, active); } catch {}
+  }, [active, profile, userId]);
+
   // Tema: render pertama selalu "light" (sama dengan server), lalu disinkronkan dari <html>.
   useEffect(() => {
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
@@ -227,7 +234,12 @@ export default function Page() {
         setProfileMissing(false);
         setProfileError("");
         setProfile(data as Profile);
-        setActive(data.role === "bk" ? "Dashboard BK" : data.role === "sarpras" ? "e-Sarpras" : "Dashboard");
+        const bawaan = data.role === "bk" ? "Dashboard BK" : data.role === "sarpras" ? "e-Sarpras" : "Dashboard";
+        const navPeran = data.role === "bk" ? bkNav : data.role === "sarpras" ? sarprasNav
+          : data.role === "piket" ? piketNav : data.role === "wali_kelas" ? waliNav : adminNav;
+        let terakhir: string | null = null;
+        try { terakhir = localStorage.getItem(`am-menu-${userId}`); } catch {}
+        setActive(terakhir && navPeran.some(([n]) => n === terakhir) ? terakhir : bawaan);
       });
 
     return () => {
