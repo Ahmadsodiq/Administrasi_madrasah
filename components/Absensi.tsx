@@ -227,7 +227,7 @@ export default function Absensi() {
 
       <div className="studentPanel">
         <div className="toolbar">
-          <select className="selectInset" value={kelasId} onChange={(e) => setKelasId(e.target.value)}>
+          <select className="selectInset" value={kelasId} onChange={(e) => setKelasId(e.target.value)} style={{ minWidth: 180, flex: "0 1 220px" }} aria-label="Pilih kelas">
             <option value="">Pilih kelas</option>
             {kelas.map((k) => (
               <option key={k.id} value={k.id}>
