@@ -339,7 +339,22 @@ export default function Absensi() {
         )}
 
         {mode === "catat" && (
-        <div className="studentTable">
+        <div className="studentTable absTabel">
+          <style>{`
+@media (max-width:760px){
+.absTabel table{table-layout:auto}
+.absTabel th,.absTabel td{padding:7px 6px;vertical-align:middle}
+.absTabel td:first-child{width:26px;text-align:center;color:var(--text-muted)}
+.absTabel td b{font-size:13.5px;line-height:1.25}
+.absTabel td small{font-size:11.5px;color:var(--text-muted);word-break:break-all}
+.absTabel .segGroup{display:flex;flex-wrap:nowrap;gap:4px}
+.absTabel .seg{padding:7px 9px;font-size:12px;border-radius:999px;white-space:nowrap;box-shadow:none}
+.absTabel .seg.Hadir.on{background:#14532d;color:#fff}
+.absTabel .seg.Izin.on{background:#dbeafe;color:#1d4ed8}
+.absTabel .seg.Sakit.on{background:#fef3c7;color:#92400e}
+.absTabel .seg.Alpa.on{background:#fee2e2;color:#991b1b}
+}
+`}</style>
           <table>
             <thead>
               <tr>
