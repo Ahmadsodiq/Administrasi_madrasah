@@ -89,10 +89,10 @@ export default function DashboardPeran({ role, nama, keBagian }: { role: string;
           sub: kelasSaya ? `${tglPanjang()} · setoran hari ini` : "Kelas wali belum terhubung ke akun ini",
         });
         setKartu([
-          { label: "Setoran mufradhat", nilai: `${setorM}/${siswaKelas}`, sub: "setor hari ini", icon: BookOpenCheck, warna: "#dcfce7", teks: "#166534", ke: "Wali Kelas" },
+          { label: "Setoran mufradhat", nilai: `${setorM}/${siswaKelas}`, sub: "setor hari ini", icon: BookOpenCheck, warna: "#ccfbf1", teks: "#0f766e", ke: "Wali Kelas" },
           { label: "Setoran vocabulary", nilai: `${setorV}/${siswaKelas}`, sub: "setor hari ini", icon: BookOpenCheck, warna: "#dbeafe", teks: "#1d4ed8", ke: "Wali Kelas" },
           { label: "Kehadiran khulasoh", nilai: `${hadirK}/${siswaKelas}`, sub: "hadir hari ini", icon: ClipboardCheck, warna: "#fef3c7", teks: "#92400e", ke: "Wali Kelas" },
-          { label: "Siswa kelas saya", nilai: `${siswaKelas}`, sub: kelasSaya ? `kelas ${kelasSaya.nama_kelas}` : "belum terhubung", icon: Users, warna: "#fce7f3", teks: "#be185d", ke: "Wali Kelas" },
+          { label: "Siswa kelas saya", nilai: `${siswaKelas}`, sub: kelasSaya ? `kelas ${kelasSaya.nama_kelas}` : "belum terhubung", icon: Users, warna: "#dcfce7", teks: "#166534", ke: "Wali Kelas" },
         ]);
         setPerhatian([{ judul: "Catat setoran hari ini", sub: "Menu Wali Kelas · mufradhat, vocabulary, khulasoh", ke: "Wali Kelas" }]);
       } else if (role === "bk") {
@@ -105,10 +105,10 @@ export default function DashboardPeran({ role, nama, keBagian }: { role: string;
         if (batal) return;
         setHero({ besar: `${layanan} layanan BK`, sub: `${tglPanjang()} · bimbingan konseling` });
         setKartu([
-          { label: "Layanan BK", nilai: `${layanan}`, sub: "sesi tercatat", icon: HeartHandshake, warna: "#dcfce7", teks: "#166534", ke: "Layanan BK" },
-          { label: "Pelanggaran", nilai: `${pelanggaran}`, sub: "kasus tercatat", icon: TriangleAlert, warna: "#fee2e2", teks: "#991b1b", ke: "Pelanggaran" },
+          { label: "Layanan BK", nilai: `${layanan}`, sub: "sesi tercatat", icon: HeartHandshake, warna: "#ede9fe", teks: "#6d28d9", ke: "Layanan BK" },
+          { label: "Pelanggaran", nilai: `${pelanggaran}`, sub: "kasus tercatat", icon: TriangleAlert, warna: "#ffedd5", teks: "#9a3412", ke: "Pelanggaran" },
           { label: "Absensi hari ini", nilai: `${absenHariIni}`, sub: "catatan kehadiran", icon: ClipboardCheck, warna: "#dbeafe", teks: "#1d4ed8", ke: "Absensi Harian" },
-          { label: "Siswa aktif", nilai: `${siswa}`, sub: "seluruh rombel", icon: Users, warna: "#fef3c7", teks: "#92400e", ke: "Riwayat Siswa" },
+          { label: "Siswa aktif", nilai: `${siswa}`, sub: "seluruh rombel", icon: Users, warna: "#dcfce7", teks: "#166534", ke: "Riwayat Siswa" },
         ]);
         setPerhatian([
           { judul: "Catat layanan BK", sub: "Menu Layanan BK", ke: "Layanan BK" },
@@ -127,8 +127,8 @@ export default function DashboardPeran({ role, nama, keBagian }: { role: string;
         setKartu([
           { label: "Siswa aktif", nilai: `${siswa}`, sub: "seluruh rombel", icon: Users, warna: "#dcfce7", teks: "#166534", ke: "Data Siswa" },
           { label: "Guru & TU", nilai: `${guru}`, sub: "data guru", icon: GraduationCap, warna: "#dbeafe", teks: "#1d4ed8", ke: "Data Guru" },
-          { label: "Absensi hari ini", nilai: `${absenHariIni}`, sub: "catatan kehadiran", icon: ClipboardCheck, warna: "#fef3c7", teks: "#92400e", ke: "Piket" },
-          { label: "Tamu hari ini", nilai: `${tamuHariIni}`, sub: "buku tamu", icon: BookUser, warna: "#fce7f3", teks: "#be185d", ke: "Buku Tamu" },
+          { label: "Absensi hari ini", nilai: `${absenHariIni}`, sub: "catatan kehadiran", icon: ClipboardCheck, warna: "#dbeafe", teks: "#1d4ed8", ke: "Piket" },
+          { label: "Tamu hari ini", nilai: `${tamuHariIni}`, sub: "buku tamu", icon: BookUser, warna: "#fef3c7", teks: "#92400e", ke: "Buku Tamu" },
         ]);
         setPerhatian([
           { judul: "Lihat e-Sarpras", sub: "Inventaris & peminjaman barang", ke: "e-Sarpras" },

@@ -576,9 +576,20 @@ select, textarea { border-radius: 12px; box-shadow: none; }
 .greeting p, .view.dash .greeting p { font-size: 13.5px; }
 .cards { gap: 14px; }
 .statCard { padding: 16px; gap: 4px 14px; border-radius: 16px; }
-.statCard .statIcon, .cards .tone-yellow, .cards .tone-teal, .cards .tone-orange, .cards .tone-purple {
-  --t: var(--hijau-muda);
-  --tink: var(--hijau);
+/* Warna pembeda analitik: hanya chip ikon + aksen tipis di atas kartu,
+   angka/label/permukaan kartu tetap netral. Siswa hijau madrasah,
+   Absensi biru, Pelanggaran oranye lembut, Layanan BK ungu lembut. */
+.cards .tone-green { --t: #dcfce7; --tink: #166534; }
+.cards .tone-blue { --t: #dbeafe; --tink: #1d4ed8; }
+.cards .tone-orange { --t: #ffedd5; --tink: #9a3412; }
+.cards .tone-violet { --t: #ede9fe; --tink: #6d28d9; }
+html[data-theme="dark"] .cards .tone-green { --t: rgba(34, 197, 94, 0.18); --tink: #86efac; }
+html[data-theme="dark"] .cards .tone-blue { --t: rgba(59, 130, 246, 0.2); --tink: #93c5fd; }
+html[data-theme="dark"] .cards .tone-orange { --t: rgba(249, 115, 22, 0.2); --tink: #fdba74; }
+html[data-theme="dark"] .cards .tone-violet { --t: rgba(139, 92, 246, 0.22); --tink: #c4b5fd; }
+.cards .statCard {
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--tink) 45%, transparent),
+    var(--nm-raised);
 }
 .statIcon { width: 42px; height: 42px; border-radius: 12px; box-shadow: none; }
 .statCard strong { font-size: 22px; font-weight: 650; }

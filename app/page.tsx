@@ -446,10 +446,10 @@ export default function Page() {
           ];
   const diTabBawah = new Set(tabBawah.map((t) => t.ke));
   const stats = [
-    { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "yellow" },
-    { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "teal" },
+    { label: "Siswa", value: counts.siswa, context: "Terdaftar di sistem", icon: GraduationCap, tone: "green" },
+    { label: "Absensi", value: counts.absen, context: "Catatan kehadiran", icon: ClipboardCheck, tone: "blue" },
     { label: "Pelanggaran", value: counts.pelanggaran, context: "Kasus tercatat", icon: TriangleAlert, tone: "orange" },
-    { label: "Layanan BK", value: counts.layanan, context: "Sesi layanan", icon: HeartHandshake, tone: "purple" },
+    { label: "Layanan BK", value: counts.layanan, context: "Sesi layanan", icon: HeartHandshake, tone: "violet" },
   ];
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
