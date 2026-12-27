@@ -451,7 +451,6 @@ export default function Page() {
     { label: "Pelanggaran", value: counts.pelanggaran, context: "Kasus tercatat", icon: TriangleAlert, tone: "orange" },
     { label: "Layanan BK", value: counts.layanan, context: "Sesi layanan", icon: HeartHandshake, tone: "purple" },
   ];
-  const maxStat = Math.max(1, ...stats.map((x) => x.value));
   const isDashboard = active === "Dashboard" || active === "Dashboard BK";
   const known =
     active === "Data Siswa" || active === "Data Guru" || active === "Piket" || active === "Buku Tamu" || active === "Absen Finger" || active === "Wali Kelas" || active === "Ujian" || active === "Rapor ASTS" || active === "Ekstrakurikuler" || active === "Persuratan" || active === "Nomor & Klasifikasi" || active === "e-Sarpras" || active === "Lainnya" || bkViews.includes(active);
@@ -617,9 +616,6 @@ export default function Page() {
                       <strong>{x.value.toLocaleString("id-ID")}</strong>
                       <em>{x.context}</em>
                     </div>
-                    <span className="statBar">
-                      <i style={{ width: `${Math.max(6, Math.round((x.value / maxStat) * 100))}%` }} />
-                    </span>
                   </article>
                 ))}
               </section>

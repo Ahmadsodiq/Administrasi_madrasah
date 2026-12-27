@@ -13,7 +13,11 @@ const SELANG_CEK = 10 * 60 * 1000;
 
 export default function PengingatPiket() {
   const [daftar, setDaftar] = useState<Pengingat[]>([]);
-  const [ditutup, setDitutup] = useState<string[]>([]);
+  // Tutup pengingat bersifat permanen di perangkat ini (id disimpan),
+  // supaya kartu tidak muncul lagi dan menutupi isi di kunjungan berikutnya.
+  const [ditutup, setDitutup] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("am-pengingat-ditutup") ?? "[]"); } catch { return []; }
+  });
   const [izin, setIzin] = useState<string>("tidak-didukung");
   const [izinDitutup, setIzinDitutup] = useState(() => {
     try { return localStorage.getItem("am-notif-ditutup") === "1"; } catch { return false; }
@@ -65,6 +69,22 @@ export default function PengingatPiket() {
   }
 
   const tampil = daftar.filter((p) => !ditutup.includes(p.id));
+
+  // Beri ruang bawah pada konten selama pengingat tampil, agar baris
+  // terakhir tabel dan tombol aksinya tetap bisa dijangkau.
+  const adaKartu = tampil.length > 0 || (izin === "default" && daftar.length > 0 && !izinDitutup);
+  useEffect(() => {
+    document.documentElement.classList.toggle("adaPengingat", adaKartu);
+    return () => document.documentElement.classList.remove("adaPengingat");
+  }, [adaKartu]);
+
+  function tutup(id: string) {
+    setDitutup((d) => {
+      const baru = [...d, id].slice(-100);
+      try { localStorage.setItem("am-pengingat-ditutup", JSON.stringify(baru)); } catch {}
+      return baru;
+    });
+  }
   const perluIzin = izin === "default" && daftar.length > 0 && !izinDitutup;
   if (!tampil.length && !perluIzin) return null;
 
@@ -77,14 +97,14 @@ export default function PengingatPiket() {
         right: 16,
         bottom: 16,
         zIndex: 60,
-        width: "min(360px, calc(100vw - 32px))",
+        width: "min(320px, calc(100vw - 32px))",
         display: "flex",
         flexDirection: "column",
         gap: 8,
       }}
     >
       {tampil.map((p) => (
-        <div key={p.id} className="studentPanel" role="status" style={{ margin: 0, padding: "12px 14px", display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <div key={p.id} className="studentPanel" role="status" style={{ margin: 0, padding: "10px 12px", display: "flex", gap: 8, alignItems: "flex-start" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b className={p.tingkat === "penting" ? "t-bad" : undefined} style={{ display: "block", fontSize: 14 }}>
               {p.judul}
@@ -93,7 +113,7 @@ export default function PengingatPiket() {
               {p.isi}
             </span>
           </div>
-          <button type="button" onClick={() => setDitutup((d) => [...d, p.id])} aria-label="Tutup pengingat" title="Tutup" style={{ background: "none", border: 0, padding: 4, cursor: "pointer", color: "inherit" }}>
+          <button type="button" onClick={() => tutup(p.id)} aria-label="Tutup pengingat" title="Tutup" style={{ background: "none", border: 0, padding: 4, cursor: "pointer", color: "inherit" }}>
             <X size={16} aria-hidden="true" />
           </button>
         </div>

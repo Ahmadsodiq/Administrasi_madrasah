@@ -464,3 +464,183 @@
     padding: 20px 24px 48px;
   }
 }
+
+/* =========================================================
+   Perapian desain 2026-12-27 (audit skill polished_web_app_design)
+   Lapisan terakhir: proporsional, font tidak lebay, kuning hanya
+   aksi utama, hijau madrasah untuk aktif, pil neumorfik dikurangi.
+   Navigasi bawah HP per peran dan e-Sarpras tidak diubah strukturnya.
+   ========================================================= */
+:root {
+  --hijau: #14532d;
+  --hijau-muda: #dcfce7;
+  --radius-control: 12px;
+  --radius-surface: 16px;
+  --radius-panel: 16px;
+  --nm-raised: 0 1px 3px rgba(20, 40, 25, 0.08);
+  --nm-raised-sm: 0 1px 2px rgba(20, 40, 25, 0.07);
+  --nm-inset: inset 0 0 0 1px var(--border);
+}
+html[data-theme="dark"] {
+  --hijau-muda: rgba(34, 197, 94, 0.16);
+  --nm-raised: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --nm-raised-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Judul proporsional, tidak dobel */
+.content > header h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.content .titleRow { align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.content .titleRow > div > h2 { display: none; }
+.content .titleRow .muted { margin-top: 0; font-size: 13px; }
+.panelHead { margin-bottom: 12px; flex-wrap: wrap; }
+.panelHead h2, .panelHead h3 { font-size: 16px; font-weight: 650; line-height: 1.3; }
+h3 { font-size: 16px; }
+
+/* Panel dan kartu: border tipis, sudut sedang, bayangan ringan */
+.panel, .studentPanel, .loginCard, .arc-metric, .statCard {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--nm-raised);
+}
+.studentTable { border-radius: 12px; }
+
+/* Kuning hanya aksi utama; aktif = hijau madrasah */
+.side { background: linear-gradient(180deg, #173d28 0%, #10281b 100%); }
+.side::before { display: none; }
+.navPill {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 3px 0 0 #facc15, inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.side nav .nav.active .navIcon {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+.side nav .nav.active svg { color: #ffffff; }
+.logo { box-shadow: none; }
+.sideBrand .logo, .sideBrand .logo.logoImg { box-shadow: none; }
+.user { background: rgba(255, 255, 255, 0.05); box-shadow: none; }
+.user .arc-avatar { background: var(--hijau-muda); color: var(--hijau); box-shadow: none; }
+.userRole {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d7e8dc;
+}
+.arc-tab[data-state="active"], .tab.on, .rombel.on {
+  background: var(--hijau);
+  color: #ffffff;
+  box-shadow: none;
+}
+.rombel.on span { background: rgba(255, 255, 255, 0.18); color: #ffffff; box-shadow: none; }
+.avatar, .arc-avatar { background: var(--hijau-muda); color: var(--hijau); box-shadow: none; }
+.primary, .arc-btn-primary { box-shadow: none; }
+.primary:active, .arc-btn-primary:active { box-shadow: none; transform: scale(0.98); }
+
+/* Tab, filter, badge: bukan pil timbul */
+.tabs {
+  background: var(--surface-muted);
+  box-shadow: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+}
+.arc-tab, .tab, .rombel, .chip {
+  border-radius: 10px;
+  box-shadow: none;
+}
+.rombel { border: 1px solid var(--border); background: var(--surface); }
+.rombel span { box-shadow: none; background: var(--surface-muted); border-radius: 8px; }
+.statusPill, .arc-badge, .sumChip, .pill, .pkSummary .sum {
+  box-shadow: none;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.panelHead .pill {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0;
+  white-space: nowrap;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select, textarea { border-radius: 12px; box-shadow: none; }
+.recess, .selectInset { box-shadow: none; }
+
+/* Dashboard: satu bahasa warna, angka proporsional, tanpa bar dekoratif */
+.greeting { gap: 2px; }
+.greeting h2, .view.dash .greeting h2 { font-size: 20px; font-weight: 650; }
+.greeting p, .view.dash .greeting p { font-size: 13.5px; }
+.cards { gap: 14px; }
+.statCard { padding: 16px; gap: 4px 14px; border-radius: 16px; }
+.statCard .statIcon, .cards .tone-yellow, .cards .tone-teal, .cards .tone-orange, .cards .tone-purple {
+  --t: var(--hijau-muda);
+  --tink: var(--hijau);
+}
+.statIcon { width: 42px; height: 42px; border-radius: 12px; box-shadow: none; }
+.statCard strong { font-size: 22px; font-weight: 650; }
+.statBar { display: none; }
+.view.dash .grid > .panel { padding: 16px; }
+.donutCenter strong { font-size: 22px; }
+.barTrack, .anBar, .anStack { box-shadow: none; background: var(--surface-muted); }
+.barTrack i, .anBar i { box-shadow: none; }
+
+/* Tabel dan toolbar lebih padat di desktop, HP tetap rapat seperti semula */
+@media (min-width: 951px) {
+  .panel, .studentPanel { padding: 16px; }
+  th { padding: 8px 12px; }
+  td { padding: 7px 12px; }
+  .avatar { width: 30px; height: 30px; font-size: 12px; }
+  .studentName { gap: 10px; }
+  .toolbar { margin-bottom: 10px; }
+  .rombelFilter { margin-bottom: 10px; gap: 8px; }
+  .rombel { min-height: 38px; padding: 0 6px 0 14px; }
+  .sumRow { margin: 8px 0; }
+  .view { gap: 16px; }
+  .content { gap: 16px; }
+  .view.dash .statCard { padding: 16px; }
+  .view.dash .statIcon { width: 42px; height: 42px; }
+  .view.dash .statCard strong { font-size: 22px; }
+}
+.empty { padding: 24px 16px; max-width: 560px; margin-inline: auto; }
+.emptyRow { padding: 24px 16px; }
+
+/* Sidebar: nama akun terbaca, scroll stabil */
+.user b, .user small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.side nav { scrollbar-gutter: stable; overscroll-behavior: contain; }
+
+/* Pengingat tidak menutupi isi: konten diberi ruang bawah saat tampil */
+html.adaPengingat .content { padding-bottom: 240px; }
+.pengingatPiket .studentPanel { border-radius: 14px; }
+
+/* Transisi smooth + tertekan + fokus terlihat */
+.nav, .tab, .arc-tab, .rombel, .chip, .primary, .secondary, .arc-btn,
+.shell .amBottom button, .amMenuGrid button {
+  transition: background-color 200ms var(--ease), color 200ms var(--ease),
+    border-color 200ms var(--ease), transform 160ms var(--ease);
+}
+.tab:active, .arc-tab:active, .rombel:active, .chip:active,
+.shell .amBottom button:active, .amMenuGrid button:active { transform: scale(0.98); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--hijau);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav, .tab, .arc-tab, .rombel, .chip, .primary, .secondary, .arc-btn,
+  .shell .amBottom button, .amMenuGrid button, .statCard, .view,
+  .cards > *, .view > section, .view > .panel {
+    transition: none !important;
+    animation: none !important;
+  }
+  .tab:active, .arc-tab:active, .rombel:active, .chip:active,
+  .primary:active, .arc-btn-primary:active { transform: none; }
+}
