@@ -644,3 +644,73 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .tab:active, .arc-tab:active, .rombel:active, .chip:active,
   .primary:active, .arc-btn-primary:active { transform: none; }
 }
+
+/* Sisa verifikasi live 2026-12-27: tab NavTabs, pengingat, panel kosong */
+/* NavTabs (Data Siswa dkk): indikator geser .tabPill masih kuning var(--brand)
+   dan aturan .navTabs .arc-tab aktif transparan menang atas lapisan hijau,
+   jadi tab aktif tetap kuning. Samakan dengan Buku Tamu: hijau, teks putih. */
+.navTabs .tabPill {
+  background: var(--hijau);
+  box-shadow: none;
+  border-radius: 10px;
+}
+.navTabs .arc-tab[data-state="active"] {
+  background: transparent;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Pengingat: padding-bottom .content saja tidak cukup (dashboard dikunci
+   height + padding-bottom 0 oleh aturan :has yang lebih spesifik, dan
+   tumpukan kartu bisa lebih tinggi dari 240px). Ruang bawah kini dari
+   spacer di PengingatPiket (order terakhir di grid .content),
+   dan tumpukan kartu dibatasi tingginya 300px. */
+html.adaPengingat { scroll-padding-bottom: 380px; }
+@media (min-width: 951px) {
+  html.adaPengingat .content:has(> .view.dash) {
+    height: auto;
+    min-height: calc(100dvh - 48px);
+    grid-template-rows: auto auto;
+    padding-bottom: 48px;
+  }
+}
+.pengingatPiket {
+  max-height: min(300px, calc(100dvh - 32px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@media (max-width: 760px) {
+  .pengingatPiket { max-height: min(300px, calc(100dvh - 140px)); }
+}
+.pengingatLipatan {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--hijau);
+  font-weight: 650;
+  box-shadow: 0 8px 24px rgba(20, 40, 25, 0.16);
+  cursor: pointer;
+  transition: background-color 200ms var(--ease), transform 160ms var(--ease);
+}
+.pengingatLipatan:active { transform: scale(0.98); }
+@media (max-width: 760px) {
+  .pengingatLipatan { bottom: calc(104px + env(safe-area-inset-bottom)); right: 12px; }
+}
+
+/* Buku Tamu kosong: panel tidak membentang selebar layar */
+.panelKosong { max-width: 560px; }
+.panelKosong .empty {
+  margin-inline: 0;
+  text-align: left;
+  justify-items: start;
+}

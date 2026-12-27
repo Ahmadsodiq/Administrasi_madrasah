@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, X } from "lucide-react";
+import { BellRing, ChevronDown, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Button } from "./arc/button/button";
 import { Pengingat, ambilDataPengingat, hitungPengingat, sudahDiberitahu, tandaiDiberitahu } from "../lib/pengingat";
@@ -19,6 +19,7 @@ export default function PengingatPiket() {
     try { return JSON.parse(localStorage.getItem("am-pengingat-ditutup") ?? "[]"); } catch { return []; }
   });
   const [izin, setIzin] = useState<string>("tidak-didukung");
+  const [dilipat, setDilipat] = useState(false);
   const [izinDitutup, setIzinDitutup] = useState(() => {
     try { return localStorage.getItem("am-notif-ditutup") === "1"; } catch { return false; }
   });
@@ -72,7 +73,7 @@ export default function PengingatPiket() {
 
   // Beri ruang bawah pada konten selama pengingat tampil, agar baris
   // terakhir tabel dan tombol aksinya tetap bisa dijangkau.
-  const adaKartu = tampil.length > 0 || (izin === "default" && daftar.length > 0 && !izinDitutup);
+  const adaKartu = !dilipat && (tampil.length > 0 || (izin === "default" && daftar.length > 0 && !izinDitutup));
   useEffect(() => {
     document.documentElement.classList.toggle("adaPengingat", adaKartu);
     return () => document.documentElement.classList.remove("adaPengingat");
@@ -88,7 +89,21 @@ export default function PengingatPiket() {
   const perluIzin = izin === "default" && daftar.length > 0 && !izinDitutup;
   if (!tampil.length && !perluIzin) return null;
 
+  if (dilipat) {
+    return (
+      <button type="button" className="pengingatLipatan" onClick={() => setDilipat(false)} aria-label="Tampilkan pengingat">
+        <BellRing size={16} aria-hidden="true" />
+        {tampil.length + (perluIzin ? 1 : 0)} pengingat
+      </button>
+    );
+  }
+
   return (
+    <>
+    {/* Spacer di urutan terakhir grid .content: memberi ruang scroll nyata
+        setinggi tumpukan kartu, jadi baris terakhir tabel beserta status
+        dan aksinya terlihat penuh di scroll paling bawah. */}
+    <div aria-hidden="true" style={{ order: 999, height: 340 }} />
     <section
       aria-label="Pengingat piket"
       className="pengingatPiket"
@@ -103,6 +118,29 @@ export default function PengingatPiket() {
         gap: 8,
       }}
     >
+      <button
+        type="button"
+        onClick={() => setDilipat(true)}
+        aria-label="Lipat pengingat"
+        title="Lipat pengingat"
+        style={{
+          alignSelf: "flex-end",
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 4,
+          minHeight: 32,
+          padding: "0 10px",
+          border: "1px solid var(--border)",
+          borderRadius: 999,
+          background: "var(--surface)",
+          color: "inherit",
+          fontSize: 12,
+          fontWeight: 600,
+          cursor: "pointer",
+        }}
+      >
+        <ChevronDown size={14} aria-hidden="true" /> Lipat
+      </button>
       {tampil.map((p) => (
         <div key={p.id} className="studentPanel" role="status" style={{ margin: 0, padding: "10px 12px", display: "flex", gap: 8, alignItems: "flex-start" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -137,5 +175,6 @@ export default function PengingatPiket() {
 }
 `}</style>
     </section>
+    </>
   );
 }

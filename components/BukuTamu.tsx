@@ -679,7 +679,7 @@ export default function BukuTamu({ bolehAtur = false }: { bolehAtur?: boolean })
 
   if (tabelBelumAda) {
     return (
-      <section className="panel">
+      <section className="panel panelKosong">
         <div className="titleRow">
           <div>
             <h2>Buku Tamu</h2>
@@ -705,8 +705,12 @@ export default function BukuTamu({ bolehAtur = false }: { bolehAtur?: boolean })
     ...(bolehAtur ? [{ id: "pengaturan" as const, label: "Pengaturan" }] : []),
   ];
 
+  const panelKosong =
+    (tab === "hari" && !memuatHari && tamuHari.length === 0) ||
+    (tab === "riwayat" && !memuatRiwayat && riwayatTampil.length === 0);
+
   return (
-    <section className="panel">
+    <section className={panelKosong ? "panel panelKosong" : "panel"}>
       <div className="titleRow">
         <div>
           <h2>Buku Tamu</h2>
