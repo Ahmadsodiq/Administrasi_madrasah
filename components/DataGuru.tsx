@@ -198,7 +198,7 @@ export default function DataGuru() {
 
   const DAFTAR_ISIAN: [string, string][] = [
     ["Nama Lengkap", "nama_lengkap"], ["Gelar Depan", "gelar_depan"], ["Gelar Belakang", "gelar_belakang"],
-    ["NIK", "nik"], ["NIP", "nip"], ["NUPTK", "nuptk"], ["Tempat Lahir", "tempat_lahir"],
+    ["NIK", "nik"], ["NIP", "nip"], ["NUPTK / NPK", "nuptk"], ["Tempat Lahir", "tempat_lahir"],
     ["Tanggal Lahir", "tanggal_lahir"], ["Agama", "agama"], ["No. HP", "no_hp"], ["Email", "email"],
     ["Alamat", "alamat"], ["Status Kepegawaian", "status_kepegawaian"], ["Jabatan", "jabatan"],
     ["Pendidikan Terakhir", "pendidikan_terakhir"], ["Golongan / Pangkat", "golongan"],
@@ -272,7 +272,7 @@ export default function DataGuru() {
               {F("Gelar Belakang", "gelar_belakang")}
               {F("NIK", "nik")}
               {F("NIP", "nip")}
-              {F("NUPTK", "nuptk")}
+              {F("NUPTK / NPK", "nuptk")}
               <label>
                 Jenis Kelamin
                 <select value={form.jenis_kelamin} onChange={(e) => setForm((f) => ({ ...f, jenis_kelamin: e.target.value }))}>
