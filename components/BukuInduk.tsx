@@ -402,6 +402,7 @@ export default function BukuInduk() {
           <table>
             <thead>
               <tr>
+                <th>No</th>
                 <th>Nama</th>
                 <th>NIS</th>
                 <th>NISN</th>
@@ -411,10 +412,14 @@ export default function BukuInduk() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((s) => (
+              {shown.map((s, i) => (
                 <tr key={s.id}>
+                  <td style={{ textAlign: "center", color: "var(--text-muted)" }}>{i + 1}</td>
                   <td>
-                    <b>{s.nama_lengkap}</b>
+                    <button type="button" onClick={() => setSelId(s.id)} title="Lihat data induk"
+                      style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
+                      <b>{s.nama_lengkap}</b>
+                    </button>
                   </td>
                   <td>{s.nis || "-"}</td>
                   <td>{s.nisn || "-"}</td>
@@ -436,7 +441,7 @@ export default function BukuInduk() {
               ))}
               {!shown.length && !busy && (
                 <tr>
-                  <td colSpan={6} className="emptyRow">
+                  <td colSpan={7} className="emptyRow">
                     Belum ada data siswa.
                   </td>
                 </tr>
