@@ -71,8 +71,8 @@ function SaklarDok({ on, onChange, label }: { on: boolean; onChange: (v: boolean
 const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const tglBulan = (v: any) => {
   if (!v) return "-";
-  const [, b, t] = String(v).split("-").map(Number);
-  return b && t ? `${t} ${NAMA_BULAN[b - 1]}` : "-";
+  const [y, b, t] = String(v).split("-").map(Number);
+  return b && t ? `${t} ${NAMA_BULAN[b - 1]} ${y}` : "-";
 };
 const nm = (g: any) => [g.gelar_depan, g.nama_lengkap].filter(Boolean).join(" ") + (g.gelar_belakang ? ", " + g.gelar_belakang : "");
 
