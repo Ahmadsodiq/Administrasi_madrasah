@@ -36,10 +36,12 @@ import KalenderAgenda from "../components/KalenderAgenda";
 // Menu dimuat terpisah saat pertama kali dibuka, supaya muatan awal
 // aplikasi ringan di koneksi yang tidak terlalu bagus.
 const MemuatMenu = () => (
-  <section className="panel">
-    <p className="muted" style={{ margin: 0 }}>
+  <section className="panel" style={{ textAlign: "center", padding: "36px 16px" }}>
+    <img className="logoDenyut" src="/logo.png" alt="" />
+    <p className="muted" style={{ margin: "12px 0 0" }}>
       Memuat menu...
     </p>
+    <div className="garisMuat"><i /></div>
   </section>
 );
 const ModulSiswa = dynamic(() => import("../components/ModulSiswa"), { loading: MemuatMenu });

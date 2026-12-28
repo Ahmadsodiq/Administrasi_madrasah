@@ -980,3 +980,20 @@ tbody tr:last-child td {
     animation: none;
   }
 }
+
+/* Paket animasi halus (2026-12-29): gerakan pelan, singkat, tanpa library. */
+button{transition:transform .15s ease,background-color .25s ease,color .25s ease,border-color .25s ease}
+button:active{transform:scale(.97)}
+.cekSukses{width:30px;height:30px;flex:none}
+.cekSukses circle{fill:none;stroke:#15803d;stroke-width:3;stroke-dasharray:220;stroke-dashoffset:220;animation:gambarCek .6s ease forwards}
+.cekSukses path{fill:none;stroke:#15803d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:gambarCek .45s .45s ease forwards}
+@keyframes gambarCek{to{stroke-dashoffset:0}}
+.noticeSukses{display:flex;align-items:center;gap:12px;background:rgba(21,128,61,.10);border:1px solid rgba(21,128,61,.35);border-radius:14px;padding:12px 16px;margin-bottom:14px;font-weight:600;animation:noticeMasuk .35s ease}
+@keyframes noticeMasuk{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.logoDenyut{width:64px;height:64px;object-fit:contain;animation:denyutLogo 1.5s ease-in-out infinite}
+@keyframes denyutLogo{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.09);opacity:1}}
+.garisMuat{width:160px;height:7px;background:var(--border);border-radius:99px;overflow:hidden;margin:12px auto 0}
+.garisMuat i{display:block;height:100%;width:42%;background:#15803d;border-radius:99px;animation:garisJalan 1.3s ease-in-out infinite}
+@keyframes garisJalan{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+.emptyRow::before{content:"";display:block;width:64px;height:48px;margin:0 auto 14px;border-radius:8px;background:linear-gradient(#eab308 0 12px,#facc15 12px);animation:mapNaikTurun 2.6s ease-in-out infinite}
+@keyframes mapNaikTurun{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
