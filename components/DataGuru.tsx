@@ -5,6 +5,7 @@ import { Search, Plus, Pencil, Trash2, UserRound, X, Save, RefreshCw, Upload, Do
 import { supabase } from "../lib/supabase";
 import { catat } from "../lib/log";
 import { fotoSrc } from "../lib/foto";
+import { umurDari } from "../lib/umur";
 import { pecahTTL, toJK } from "../lib/siswaLengkap";
 import { GURU_ALIAS, GURU_DATE, GURU_TEXT, bacaTabelGuru, toDate, txt } from "../lib/guruFields";
 
@@ -393,7 +394,7 @@ export default function DataGuru() {
                       </div>
                     </div>
                   </td>
-                  {dokAktif("__ultah") && <td>{tglBulan(r.tanggal_lahir)}</td>}
+                  {dokAktif("__ultah") && (<td>{tglBulan(r.tanggal_lahir)}{umurDari(r.tanggal_lahir) && (<><br /><small>{umurDari(r.tanggal_lahir)}</small></>)}</td>)}
                   <td>
                     {r.nip || "-"}
                     <br />

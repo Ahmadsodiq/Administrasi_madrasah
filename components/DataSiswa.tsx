@@ -9,6 +9,7 @@ import { supabase } from "../lib/supabase";
 import { catat } from "../lib/log";
 import ImportSiswa from "./ImportSiswa";
 import { fotoSrc } from "../lib/foto";
+import { umurDari } from "../lib/umur";
 import { ORTU_TEXT, SISWA_DATE, SISWA_INT, SISWA_TEXT } from "../lib/siswaLengkap";
 
 const db = supabase();
@@ -418,7 +419,7 @@ export default function DataSiswa() {
                     </div>
                   </td>
                   <td>{s.nisn || "-"}</td>
-                  <td>{ttl(s.tempat_lahir, s.tanggal_lahir)}</td>
+                  <td>{ttl(s.tempat_lahir, s.tanggal_lahir)}{umurDari(s.tanggal_lahir) && (<><br /><small>{umurDari(s.tanggal_lahir)}</small></>)}</td>
                   <td>{s.kelas?.nama_kelas || "Belum diatur"}</td>
                   <td>{s.jenis_kelamin || "-"}</td>
                   <td>
