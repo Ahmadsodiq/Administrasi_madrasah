@@ -131,7 +131,7 @@ export default function WaliKelas() {
 <div class="judul">DAFTAR HADIR PENGAMBILAN RAPOR</div>
 <div class="info"><span>Kelas: <b>${esc(kelasNama)}</b>${namaWali ? ` · Wali Kelas: <b>${esc(namaWali)}</b>` : ""}</span><span>Tahun Pelajaran ${esc(namaTapel)}</span></div>
 <table class="hadir">
-<thead><tr><th>No</th><th>Nama Siswa</th><th>Nama Wali / Orang Tua</th><th>No. HP</th><th>Tanda Tangan</th></tr></thead>
+<thead><tr><th style="width:6%">No</th><th style="width:29%">Nama Siswa</th><th style="width:25%">Nama Wali / Orang Tua</th><th style="width:18%">No. HP</th><th style="width:22%">Tanda Tangan</th></tr></thead>
 <tbody>${baris}</tbody>
 </table>
 <div class="ttdBawah">
@@ -142,11 +142,11 @@ export default function WaliKelas() {
 @page{size:215mm 330mm;margin:12mm}
 .judul{font-size:14pt}
 .info{display:flex;justify-content:space-between;font-size:11pt;margin:4px 0 10px}
-table.hadir{width:100%;border-collapse:collapse;font-size:${ukuranFont}}
+table.hadir{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${ukuranFont}}
 table.hadir th,table.hadir td{border:1px solid #000;padding:5px 7px;vertical-align:middle}
 table.hadir th{text-align:center;background:#f0f0f0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.hadir td.no{text-align:center;width:36px}
-table.hadir td.ttd{width:31%;height:${tinggiBaris}px;position:relative}
+table.hadir td.ttd{height:${tinggiBaris}px;position:relative}
 table.hadir td.ttd span{position:absolute;bottom:4px;font-size:10.5pt;color:#333}
 table.hadir td.ttd span.kiri{left:8px}
 table.hadir td.ttd span.kanan{right:8px;text-align:right}
