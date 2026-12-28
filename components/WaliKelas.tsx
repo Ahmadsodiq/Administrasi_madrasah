@@ -120,7 +120,7 @@ export default function WaliKelas() {
       if (g) namaWali = [g.nama_lengkap, g.gelar_belakang].filter(Boolean).join(", ");
     }
     const baris = (siswa ?? []).map((s: any, i: number) => {
-      const ortu = s.nama_wali || s.nama_ayah || s.nama_ibu || "";
+      const ortu = "";
       const hp = s.no_hp_wali || s.no_hp || "";
       const sisi = i % 2 === 0 ? "kiri" : "kanan";
       return `<tr><td class="no">${i + 1}</td><td>${esc(s.nama_lengkap)}</td><td>${esc(ortu)}</td><td>${esc(hp)}</td><td class="ttd"><span class="${sisi}">${i + 1}. ............</span></td></tr>`;
