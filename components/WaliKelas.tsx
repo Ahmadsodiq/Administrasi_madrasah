@@ -109,7 +109,7 @@ export default function WaliKelas() {
   async function cetakDaftarHadirRapor() {
     if (!kelasId) return setMsg("Pilih kelas dulu.");
     const [{ data: siswa, error }, { data: kls }] = await Promise.all([
-      db.from("siswa").select("nama_lengkap,nama_ayah,nama_ibu,nama_wali,no_hp_wali,no_hp")
+      db.from("siswa").select("nama_lengkap")
         .eq("kelas_id", kelasId).eq("status_siswa", "Aktif").order("nama_lengkap"),
       db.from("kelas").select("nama_kelas,wali_kelas_id,tahun_pelajaran").eq("id", kelasId).maybeSingle(),
     ]);
