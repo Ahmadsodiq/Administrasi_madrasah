@@ -111,14 +111,16 @@ export default function WaliKelas() {
     const [{ data: siswa, error }, { data: kls }] = await Promise.all([
       db.from("siswa").select("nama_lengkap")
         .eq("kelas_id", kelasId).eq("status_siswa", "Aktif").order("nama_lengkap"),
-      db.from("kelas").select("nama_kelas,wali_kelas_id,tahun_pelajaran").eq("id", kelasId).maybeSingle(),
+      db.from("kelas").select("nama_kelas,wali_kelas_id,tahun_pelajaran(nama),gtk(nama_lengkap,gelar_depan,gelar_belakang)").eq("id", kelasId).maybeSingle(),
     ]);
     if (error) return setMsg(error.message);
-    let namaWali = "";
-    if (kls?.wali_kelas_id) {
-      const { data: g } = await db.from("gtk").select("nama_lengkap,gelar_belakang").eq("id", kls.wali_kelas_id).maybeSingle();
-      if (g) namaWali = [g.nama_lengkap, g.gelar_belakang].filter(Boolean).join(", ");
-    }
+    const gWali: any = Array.isArray((kls as any)?.gtk) ? (kls as any).gtk[0] : (kls as any)?.gtk;
+    const namaWali = gWali ? [gWali.gelar_depan, gWali.nama_lengkap].filter(Boolean).join(" ") + (gWali.gelar_belakang ? `, ${gWali.gelar_belakang}` : "") : "";
+    const tpObj: any = Array.isArray((kls as any)?.tahun_pelajaran) ? (kls as any).tahun_pelajaran[0] : (kls as any)?.tahun_pelajaran;
+    const namaTapel = tpObj?.nama ?? "";
+    const jumlah = (siswa ?? []).length;
+    const tinggiBaris = jumlah > 30 ? 34 : jumlah > 24 ? 40 : 46;
+    const ukuranFont = jumlah > 30 ? "10pt" : "11pt";
     const baris = (siswa ?? []).map((s: any, i: number) => {
       const ortu = "";
       const hp = "";
@@ -127,24 +129,24 @@ export default function WaliKelas() {
     }).join("");
     const body = `
 <div class="judul">DAFTAR HADIR PENGAMBILAN RAPOR</div>
-<div class="info"><span>Kelas: <b>${esc(kelasNama)}</b>${namaWali ? ` · Wali Kelas: <b>${esc(namaWali)}</b>` : ""}</span><span>Tahun Pelajaran ${esc(kls?.tahun_pelajaran ?? "")}</span></div>
+<div class="info"><span>Kelas: <b>${esc(kelasNama)}</b>${namaWali ? ` · Wali Kelas: <b>${esc(namaWali)}</b>` : ""}</span><span>Tahun Pelajaran ${esc(namaTapel)}</span></div>
 <table class="hadir">
 <thead><tr><th>No</th><th>Nama Siswa</th><th>Nama Wali / Orang Tua</th><th>No. HP</th><th>Tanda Tangan</th></tr></thead>
 <tbody>${baris}</tbody>
 </table>
 <div class="ttdBawah">
-<div>Mengetahui,<br>Kepala Madrasah<div class="ruang"></div><b><u>${esc(kepalaAktif())}</u></b></div>
+<div>Mengetahui,<br>Kepala Madrasah<div class="ruang"></div><b><u>${esc(kepalaAktif().nama)}</u></b></div>
 <div>Jember, ....................<br>Wali Kelas<div class="ruang"></div><b><u>${esc(namaWali || "........................")}</u></b></div>
 </div>`;
     bukaCetak(`Daftar Hadir Pengambilan Rapor ${kelasNama}`, body, `
-@page{size:A4 portrait;margin:14mm}
+@page{size:215mm 330mm;margin:12mm}
 .judul{font-size:14pt}
 .info{display:flex;justify-content:space-between;font-size:11pt;margin:4px 0 10px}
-table.hadir{width:100%;border-collapse:collapse;font-size:11pt}
+table.hadir{width:100%;border-collapse:collapse;font-size:${ukuranFont}}
 table.hadir th,table.hadir td{border:1px solid #000;padding:5px 7px;vertical-align:middle}
 table.hadir th{text-align:center;background:#f0f0f0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.hadir td.no{text-align:center;width:36px}
-table.hadir td.ttd{width:31%;height:44px;position:relative}
+table.hadir td.ttd{width:31%;height:${tinggiBaris}px;position:relative}
 table.hadir td.ttd span{position:absolute;bottom:4px;font-size:10.5pt;color:#333}
 table.hadir td.ttd span.kiri{left:8px}
 table.hadir td.ttd span.kanan{right:8px;text-align:right}
