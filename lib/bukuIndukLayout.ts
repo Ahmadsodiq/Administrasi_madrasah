@@ -195,7 +195,7 @@ export const BI_PRINT_CSS = `
 @page{size:A4 landscape;margin:8mm}
 .kop{display:none}
 body{padding:0 !important;font-size:9pt !important;position:relative}
-body::before{content:"";position:fixed;left:50%;top:53%;transform:translate(-50%,-50%);width:118vw;height:118vw;background:url(/logo.png) center/contain no-repeat;opacity:.10;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body::before{content:"";position:fixed;left:50%;top:53%;transform:translate(-50%,-50%);width:58vw;height:58vw;background:url(/logo.png) center/contain no-repeat;opacity:.12;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bi{zoom:0.66;position:relative}
 ${BI_CSS}
 `;
