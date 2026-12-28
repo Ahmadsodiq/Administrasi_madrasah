@@ -121,7 +121,7 @@ export default function WaliKelas() {
     }
     const baris = (siswa ?? []).map((s: any, i: number) => {
       const ortu = "";
-      const hp = s.no_hp_wali || s.no_hp || "";
+      const hp = "";
       const sisi = i % 2 === 0 ? "kiri" : "kanan";
       return `<tr><td class="no">${i + 1}</td><td>${esc(s.nama_lengkap)}</td><td>${esc(ortu)}</td><td>${esc(hp)}</td><td class="ttd"><span class="${sisi}">${i + 1}. ............</span></td></tr>`;
     }).join("");
