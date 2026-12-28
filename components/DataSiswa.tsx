@@ -429,7 +429,7 @@ export default function DataSiswa() {
                       </button>
                       <div>
                         <button type="button" onClick={() => openEdit(s)} title="Edit siswa"
-                          style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "left" }}>
+                          style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
                           <b>{s.nama_lengkap}</b>
                         </button>
                         <small>NIS {s.nis || "-"}</small>

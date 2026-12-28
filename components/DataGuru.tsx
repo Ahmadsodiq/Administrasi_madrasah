@@ -405,7 +405,7 @@ export default function DataGuru() {
                       </button>
                       <div>
                         <button type="button" onClick={() => openEdit(r)} title="Edit guru"
-                          style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "left" }}>
+                          style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
                           <b>{nm(r)}</b>
                         </button>
                         <small>{r.aktif === false ? "Nonaktif" : r.jenis_kelamin === "P" ? "Perempuan" : "Laki-laki"}</small>
