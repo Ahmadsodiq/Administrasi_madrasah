@@ -192,9 +192,21 @@ export default function DataGuru() {
   const F = (label: string, name: string, type = "text", full = false) => (
     <label className={full ? "fullSpan" : undefined}>
       {label}
-      <input type={type} value={form[name] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))} />
+      <input type={type} placeholder="Belum diisi" value={form[name] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))} />
     </label>
   );
+
+  const DAFTAR_ISIAN: [string, string][] = [
+    ["Nama Lengkap", "nama_lengkap"], ["Gelar Depan", "gelar_depan"], ["Gelar Belakang", "gelar_belakang"],
+    ["NIK", "nik"], ["NIP", "nip"], ["NUPTK", "nuptk"], ["Tempat Lahir", "tempat_lahir"],
+    ["Tanggal Lahir", "tanggal_lahir"], ["Agama", "agama"], ["No. HP", "no_hp"], ["Email", "email"],
+    ["Alamat", "alamat"], ["Status Kepegawaian", "status_kepegawaian"], ["Jabatan", "jabatan"],
+    ["Pendidikan Terakhir", "pendidikan_terakhir"], ["Golongan / Pangkat", "golongan"],
+    ["Mata Pelajaran", "mata_pelajaran"], ["Tugas Tambahan", "tugas_tambahan"], ["TMT Mengajar", "tmt_mengajar"],
+    ["Link foto", "foto_url"],
+  ];
+  const kosongIsian = DAFTAR_ISIAN.filter(([, k]) => !String(form[k] ?? "").trim());
+  const persenIsian = Math.round(((DAFTAR_ISIAN.length - kosongIsian.length) / DAFTAR_ISIAN.length) * 100);
 
   return (
     <section className="studentsPage">
@@ -218,7 +230,14 @@ export default function DataGuru() {
 
       {modal && (
         <div className="formInline" ref={formRef}>
-          <form className="studentModal" onSubmit={save}>
+          <form className="studentModal formGuru" onSubmit={save}>
+            <style>{`
+.formGuru .formGrid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.formGuru input,.formGuru select{border:1.5px solid var(--border);background:var(--surface);border-radius:12px;padding:11px 13px;font-size:14.5px;color:var(--foreground);width:100%}
+.formGuru input::placeholder{color:#b45309;opacity:.85;font-style:italic}
+.formGuru input:placeholder-shown{border-style:dashed;border-color:#d97706;background:rgba(217,119,6,.07)}
+.formGuru input:focus,.formGuru select:focus{outline:2px solid #15803d;outline-offset:1px;border-color:#15803d}
+`}</style>
             <div className="modalTitle">
               <div>
                 <p className="eyebrow">FORM GURU</p>
@@ -229,6 +248,21 @@ export default function DataGuru() {
               </button>
             </div>
 
+            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "12px 14px", marginBottom: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, fontWeight: 700 }}>
+                <span>Kelengkapan data</span><span>{DAFTAR_ISIAN.length - kosongIsian.length} dari {DAFTAR_ISIAN.length} terisi · {persenIsian}%</span>
+              </div>
+              <div style={{ height: 9, borderRadius: 99, background: "var(--border)", margin: "8px 0" }}>
+                <div style={{ height: "100%", width: `${persenIsian}%`, borderRadius: 99, background: persenIsian === 100 ? "#15803d" : "#d97706" }} />
+              </div>
+              {kosongIsian.length ? (
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                  Belum diisi: <b>{kosongIsian.map(([l]) => l).join(", ")}</b>. Kotak kosong bergaris putus-putus oranye di bawah ini.
+                </p>
+              ) : (
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>Semua isian sudah lengkap.</p>
+              )}
+            </div>
             <div className="formGrid">
               <label className="fullSpan">
                 Nama Lengkap (tanpa gelar) *
