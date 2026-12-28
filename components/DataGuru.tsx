@@ -67,12 +67,19 @@ function SaklarDok({ on, onChange, label }: { on: boolean; onChange: (v: boolean
   );
 }
 
+const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const tglBulan = (v: any) => {
+  if (!v) return "-";
+  const [, b, t] = String(v).split("-").map(Number);
+  return b && t ? `${t} ${NAMA_BULAN[b - 1]}` : "-";
+};
 const nm = (g: any) => [g.gelar_depan, g.nama_lengkap].filter(Boolean).join(" ") + (g.gelar_belakang ? ", " + g.gelar_belakang : "");
 
 export default function DataGuru() {
   const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [filterBulan, setFilterBulan] = useState("");
   const [modal, setModal] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -121,12 +128,14 @@ export default function DataGuru() {
 
   const shown = useMemo(() => {
     const k = q.toLowerCase();
+    const bulanCari = filterBulan === "ini" ? new Date().getMonth() + 1 : Number(filterBulan) || 0;
     return rows.filter(
       (r) =>
+        (!bulanCari || Number(String(r.tanggal_lahir ?? "").split("-")[1]) === bulanCari) &&
         (!filterStatus || r.status_kepegawaian === filterStatus) &&
         [r.nama_lengkap, r.nip, r.nuptk, r.nik, r.mata_pelajaran, r.jabatan].join(" ").toLowerCase().includes(k)
     );
-  }, [rows, q, filterStatus]);
+  }, [rows, q, filterStatus, filterBulan]);
 
   function openNew() {
     setEditId(null);
@@ -320,6 +329,15 @@ export default function DataGuru() {
               <option key={s}>{s}</option>
             ))}
           </select>
+          {dokAktif("__ultah") && (
+            <select className="selectInset" value={filterBulan} onChange={(e) => setFilterBulan(e.target.value)} aria-label="Filter ulang tahun" style={{ minWidth: 170 }}>
+              <option value="">Ulang tahun: semua bulan</option>
+              <option value="ini">Ulang tahun bulan ini</option>
+              {NAMA_BULAN.map((b, i) => (
+                <option key={b} value={i + 1}>{b}</option>
+              ))}
+            </select>
+          )}
           <span className="muted">{shown.length} orang</span>
           <button className="secondary" onClick={() => setTampilAturDok((v) => !v)} aria-expanded={tampilAturDok}>
             <Settings2 size={16} /> Dokumen
@@ -338,6 +356,7 @@ export default function DataGuru() {
             {JENIS_DOKUMEN.map((j) => (
               <SaklarDok key={j.key} label={j.label} on={dokAktif(j.key)} onChange={(v) => ubahJenisAktif(j.key, v)} />
             ))}
+            <SaklarDok label="Kolom tanggal lahir, filter ulang tahun & kartu dashboard" on={dokAktif("__ultah")} onChange={(v) => ubahJenisAktif("__ultah", v)} />
           </div>
         )}
 
@@ -346,6 +365,7 @@ export default function DataGuru() {
             <thead>
               <tr>
                 <th>Nama</th>
+                {dokAktif("__ultah") && <th>Tanggal Lahir</th>}
                 <th>NIP / NUPTK</th>
                 <th>Jabatan</th>
                 <th>Mata Pelajaran</th>
@@ -373,6 +393,7 @@ export default function DataGuru() {
                       </div>
                     </div>
                   </td>
+                  {dokAktif("__ultah") && <td>{tglBulan(r.tanggal_lahir)}</td>}
                   <td>
                     {r.nip || "-"}
                     <br />

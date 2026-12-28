@@ -56,6 +56,7 @@ const Ekstrakurikuler = dynamic(() => import("../components/Ekstrakurikuler"), {
 const BukuTamu = dynamic(() => import("../components/BukuTamu"), { loading: MemuatMenu });
 const Sarpras = dynamic(() => import("../components/Sarpras"), { loading: MemuatMenu });
 const DashboardPeran = dynamic(() => import("../components/DashboardPeran"), { loading: MemuatMenu });
+const UltahGuru = dynamic(() => import("../components/UltahGuru"), { loading: MemuatMenu });
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -627,6 +628,7 @@ export default function Page() {
   .dashBawah > .dashAnalitik { grid-column: 1 / span 3; min-height: 0; overflow-y: auto; }
   .dashBawah > .dashKalender { grid-column: 4; min-height: 0; overflow-y: auto; }
 }`}</style>
+              <UltahGuru keBagian={setActive} />
               <div className="dashBawah">
                 <div className="dashAnalitik">
                   <div className="grid">
