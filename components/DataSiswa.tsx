@@ -94,6 +94,7 @@ export default function DataSiswa() {
   const [rows, setRows] = useState<Student[]>([]);
   const [kelas, setKelas] = useState<Kelas[]>([]);
   const [q, setQ] = useState("");
+  const [fotoBesar, setFotoBesar] = useState<{ src: string; nama: string } | null>(null);
   const [filterKelas, setFilterKelas] = useState("");
   const [tingkat, setTingkat] = useState("");
   const [modal, setModal] = useState(false);
@@ -312,6 +313,18 @@ export default function DataSiswa() {
         </div>
       )}
 
+      {fotoBesar && (
+        <div role="dialog" aria-label={`Foto ${fotoBesar.nama}`} onClick={() => setFotoBesar(null)}
+          style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(10,20,14,.82)", display: "grid", placeItems: "center", padding: 20, cursor: "zoom-out" }}>
+          <figure style={{ margin: 0, textAlign: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={fotoBesar.src} alt={fotoBesar.nama} referrerPolicy="no-referrer"
+              style={{ maxWidth: "min(92vw, 520px)", maxHeight: "78vh", borderRadius: 18, objectFit: "contain" }} />
+            <figcaption style={{ color: "#fff", marginTop: 12, fontWeight: 700 }}>{fotoBesar.nama}</figcaption>
+            <figcaption style={{ color: "rgba(255,255,255,.75)", fontSize: 12.5 }}>Ketuk di mana saja untuk menutup</figcaption>
+          </figure>
+        </div>
+      )}
       <div className="studentPanel">
         <div className="rombelFilter" role="group" aria-label="Filter rombongan belajar">
           {["", ...TINGKAT].map((t) => (
@@ -404,16 +417,21 @@ export default function DataSiswa() {
                   <td>{i + 1}</td>
                   <td>
                     <div className="studentName">
-                      <span className="avatar" style={{ overflow: "hidden" }}>
+                      <button type="button" className="avatar" title={foto[s.id] ? "Lihat foto" : "Edit siswa"} aria-label={foto[s.id] ? `Lihat foto ${s.nama_lengkap}` : `Edit ${s.nama_lengkap}`}
+                        onClick={() => (foto[s.id] ? setFotoBesar({ src: fotoSrc(foto[s.id], 800), nama: s.nama_lengkap }) : openEdit(s))}
+                        style={{ overflow: "hidden", cursor: "pointer", border: 0, padding: 0 }}>
                         {foto[s.id] ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={fotoSrc(foto[s.id], 80)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} referrerPolicy="no-referrer" />
                         ) : (
                           <UserRound size={17} />
                         )}
-                      </span>
+                      </button>
                       <div>
-                        <b>{s.nama_lengkap}</b>
+                        <button type="button" onClick={() => openEdit(s)} title="Edit siswa"
+                          style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "left" }}>
+                          <b>{s.nama_lengkap}</b>
+                        </button>
                         <small>NIS {s.nis || "-"}</small>
                       </div>
                     </div>

@@ -81,6 +81,7 @@ export default function DataGuru() {
   const [q, setQ] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterBulan, setFilterBulan] = useState("");
+  const [fotoBesar, setFotoBesar] = useState<{ src: string; nama: string } | null>(null);
   const [modal, setModal] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -318,6 +319,18 @@ export default function DataGuru() {
         </div>
       )}
 
+      {fotoBesar && (
+        <div role="dialog" aria-label={`Foto ${fotoBesar.nama}`} onClick={() => setFotoBesar(null)}
+          style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(10,20,14,.82)", display: "grid", placeItems: "center", padding: 20, cursor: "zoom-out" }}>
+          <figure style={{ margin: 0, textAlign: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={fotoBesar.src} alt={fotoBesar.nama} referrerPolicy="no-referrer"
+              style={{ maxWidth: "min(92vw, 520px)", maxHeight: "78vh", borderRadius: 18, objectFit: "contain" }} />
+            <figcaption style={{ color: "#fff", marginTop: 12, fontWeight: 700 }}>{fotoBesar.nama}</figcaption>
+            <figcaption style={{ color: "rgba(255,255,255,.75)", fontSize: 12.5 }}>Ketuk di mana saja untuk menutup</figcaption>
+          </figure>
+        </div>
+      )}
       <div className="studentPanel">
         <div className="toolbar">
           <div className="recess">
@@ -380,16 +393,21 @@ export default function DataGuru() {
                 <tr key={r.id}>
                   <td>
                     <div className="studentName">
-                      <span className="avatar" style={{ overflow: "hidden" }}>
+                      <button type="button" className="avatar" title={r.foto_url ? "Lihat foto" : "Edit guru"} aria-label={r.foto_url ? `Lihat foto ${nm(r)}` : `Edit ${nm(r)}`}
+                        onClick={() => (r.foto_url ? setFotoBesar({ src: fotoSrc(r.foto_url, 800), nama: nm(r) }) : openEdit(r))}
+                        style={{ overflow: "hidden", cursor: "pointer", border: 0, padding: 0 }}>
                         {r.foto_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={fotoSrc(r.foto_url, 80)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         ) : (
                           <UserRound size={17} />
                         )}
-                      </span>
+                      </button>
                       <div>
-                        <b>{nm(r)}</b>
+                        <button type="button" onClick={() => openEdit(r)} title="Edit guru"
+                          style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textAlign: "left" }}>
+                          <b>{nm(r)}</b>
+                        </button>
                         <small>{r.aktif === false ? "Nonaktif" : r.jenis_kelamin === "P" ? "Perempuan" : "Laki-laki"}</small>
                       </div>
                     </div>
