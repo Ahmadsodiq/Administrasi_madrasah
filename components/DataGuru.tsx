@@ -12,14 +12,14 @@ import { GURU_ALIAS, GURU_DATE, GURU_TEXT, bacaTabelGuru, toDate, txt } from "..
 const db = supabase();
 
 const kosong: Record<string, any> = {
-  nama_lengkap: "", gelar_depan: "", gelar_belakang: "", nik: "", nip: "", nuptk: "",
+  nama_lengkap: "", gelar_depan: "", gelar_belakang: "", nik: "", nip: "", nuptk: "", peg_id: "",
   jenis_kelamin: "L", tempat_lahir: "", tanggal_lahir: "", agama: "Islam", alamat: "", no_hp: "", email: "",
   status_kepegawaian: "", jabatan: "Guru", pendidikan_terakhir: "", mata_pelajaran: "", tugas_tambahan: "",
   golongan: "", tmt_mengajar: "", sertifikasi: "Belum", foto_url: "", aktif: "true", dokumen: {},
 };
 
 const TEMPLATE_HEADER = [
-  "Nama Lengkap", "Gelar Depan", "Gelar Belakang", "NIK", "NIP", "NUPTK", "Jenis Kelamin", "Tempat Lahir",
+  "Nama Lengkap", "Gelar Depan", "Gelar Belakang", "NIK", "NIP", "NUPTK", "Peg ID", "Jenis Kelamin", "Tempat Lahir",
   "Tanggal Lahir", "Agama", "Alamat", "No HP", "Email", "Status Kepegawaian", "Jabatan",
   "Pendidikan Terakhir", "Mata Pelajaran", "Tugas Tambahan", "Golongan", "TMT Mengajar", "Sertifikasi",
   "Aktif", "Foto (link Google Drive)",
@@ -198,7 +198,7 @@ export default function DataGuru() {
 
   const DAFTAR_ISIAN: [string, string][] = [
     ["Nama Lengkap", "nama_lengkap"], ["Gelar Depan", "gelar_depan"], ["Gelar Belakang", "gelar_belakang"],
-    ["NIK", "nik"], ["NIP", "nip"], ["NUPTK / NPK", "nuptk"], ["Tempat Lahir", "tempat_lahir"],
+    ["NIK", "nik"], ["NIP", "nip"], ["NUPTK / NPK", "nuptk"], ["Peg ID", "peg_id"], ["Tempat Lahir", "tempat_lahir"],
     ["Tanggal Lahir", "tanggal_lahir"], ["Agama", "agama"], ["No. HP", "no_hp"], ["Email", "email"],
     ["Alamat", "alamat"], ["Status Kepegawaian", "status_kepegawaian"], ["Jabatan", "jabatan"],
     ["Pendidikan Terakhir", "pendidikan_terakhir"], ["Golongan / Pangkat", "golongan"],
@@ -273,6 +273,7 @@ export default function DataGuru() {
               {F("NIK", "nik")}
               {F("NIP", "nip")}
               {F("NUPTK / NPK", "nuptk")}
+              {F("Peg ID", "peg_id")}
               <label>
                 Jenis Kelamin
                 <select value={form.jenis_kelamin} onChange={(e) => setForm((f) => ({ ...f, jenis_kelamin: e.target.value }))}>
