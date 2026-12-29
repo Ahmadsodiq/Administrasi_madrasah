@@ -3,7 +3,7 @@ import { norm, txt, toDate } from "./siswaLengkap";
 export const GURU_TEXT = [
   "nama_lengkap", "gelar_depan", "gelar_belakang", "nik", "nip", "nuptk", "peg_id", "tempat_lahir", "agama",
   "alamat", "no_hp", "email", "status_kepegawaian", "jabatan", "pendidikan_terakhir",
-  "mata_pelajaran", "tugas_tambahan", "golongan", "sertifikasi", "foto_url",
+  "mata_pelajaran", "tugas_tambahan", "golongan", "sertifikasi", "nrg", "no_sertifikat", "foto_url",
 ];
 export const GURU_DATE = ["tanggal_lahir", "tmt_mengajar"];
 
@@ -32,6 +32,8 @@ export const GURU_ALIAS: Record<string, string> = Object.fromEntries([
   ...A("golongan", "golongan", "pangkatgolongan", "golru", "pangkat"),
   ...A("tmt_mengajar", "tmt", "tmtmengajar", "tanggalmulaitugas", "tmtguru"),
   ...A("sertifikasi", "sertifikasi", "statussertifikasi", "sertifikasiguru"),
+  ...A("nrg", "nrg", "nomorregistrasiguru"),
+  ...A("no_sertifikat", "nosertifikat", "nomorsertifikat", "nosertifikatpendidik"),
   ...A("foto_url", "foto", "fotourl", "linkfoto", "linkfotodrive"),
   ...A("aktif", "aktif", "statusaktif"),
 ]);

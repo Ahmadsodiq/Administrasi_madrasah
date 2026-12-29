@@ -15,13 +15,13 @@ const kosong: Record<string, any> = {
   nama_lengkap: "", gelar_depan: "", gelar_belakang: "", nik: "", nip: "", nuptk: "", peg_id: "",
   jenis_kelamin: "L", tempat_lahir: "", tanggal_lahir: "", agama: "Islam", alamat: "", no_hp: "", email: "",
   status_kepegawaian: "", jabatan: "Guru", pendidikan_terakhir: "", mata_pelajaran: "", tugas_tambahan: "",
-  golongan: "", tmt_mengajar: "", sertifikasi: "Belum", foto_url: "", aktif: "true", dokumen: {},
+  golongan: "", tmt_mengajar: "", sertifikasi: "Belum", nrg: "", no_sertifikat: "", foto_url: "", aktif: "true", dokumen: {},
 };
 
 const TEMPLATE_HEADER = [
   "Nama Lengkap", "Gelar Depan", "Gelar Belakang", "NIK", "NIP", "NUPTK", "Peg ID", "Jenis Kelamin", "Tempat Lahir",
   "Tanggal Lahir", "Agama", "Alamat", "No HP", "Email", "Status Kepegawaian", "Jabatan",
-  "Pendidikan Terakhir", "Mata Pelajaran", "Tugas Tambahan", "Golongan", "TMT Mengajar", "Sertifikasi",
+  "Pendidikan Terakhir", "Mata Pelajaran", "Tugas Tambahan", "Golongan", "TMT Mengajar", "Sertifikasi", "NRG", "No Sertifikat",
   "Aktif", "Foto (link Google Drive)",
   "Link Ijazah", "Link Sertifikat Profesi", "Link Transkrip", "Link KTP", "Link KK",
   "Link SK Pengangkatan", "Link Dokumen Lainnya",
@@ -294,6 +294,8 @@ export default function DataGuru() {
               {F("Mata Pelajaran yang Diajarkan", "mata_pelajaran")}
               {F("Tugas Tambahan (wali kelas, kepala lab, ...)", "tugas_tambahan")}
               {F("TMT Mengajar", "tmt_mengajar", "date")}
+              {F("NRG", "nrg")}
+              {F("No. Sertifikat Pendidik", "no_sertifikat")}
               <label>
                 Sertifikasi
                 <select value={form.sertifikasi} onChange={(e) => setForm((f) => ({ ...f, sertifikasi: e.target.value }))}>
