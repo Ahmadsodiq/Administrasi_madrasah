@@ -8,6 +8,7 @@ import { fotoSrc } from "../lib/foto";
 import { umurDari } from "../lib/umur";
 import { pecahTTL, toJK } from "../lib/siswaLengkap";
 import { GURU_ALIAS, GURU_DATE, GURU_TEXT, bacaTabelGuru, toDate, txt } from "../lib/guruFields";
+import Halaman, { PER_HALAMAN } from "./Halaman";
 
 const db = supabase();
 
@@ -95,6 +96,7 @@ export default function DataGuru() {
   const [jenisAktif, setJenisAktif] = useState<Record<string, boolean>>({});
   const [tampilAturDok, setTampilAturDok] = useState(false);
   const dokAktif = (key: string) => jenisAktif[key] !== false;
+  const [halaman, setHalaman] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -113,11 +115,16 @@ export default function DataGuru() {
   }
 
   async function load() {
+    try {
+      const c = JSON.parse(localStorage.getItem("am-guru-cache") ?? "null");
+      if (Array.isArray(c) && c.length) setRows(c);
+    } catch {}
     setBusy(true);
     const { data, error } = await db.from("gtk").select("*").order("nama_lengkap");
     setBusy(false);
     if (error) return setMsg(error.message);
     setRows(data ?? []);
+    try { localStorage.setItem("am-guru-cache", JSON.stringify(data ?? [])); } catch {}
   }
   useEffect(() => {
     load();
@@ -138,6 +145,10 @@ export default function DataGuru() {
         [r.nama_lengkap, r.nip, r.nuptk, r.nik, r.mata_pelajaran, r.jabatan].join(" ").toLowerCase().includes(k)
     );
   }, [rows, q, filterStatus, filterBulan]);
+
+  useEffect(() => { setHalaman(0); }, [q, filterStatus, filterBulan]);
+  const halamanAman = Math.min(halaman, Math.max(0, Math.ceil(shown.length / PER_HALAMAN) - 1));
+  const shownPage = shown.slice(halamanAman * PER_HALAMAN, (halamanAman + 1) * PER_HALAMAN);
 
   function openNew() {
     setEditId(null);
@@ -411,7 +422,7 @@ export default function DataGuru() {
           </div>
         )}
 
-        <div className="studentTable">
+        <div className="studentTable amSembunyiHP">
           <table>
             <thead>
               <tr>
@@ -426,7 +437,7 @@ export default function DataGuru() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((r) => (
+              {shownPage.map((r) => (
                 <tr key={r.id}>
                   <td>
                     <div className="studentName">
@@ -435,7 +446,7 @@ export default function DataGuru() {
                         style={{ overflow: "hidden", cursor: "pointer", border: 0, padding: 0 }}>
                         {r.foto_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={fotoSrc(r.foto_url, 80)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <img loading="lazy" src={fotoSrc(r.foto_url, 80)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         ) : (
                           <UserRound size={17} />
                         )}
@@ -503,6 +514,33 @@ export default function DataGuru() {
             </tbody>
           </table>
         </div>
+        <div className="amKartuList" aria-label="Daftar guru">
+          {shownPage.map((r) => (
+            <div className="amKartu" key={r.id}>
+              <button type="button" className="avatar" title={r.foto_url ? "Lihat foto" : "Edit guru"}
+                aria-label={r.foto_url ? `Lihat foto ${nm(r)}` : `Edit ${nm(r)}`}
+                onClick={() => (r.foto_url ? setFotoBesar({ src: fotoSrc(r.foto_url, 800), nama: nm(r) }) : openEdit(r))}
+                style={{ overflow: "hidden", cursor: "pointer", border: 0, padding: 0, flex: "none" }}>
+                {r.foto_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img loading="lazy" src={fotoSrc(r.foto_url, 80)} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (<UserRound size={17} />)}
+              </button>
+              <div className="isi">
+                <button type="button" onClick={() => openEdit(r)} style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
+                  <b>{nm(r)}</b>
+                </button>
+                <small>{r.jabatan || "-"} · {r.mata_pelajaran || "-"} · {r.status_kepegawaian || "-"}</small>
+              </div>
+              <div className="aksi">
+                <button className="editBtn" onClick={() => openEdit(r)} title="Edit" aria-label={`Edit ${nm(r)}`}><Pencil size={15} /></button>
+                <button className="editBtn" onClick={() => hapus(r)} title="Hapus" aria-label={`Hapus ${nm(r)}`}><Trash2 size={15} /></button>
+              </div>
+            </div>
+          ))}
+          {!shown.length && !busy && <p className="muted">Belum ada data guru.</p>}
+        </div>
+        <Halaman total={shown.length} halaman={halamanAman} setHalaman={setHalaman} menyegarkan={busy && rows.length > 0} />
       </div>
 
       {importOpen && <ImportGuru existing={rows} onClose={() => setImportOpen(false)} onDone={load} />}

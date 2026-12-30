@@ -11,6 +11,7 @@ import ImportSiswa from "./ImportSiswa";
 import { fotoSrc } from "../lib/foto";
 import { umurDari } from "../lib/umur";
 import { ORTU_TEXT, SISWA_DATE, SISWA_INT, SISWA_TEXT } from "../lib/siswaLengkap";
+import Halaman, { PER_HALAMAN } from "./Halaman";
 
 const db = supabase();
 
@@ -108,8 +109,14 @@ export default function DataSiswa() {
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [hapusIds, setHapusIds] = useState<string[] | null>(null);
   const [menghapus, setMenghapus] = useState(false);
+  const [halaman, setHalaman] = useState(0);
 
   async function load() {
+    // Data terakhir tampil dulu sambil diperbarui (sinyal lemah).
+    try {
+      const c = JSON.parse(localStorage.getItem("am-siswa-cache") ?? "null");
+      if (c?.rows?.length) { setRows(c.rows); setKelas(c.kelas ?? []); }
+    } catch {}
     setBusy(true);
 
     const [{ data: siswaData, error }, { data: kelasData }] = await Promise.all([
@@ -136,9 +143,10 @@ export default function DataSiswa() {
 
     setRows(normalized);
     setKelas((kelasData ?? []) as Kelas[]);
+    try { localStorage.setItem("am-siswa-cache", JSON.stringify({ rows: normalized, kelas: kelasData ?? [] })); } catch {}
 
     // foto dimuat terpisah agar daftar tetap tampil walau kolom foto_url belum ada
-    const f: any = await db.from("siswa").select("id,foto_url");
+    const f: any = await db.from("siswa").select("id,foto_url").not("foto_url", "is", null);
     if (!f.error) {
       const m: Record<string, string> = {};
       (f.data ?? []).forEach((r: any) => r.foto_url && (m[r.id] = r.foto_url));
@@ -168,6 +176,10 @@ export default function DataSiswa() {
     });
     return m;
   }, [rows]);
+
+  useEffect(() => { setHalaman(0); }, [q, filterKelas, tingkat]);
+  const halamanAman = Math.min(halaman, Math.max(0, Math.ceil(shown.length / PER_HALAMAN) - 1));
+  const shownPage = shown.slice(halamanAman * PER_HALAMAN, (halamanAman + 1) * PER_HALAMAN);
 
   const kelasTampil = useMemo(() => (tingkat ? kelas.filter((k) => tingkatDari(k.nama_kelas) === tingkat) : kelas), [kelas, tingkat]);
 
@@ -386,7 +398,7 @@ export default function DataSiswa() {
             </div>
           </div>
         )}
-        <div className="studentTable">
+        <div className="studentTable amSembunyiHP">
           <table>
             <thead>
               <tr>
@@ -409,12 +421,12 @@ export default function DataSiswa() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((s, i) => (
+              {shownPage.map((s, i) => (
                 <tr key={s.id} className={pilih.has(s.id) ? "picked" : undefined}>
                   <td>
                     <input type="checkbox" aria-label={`Pilih ${s.nama_lengkap}`} checked={pilih.has(s.id)} onChange={() => togglePilih(s.id)} />
                   </td>
-                  <td>{i + 1}</td>
+                  <td>{halamanAman * PER_HALAMAN + i + 1}</td>
                   <td>
                     <div className="studentName">
                       <button type="button" className="avatar" title={foto[s.id] ? "Lihat foto" : "Edit siswa"} aria-label={foto[s.id] ? `Lihat foto ${s.nama_lengkap}` : `Edit ${s.nama_lengkap}`}
@@ -422,7 +434,7 @@ export default function DataSiswa() {
                         style={{ overflow: "hidden", cursor: "pointer", border: 0, padding: 0 }}>
                         {foto[s.id] ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={fotoSrc(foto[s.id], 80)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} referrerPolicy="no-referrer" />
+                          <img loading="lazy" src={fotoSrc(foto[s.id], 80)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} referrerPolicy="no-referrer" />
                         ) : (
                           <UserRound size={17} />
                         )}
@@ -469,6 +481,33 @@ export default function DataSiswa() {
             </tbody>
           </table>
         </div>
+        <div className="amKartuList" aria-label="Daftar siswa">
+          {shownPage.map((s) => (
+            <div className="amKartu" key={s.id}>
+              <button type="button" className="avatar" title={foto[s.id] ? "Lihat foto" : "Edit siswa"}
+                aria-label={foto[s.id] ? `Lihat foto ${s.nama_lengkap}` : `Edit ${s.nama_lengkap}`}
+                onClick={() => (foto[s.id] ? setFotoBesar({ src: fotoSrc(foto[s.id], 800), nama: s.nama_lengkap }) : openEdit(s))}
+                style={{ overflow: "hidden", cursor: "pointer", border: 0, padding: 0, flex: "none" }}>
+                {foto[s.id] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img loading="lazy" src={fotoSrc(foto[s.id], 80)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} referrerPolicy="no-referrer" />
+                ) : (<UserRound size={17} />)}
+              </button>
+              <div className="isi">
+                <button type="button" onClick={() => openEdit(s)} style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
+                  <b>{s.nama_lengkap}</b>
+                </button>
+                <small>{s.kelas?.nama_kelas || "Belum diatur"} · NIS {s.nis || "-"} · {s.status_siswa}</small>
+              </div>
+              <div className="aksi">
+                <button className="editBtn" onClick={() => openEdit(s)} title="Edit" aria-label={`Edit ${s.nama_lengkap}`}><Pencil size={15} /></button>
+                <button className="editBtn dangerBtn" onClick={() => setHapusIds([s.id])} title="Hapus siswa" aria-label={`Hapus ${s.nama_lengkap}`}><Trash2 size={15} /></button>
+              </div>
+            </div>
+          ))}
+          {!shown.length && !busy && <p className="muted">Belum ada data siswa.</p>}
+        </div>
+        <Halaman total={shown.length} halaman={halamanAman} setHalaman={setHalaman} menyegarkan={busy && rows.length > 0} />
       </div>
 
       {ppSiswa && <PrestasiPenyakit siswaId={ppSiswa.id} nama={ppSiswa.nama_lengkap} onClose={() => setPpSiswa(null)} />}
