@@ -283,3 +283,46 @@ html[data-theme="dark"] .studentTable thead th{background:var(--surface)}
   .pengingatLipatan{display:none!important}
   .content .titleRow .eyebrow,.content .titleRow .muted{display:block}
 }
+
+/* ===== Perbaikan overflow HP (screenshot Ahmad 2026-12-31 06:08) =====
+   Akar masalah: meta kartu (NIS/NUPTK panjang) white-space:nowrap membuat
+   lebar minimum .amKartu 361px (siswa) / 440px (guru), lebih lebar dari
+   panel, sehingga seluruh halaman melebar keluar layar dan tepi kanan
+   terpotong. Perbaikan: rantai grid/flex diberi min-width:0, kolom kartu
+   minmax(0,1fr), isi kartu overflow hidden. overflow-x:clip hanya pengaman
+   terakhir. Desktop tidak berubah. */
+@media(max-width:760px){
+  html,body{overflow-x:clip}
+  .shell,.content,.view,.studentsPage,.studentPanel,.titleRow,
+  .navTabs,.rombelFilter,.toolbar,.amKartuList{min-width:0;max-width:100%}
+  .view,.studentsPage{grid-template-columns:minmax(0,1fr)}
+  .view>*,.studentsPage>*{min-width:0}
+  .studentPanel{overflow:hidden}
+  .rombelFilter{max-width:100%}
+  .navTabs .arc-tabs{max-width:100%}
+
+  /* Toolbar benar-benar satu baris: cari fleksibel + select + refresh */
+  .toolbar{flex-wrap:nowrap}
+  .toolbar .recess{flex:1 1 0;min-width:0}
+  .toolbar .recess input{width:100%;min-width:0}
+  .toolbar .selectInset{flex:0 1 126px;min-width:0!important;font-size:12px;
+    padding:0 22px 0 9px}
+  .toolbar .iconBtn{flex:0 0 44px}
+  /* Data Guru punya select kedua + tombol Dokumen: boleh baris kedua rapi */
+  .toolbar:has(.selectInset:nth-of-type(2)){flex-wrap:wrap}
+  .toolbar:has(.selectInset:nth-of-type(2)) .recess{flex:1 1 130px}
+  .toolbar:has(.selectInset:nth-of-type(2)) .selectInset{flex:1 1 118px}
+
+  /* Kartu pas selebar panel, edit/hapus utuh di dalam */
+  .amKartuList{grid-template-columns:minmax(0,1fr)}
+  .amKartu{min-width:0;max-width:100%}
+  .amKartu .isi{flex:1 1 auto;min-width:0;overflow:hidden}
+  .amKartu .isi button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .amKartu small{max-width:100%}
+  .amKartu .aksi{flex:none}
+
+  /* Pil pengingat lebih kecil, di atas bottom nav, ruang scroll cukup */
+  .pengingatLipatan{min-height:36px;padding:0 10px;font-size:11.5px;
+    bottom:calc(92px + env(safe-area-inset-bottom))}
+  html.adaPengingat .content{padding-bottom:170px}
+}
