@@ -210,3 +210,76 @@ html[data-theme="dark"] .studentTable thead th{background:var(--surface)}
     --text-secondary:#222;--text-muted:#444;--border:#bbb;--border-subtle:#ddd}
   html[data-theme="dark"] body{background:#fff!important;color:#000!important}
 }
+
+/* ===== Padatkan toolbar + kartu HP (screenshot Ahmad 2026-12-31) =====
+   Panel pencarian/filter dulu memakan separuh layar: chip rombel pil besar
+   2 baris, cari + select selebar penuh bertumpuk, refresh sendirian.
+   Sekarang: chip satu baris geser, cari+select+refresh sejajar, statistik
+   chip mini, nama kartu 13px. Desktop tidak berubah. */
+@media(max-width:760px){
+  /* Judul/deskripsi menu: header sudah menyebut nama menu */
+  .content .titleRow{margin-bottom:8px;gap:8px}
+  .content .titleRow .eyebrow,.content .titleRow .muted{display:none}
+  .content .titleRow .rowActions{margin-left:auto;gap:6px;flex-wrap:nowrap}
+  .content .titleRow .rowActions button{min-height:44px;padding:0 12px;font-size:12.5px;gap:6px;white-space:nowrap}
+  .content .titleRow .rowActions svg{width:16px;height:16px}
+
+  /* Tab bagian: ringkas, tanpa scrollbar abu terlihat */
+  .navTabs .arc-tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+  .navTabs .arc-tabs::-webkit-scrollbar{display:none;width:0;height:0}
+  .navTabs .arc-tab{min-height:40px;padding:0 12px;font-size:12.5px;white-space:nowrap}
+
+  .studentPanel{padding:10px}
+
+  /* Chip tingkat: kecil, satu baris geser samping */
+  .rombelFilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;margin-bottom:8px;padding-bottom:2px}
+  .rombelFilter::-webkit-scrollbar{display:none;width:0;height:0}
+  .rombel{flex:0 0 auto;min-height:40px;padding:0 6px 0 12px;gap:6px;font-size:12.5px}
+  .rombel span{min-width:24px;padding:3px 7px;font-size:11px}
+
+  /* Toolbar: pencarian fleksibel + select sempit + refresh ikon, sejajar */
+  .toolbar{flex-wrap:wrap;gap:6px}
+  .toolbar .recess{flex:1 1 150px;min-width:0}
+  .toolbar .recess input{height:44px;min-height:44px;font-size:13px;padding-left:38px}
+  .toolbar .recess svg{left:12px;width:16px;height:16px}
+  .toolbar .selectInset{flex:0 1 122px;width:auto;min-width:0!important;height:44px;min-height:44px;
+    font-size:12.5px;padding:0 26px 0 10px;text-overflow:ellipsis}
+  .toolbar .iconBtn{flex:0 0 auto;width:44px;height:44px;min-height:44px}
+  .toolbar .secondary{min-height:44px;padding:0 12px;font-size:12.5px}
+  .toolbar>.muted{font-size:11.5px}
+
+  /* Statistik Total/Putra/Putri: chip mini satu baris */
+  .amStatistik{gap:6px!important;margin:8px 0 2px!important}
+  .sumChip{padding:3px 9px;font-size:11px;white-space:nowrap}
+
+  /* Kartu siswa/guru: nama 13px, meta 11px tabular, avatar kecil */
+  .amKartuList{gap:6px;margin-top:8px}
+  .amKartu{padding:8px 10px;gap:9px;border-radius:14px}
+  .amKartu .avatar{width:36px;height:36px;flex:none}
+  .amKartu .isi button{line-height:1.3}
+  .amKartu b{font-size:13px;font-weight:600}
+  .amKartu small{font-size:11px;margin-top:1px;font-variant-numeric:tabular-nums;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .amKartu .statusMini{display:inline-block;padding:1px 7px;border-radius:999px;
+    background:var(--am-hijau-muda);color:#166534;font-size:10px;font-weight:700;vertical-align:1px}
+  html[data-theme="dark"] .amKartu .statusMini{background:rgba(34,197,94,.18);color:#86efac}
+  .amKartu .aksi{gap:2px}
+  .amKartu .aksi button{width:44px;height:44px}
+
+  /* Pil pengingat: kecil, di atas bottom nav, tidak menutupi kartu/aksi */
+  .pengingatLipatan{min-height:40px;padding:0 12px;font-size:12px;gap:6px;
+    right:10px;bottom:calc(96px + env(safe-area-inset-bottom))}
+  .pengingatLipatan svg{width:15px;height:15px}
+  html.adaPengingat .content{padding-bottom:150px}
+  html.adaPengingat{scroll-padding-bottom:170px}
+
+  /* Header hijau: knop utuh di kanan, tidak terpotong lengkungan */
+  .shellMobile .content>header{display:flex;align-items:center;gap:10px;overflow:visible}
+  .shellMobile .content>header h1{font-size:15.5px;flex:1;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .shellMobile .knopTema{flex:0 0 auto;margin-left:auto}
+}
+@media print{
+  .pengingatLipatan{display:none!important}
+  .content .titleRow .eyebrow,.content .titleRow .muted{display:block}
+}

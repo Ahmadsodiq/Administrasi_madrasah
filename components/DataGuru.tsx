@@ -530,7 +530,7 @@ export default function DataGuru() {
                 <button type="button" onClick={() => openEdit(r)} style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
                   <b>{nm(r)}</b>
                 </button>
-                <small>{r.jabatan || "-"} · {r.mata_pelajaran || "-"} · {r.status_kepegawaian || "-"}</small>
+                <small>{r.jabatan || "-"} · {r.mata_pelajaran || "-"} <span className="statusMini">{r.status_kepegawaian || "-"}</span></small>
               </div>
               <div className="aksi">
                 <button className="editBtn" onClick={() => openEdit(r)} title="Edit" aria-label={`Edit ${nm(r)}`}><Pencil size={15} /></button>

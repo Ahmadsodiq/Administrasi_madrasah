@@ -372,7 +372,7 @@ export default function DataSiswa() {
           </button>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, margin: "12px 0 4px" }} aria-label="Jumlah putra dan putri">
+        <div className="amStatistik" style={{ display: "flex", flexWrap: "wrap", gap: 10, margin: "12px 0 4px" }} aria-label="Jumlah putra dan putri">
           <span className="sumChip">
             Total <b>{shown.length}</b>
           </span>
@@ -497,7 +497,7 @@ export default function DataSiswa() {
                 <button type="button" onClick={() => openEdit(s)} style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
                   <b>{s.nama_lengkap}</b>
                 </button>
-                <small>{s.kelas?.nama_kelas || "Belum diatur"} · NIS {s.nis || "-"} · {s.status_siswa}</small>
+                <small>{s.kelas?.nama_kelas || "Belum diatur"} · NIS {s.nis || "-"} <span className="statusMini">{s.status_siswa}</span></small>
               </div>
               <div className="aksi">
                 <button className="editBtn" onClick={() => openEdit(s)} title="Edit" aria-label={`Edit ${s.nama_lengkap}`}><Pencil size={15} /></button>
