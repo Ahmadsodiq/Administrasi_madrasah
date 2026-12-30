@@ -33,7 +33,7 @@ import dynamic from "next/dynamic";
 import PengingatPiket from "../components/PengingatPiket";
 import CariGlobal from "../components/CariGlobal";
 import SideNav from "../components/SideNav";
-import WarnaTema from "../components/WarnaTema";
+import KnopTema from "../components/KnopTema";
 
 // Menu dimuat terpisah saat pertama kali dibuka, supaya muatan awal
 // aplikasi ringan di koneksi yang tidak terlalu bagus.
@@ -96,7 +96,7 @@ import { Input } from "../components/arc/input/input";
 import { PasswordField } from "../components/arc/password-field/password-field";
 import { Alert } from "../components/arc/alert/alert";
 import { Avatar } from "../components/arc/avatar/avatar";
-import { ThemeSwitch, type Theme } from "../components/arc/theme-switch/theme-switch";
+type Theme = "light" | "dark";
 
 const db = supabase();
 
@@ -618,8 +618,7 @@ export default function Page() {
           >
             {lipat ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
           </button>
-          <WarnaTema />
-          <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
+          <KnopTema theme={theme} onToggle={gantiTema} />
         </header>
 
         {samaran && (

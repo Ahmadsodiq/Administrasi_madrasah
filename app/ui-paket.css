@@ -127,3 +127,86 @@ html[data-theme="dark"] .amBottom .tabBawah.on{background:rgba(34,197,94,.18);co
   .amKartuList{display:none!important}
   .view,.cards>*,.amKartu{animation:none}
 }
+
+/* ===== Knop siang-malam + font mobile ringkas (2026-12-31) =====
+   Satu knop Terang/Gelap di kanan atas header (mobile + desktop).
+   Tanpa pilihan warna, tanpa mode Sistem; identitas hijau + kuning tetap. */
+.knopTema{position:relative;flex:0 0 auto;width:64px;height:36px;border:0;border-radius:999px;
+  padding:0;cursor:pointer;overflow:hidden;background:linear-gradient(180deg,#7dd3fc,#e0f2fe);
+  box-shadow:inset 0 0 0 1px rgba(20,83,45,.18);transition:background 350ms var(--am-ease)}
+.knopTema::after{content:"";position:absolute;inset:-4px -8px} /* area sentuh >=44px */
+.knopTema.malam{background:linear-gradient(180deg,#0b1026,#1e2a52)}
+.knopLangit{position:absolute;inset:0}
+.knopGunung{position:absolute;bottom:-6px;width:34px;height:34px;background:#86c98f;
+  transform:rotate(45deg);border-radius:6px;transition:opacity 300ms var(--am-ease)}
+.knopGunung.g1{left:2px}.knopGunung.g2{left:24px;background:#5da86b;bottom:-10px}
+.knopTema.malam .knopGunung{opacity:0}
+.knopBintang{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;
+  transition:opacity 300ms var(--am-ease)}
+.knopBintang.b1{left:10px;top:8px}.knopBintang.b2{left:22px;top:16px;width:2px;height:2px}
+.knopBintang.b3{left:34px;top:7px;width:2px;height:2px}
+.knopTema.malam .knopBintang{opacity:.95}
+.knopBulat{position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff7cc,#facc15 70%);
+  box-shadow:0 2px 8px rgba(0,0,0,.25);
+  transition:transform 380ms var(--am-ease),background 350ms var(--am-ease)}
+.knopTema.malam .knopBulat{transform:translateX(28px);
+  background:radial-gradient(circle at 38% 35%,#ffffff,#dbe4f0 75%)}
+.knopKawah{position:absolute;border-radius:50%;background:rgba(148,163,184,.55);opacity:0;
+  transition:opacity 300ms var(--am-ease)}
+.knopKawah.k1{width:7px;height:7px;left:7px;top:9px}
+.knopKawah.k2{width:5px;height:5px;left:16px;top:17px}
+.knopTema.malam .knopKawah{opacity:1}
+.knopTema:focus-visible{outline:2px solid var(--am-hijau);outline-offset:3px}
+.knopTema:active .knopBulat{scale:.94}
+/* Pergantian tema menyebar lembut (View Transition yang sudah dipakai) */
+::view-transition-old(root),::view-transition-new(root){animation-duration:320ms}
+
+/* Gelap: permukaan/form/modal/bottom nav tetap terbaca, chip pembeda bermakna */
+html[data-theme="dark"] .tone-green{--t:rgba(34,197,94,.18);--tink:#86efac}
+html[data-theme="dark"] .tone-blue{--t:rgba(59,130,246,.2);--tink:#93c5fd}
+html[data-theme="dark"] .tone-orange{--t:rgba(249,115,22,.2);--tink:#fdba74}
+html[data-theme="dark"] .tone-violet{--t:rgba(139,92,246,.22);--tink:#c4b5fd}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
+  background:var(--surface);color:var(--foreground)}
+html[data-theme="dark"] .studentTable thead th{background:var(--surface)}
+
+/* Font mobile lebih ringkas: isi 14->13.5, label 12->11.5, judul 17/16->15.5/15,
+   angka KPI 20->18, kartu lebih hemat; sentuh tetap >=44px. Desktop tetap. */
+@media(max-width:760px){
+  body{font-size:13.5px;line-height:1.45}
+  .content>header h1{font-size:15.5px}
+  .panelHead h2,.panelHead h3,.titleRow h2,.perluPerhatian>h2{font-size:15px}
+  .muted,small{font-size:11.5px}
+  .panel,.studentPanel{padding:12px}
+  .statCard{padding:12px}
+  .statCard strong{font-size:18px}
+  .statIcon{width:38px;height:38px;border-radius:11px}
+  .cards{gap:8px}
+  .amKartu{padding:10px;gap:10px}
+  .amKartu b{font-size:13.5px}
+  .amKartu small{font-size:11.5px}
+  .studentTable tbody td{font-size:13.5px;padding:8px 10px}
+  .studentTable thead th{font-size:11.5px;padding:8px 10px}
+  label,.arc-field>label{font-size:11.5px}
+  input,select,textarea{font-size:13.5px}
+  button,.primary,.secondary,.arc-btn{font-size:13.5px}
+  .amBottom .tabBawah{font-size:10.5px;min-height:48px}
+  .toolbar{gap:6px}
+  .rombel{min-height:44px;font-size:12.5px;padding:0 12px}
+  .amHalaman button{min-height:44px;min-width:44px}
+  .knopTema{width:58px;height:34px}
+  .knopBulat{width:26px;height:26px}
+  .knopTema.malam .knopBulat{transform:translateX(24px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .knopTema,.knopBulat,.knopGunung,.knopBintang,.knopKawah{transition:none}
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+}
+@media print{
+  .knopTema{display:none!important}
+  html[data-theme="dark"]{color-scheme:light;
+    --background:#fff;--surface:#fff;--surface-muted:#f1f3f6;--foreground:#000;
+    --text-secondary:#222;--text-muted:#444;--border:#bbb;--border-subtle:#ddd}
+  html[data-theme="dark"] body{background:#fff!important;color:#000!important}
+}

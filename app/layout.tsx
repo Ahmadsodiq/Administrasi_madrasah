@@ -37,8 +37,9 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#14532d" };
 
-// Terapkan tema tersimpan (atau preferensi sistem) sebelum paint agar tidak berkedip.
-const temaAwal = `try{var t=localStorage.getItem("am-theme");if(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var w=localStorage.getItem("am-warna");if(w&&/^(zamrud|samudra|ungu|mawar|jingga)$/.test(w))document.documentElement.setAttribute("data-warna",w)}catch(e){}`;
+// Knop siang-malam: bawaan Terang, pilihan tersimpan per perangkat,
+// diterapkan sebelum paint agar tidak berkedip. Tanpa mode Sistem/warna.
+const temaAwal = `try{localStorage.removeItem("am-warna");if(localStorage.getItem("am-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}`;
 
 // Cache tampilan (public/sw.js): kunjungan berikutnya langsung tampil
 // walau sinyal pas-pasan; data tetap selalu diambil dari server.
