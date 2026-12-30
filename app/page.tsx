@@ -34,20 +34,20 @@ import PengingatPiket from "../components/PengingatPiket";
 import CariGlobal from "../components/CariGlobal";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
-import AnalitikDashboard from "../components/AnalitikDashboard";
-import KalenderAgenda from "../components/KalenderAgenda";
 
 // Menu dimuat terpisah saat pertama kali dibuka, supaya muatan awal
 // aplikasi ringan di koneksi yang tidak terlalu bagus.
 const MemuatMenu = () => (
   <section className="panel" style={{ textAlign: "center", padding: "36px 16px" }}>
-    <img className="logoDenyut" src="/logo.png" alt="" />
+    <img className="logoDenyut" src={LOGO_KECIL_URL} alt="" />
     <p className="muted" style={{ margin: "12px 0 0" }}>
       Memuat menu...
     </p>
     <div className="garisMuat"><i /></div>
   </section>
 );
+const AnalitikDashboard = dynamic(() => import("../components/AnalitikDashboard"), { loading: MemuatMenu });
+const KalenderAgenda = dynamic(() => import("../components/KalenderAgenda"), { loading: MemuatMenu });
 const ModulSiswa = dynamic(() => import("../components/ModulSiswa"), { loading: MemuatMenu });
 const ModulBK = dynamic(() => import("../components/ModulBK"), { loading: MemuatMenu });
 const ModulSurat = dynamic(() => import("../components/ModulSurat"), { loading: MemuatMenu });
@@ -90,7 +90,7 @@ function prefetchMenu(nama: string) {
 }
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
-import { LOGO_URL } from "../lib/identitas";
+import { LOGO_KECIL_URL } from "../lib/identitas";
 import { Button } from "../components/arc/button/button";
 import { Input } from "../components/arc/input/input";
 import { PasswordField } from "../components/arc/password-field/password-field";
@@ -151,6 +151,23 @@ const bkNav = [
   ["Riwayat Siswa", Users],
   ["Dokumen BK", FileText],
 ] as const;
+
+// Angka dashboard berhitung naik 700ms, berakhir persis pada data (ide Magic UI, dibuat ulang ringan).
+function AngkaNaik({ nilai }: { nilai: number }) {
+  const [tampil, setTampil] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setTampil(nilai); return; }
+    let raf = 0; const mulai = performance.now();
+    const langkah = (t: number) => {
+      const k = Math.min(1, (t - mulai) / 700);
+      setTampil(Math.round(nilai * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(langkah);
+    };
+    raf = requestAnimationFrame(langkah);
+    return () => cancelAnimationFrame(raf);
+  }, [nilai]);
+  return <>{tampil.toLocaleString("id-ID")}</>;
+}
 
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null);
@@ -312,7 +329,10 @@ export default function Page() {
     };
   }, [userId]);
 
-  // 3. Statistik
+  // 3. Statistik: angka terakhir tampil dulu (sinyal lemah), lalu diperbarui.
+  useEffect(() => {
+    try { const c = localStorage.getItem("am-counts"); if (c) setCounts(JSON.parse(c)); } catch {}
+  }, []);
   useEffect(() => {
     if (!profile) return;
     Promise.all([
@@ -320,14 +340,16 @@ export default function Page() {
       db.from("absensi_siswa").select("*", { count: "exact", head: true }),
       db.from("pelanggaran_siswa").select("*", { count: "exact", head: true }),
       db.from("layanan_bk").select("*", { count: "exact", head: true }),
-    ]).then((r) =>
-      setCounts({
+    ]).then((r) => {
+      const baru = {
         siswa: r[0].count || 0,
         absen: r[1].count || 0,
         pelanggaran: r[2].count || 0,
         layanan: r[3].count || 0,
-      })
-    );
+      };
+      setCounts(baru);
+      try { localStorage.setItem("am-counts", JSON.stringify(baru)); } catch {}
+    });
   }, [profile]);
 
   async function login(e: React.FormEvent) {
@@ -370,7 +392,7 @@ export default function Page() {
           <div className="loginHead">
             <span className="logo logoImg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LOGO_URL} alt="Logo madrasah" />
+              <img src={LOGO_KECIL_URL} alt="Logo madrasah" />
             </span>
             <h1>Masuk ke Administrasi Madrasah</h1>
             <p className="muted">Kelola administrasi dan layanan BK dalam satu tempat.</p>
@@ -543,7 +565,7 @@ export default function Page() {
         <div className="sideBrand">
           <span className="logo logoImg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LOGO_URL} alt="Logo madrasah" />
+              <img src={LOGO_KECIL_URL} alt="Logo madrasah" />
             </span>
           <div>
             <b>Admin madrasah</b>
@@ -676,7 +698,7 @@ export default function Page() {
                     </span>
                     <div>
                       <small>{x.label}</small>
-                      <strong>{x.value.toLocaleString("id-ID")}</strong>
+                      <strong><AngkaNaik nilai={x.value} /></strong>
                       <em>{x.context}</em>
                     </div>
                   </article>

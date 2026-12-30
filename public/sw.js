@@ -8,7 +8,7 @@
 //   cadangan bila jaringan gagal.
 // - Data (Supabase, beda domain) TIDAK pernah di-cache: selalu segar.
 
-const CACHE = "admin-madrasah-v1";
+const CACHE = "admin-madrasah-v2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

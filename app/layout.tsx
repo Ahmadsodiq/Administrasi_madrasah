@@ -4,9 +4,8 @@ import "./neumorphism.css";
 import "./sidebar-premium.css";
 import "./ui-paket.css";
 import type { Metadata, Viewport } from "next";
-import { Geist, Inter } from "next/font/google";
+import { Inter } from "next/font/google";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const SITUS = "https://www.mtsalqodiri1jember-administrasi.my.id";
@@ -47,7 +46,7 @@ const daftarCache = `if("serviceWorker" in navigator){window.addEventListener("l
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${geist.variable} ${inter.variable}`} data-accent="blue" suppressHydrationWarning>
+    <html lang="id" className={inter.variable} data-accent="blue" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: temaAwal }} />
         <script dangerouslySetInnerHTML={{ __html: daftarCache }} />

@@ -8,7 +8,7 @@
   --radius-control: 10px; --radius-surface: 14px; --radius-panel: 18px; --radius-pill: 999px;
   --control-height-sm: 34px; --control-height-md: 40px;
   --text-xs: 12px; --text-sm: 14px; --text-lg: 18px; --text-xl: 22px; --text-2xl: 28px; --text-3xl: 34px;
-  --font-body: var(--font-inter), system-ui, sans-serif; --font-display: var(--font-geist), var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif; --font-display: var(--font-inter), system-ui, sans-serif;
   --tracking-display: -0.02em; --tracking-body: 0; --leading-display: 1.15; --leading-body: 1.5;
   --shadow-floating: 0 12px 40px rgba(16, 24, 40, 0.18);
 }
