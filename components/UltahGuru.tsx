@@ -38,16 +38,16 @@ export default function UltahGuru({ keBagian }: { keBagian: (k: string) => void 
 
   if (!aktif || !daftar.length) return null;
   return (
-    <section className="panel" style={{ marginTop: 14 }}>
+    <section className="panel ultahPanel">
       <div className="panelHead"><h2>Ulang tahun terdekat</h2></div>
-      {daftar.map((g) => (
+      <div className="ultahList">{daftar.map((g) => (
         <button key={g.nama + g.tgl} onClick={() => keBagian("Data Guru")}
           style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", background: "none", border: 0, borderBottom: "1px solid var(--border)", padding: "10px 0", cursor: "pointer", color: "var(--foreground)", fontSize: 14 }}>
           <Cake size={18} style={{ color: "#be185d", flex: "none" }} />
           <span style={{ flex: 1, minWidth: 0 }}><b>{g.nama}</b><br /><span className="muted">{g.tgl}</span></span>
           <span className="muted">{g.hariLagi === 0 ? "Hari ini" : g.hariLagi === 1 ? "Besok" : `${g.hariLagi} hari lagi`}</span>
         </button>
-      ))}
+      ))}</div>
     </section>
   );
 }

@@ -1383,3 +1383,30 @@ html[data-warna] body { background: var(--background); }
   .view.dash .dashAnalitik { overflow-x: hidden; }
   .view.dash .grid > .panel { overflow-x: hidden; min-width: 0; }
 }
+
+/* Dashboard desktop muat satu layar tanpa zoom (2026-12-30) */
+.ultahPanel { margin-top: 14px; }
+@media (min-width: 951px) and (min-height: 560px) {
+  .content:has(> .view.dash) { gap: 10px; }
+  .view.dash { gap: 10px; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .view.dash .greeting h2 { font-size: 20px; }
+  .view.dash .greeting p { font-size: 13px; }
+  .view.dash .cards { gap: 10px; }
+  .view.dash .statCard { padding: 10px 16px; }
+  .view.dash .statIcon { width: 40px; height: 40px; }
+  .view.dash .statCard strong { font-size: 24px; line-height: 1.1; }
+  .view.dash .ultahPanel { margin-top: 0; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+  .view.dash .ultahPanel .panelHead { margin: 0; flex: none; }
+  .view.dash .ultahPanel .panelHead h2 { font-size: 15px; white-space: nowrap; }
+  .view.dash .ultahList { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 18px; }
+  .view.dash .ultahList button { padding: 4px 0 !important; border-bottom: 0 !important; font-size: 13px !important; }
+  .view.dash .dashBawah { grid-row: 4; gap: 10px; }
+  .view.dash .grid { gap: 10px; height: 100%; grid-template-rows: minmax(0,1fr) minmax(0,1fr); }
+  .view.dash .grid > .panel { padding: 12px 16px; overflow: hidden; }
+  .view.dash .panelHead { margin-bottom: 6px; }
+  .view.dash .panelHead h3 { font-size: 15px; }
+  .view.dash .donutWrap { width: clamp(80px, calc(50vh - 190px), 150px); }
+  .view.dash .anChart { min-height: 70px; }
+  .view.dash .anCols { min-height: 70px; }
+  .view.dash .dashKalender .panel { padding: 12px 16px; margin-bottom: 0 !important; }
+}
