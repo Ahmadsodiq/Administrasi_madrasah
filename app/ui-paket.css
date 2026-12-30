@@ -113,3 +113,17 @@ html[data-theme="dark"] .amOffline{background:#2a2113;color:#fcd34d}
   .shell,.lipatBtn,.rombel{transition:none}
   .amRefresh i{animation:none}
 }
+
+/* Tahap 4: pola sama untuk menu lain + cetak tidak ikut berubah */
+.view{animation:amMasuk 260ms var(--am-ease) both}
+.amBottom .tabBawah{transition:color var(--am-dur) var(--am-ease),transform var(--am-dur) var(--am-ease);min-height:48px}
+.amBottom .tabBawah:active{transform:scale(.96)}
+.amBottom .tabBawah.on{background:var(--am-hijau-muda);border-radius:12px}
+html[data-theme="dark"] .amBottom .tabBawah.on{background:rgba(34,197,94,.18);color:#86efac}
+@media print{
+  .amBottom,.cariGlobal,.lipatBtn,.amHalaman,.amOffline,.perluPerhatian{display:none!important}
+  .studentTable{max-height:none;overflow:visible}
+  .amSembunyiHP{display:block!important}
+  .amKartuList{display:none!important}
+  .view,.cards>*,.amKartu{animation:none}
+}
