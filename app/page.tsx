@@ -23,11 +23,15 @@ import {
   Warehouse,
   LayoutGrid,
   Plus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  WifiOff,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import dynamic from "next/dynamic";
 import PengingatPiket from "../components/PengingatPiket";
+import CariGlobal from "../components/CariGlobal";
 import SideNav from "../components/SideNav";
 import WarnaTema from "../components/WarnaTema";
 import AnalitikDashboard from "../components/AnalitikDashboard";
@@ -59,6 +63,31 @@ const BukuTamu = dynamic(() => import("../components/BukuTamu"), { loading: Memu
 const Sarpras = dynamic(() => import("../components/Sarpras"), { loading: MemuatMenu });
 const DashboardPeran = dynamic(() => import("../components/DashboardPeran"), { loading: MemuatMenu });
 const UltahGuru = dynamic(() => import("../components/UltahGuru"), { loading: MemuatMenu });
+// Prefetch kode menu saat kursor/fokus mendekat (bukan saat hemat data / 2G),
+// supaya pindah menu terasa seketika tanpa membebani muatan awal.
+const PREFETCH: Record<string, () => Promise<unknown>> = {
+  "Data Siswa": () => import("../components/ModulSiswa"),
+  "Data Guru": () => import("../components/DataGuru"),
+  Piket: () => import("../components/Piket"),
+  "Buku Tamu": () => import("../components/BukuTamu"),
+  "Absen Finger": () => import("../components/AbsenFinger"),
+  "Wali Kelas": () => import("../components/WaliKelas"),
+  Ujian: () => import("../components/KartuUjian"),
+  "Rapor ASTS": () => import("../components/RaporAsts"),
+  Ekstrakurikuler: () => import("../components/Ekstrakurikuler"),
+  BK: () => import("../components/ModulBK"),
+  Persuratan: () => import("../components/ModulSurat"),
+  "Nomor & Klasifikasi": () => import("../components/PengaturanSurat"),
+  "e-Sarpras": () => import("../components/Sarpras"),
+};
+const sudahPrefetch = new Set<string>();
+function prefetchMenu(nama: string) {
+  if (sudahPrefetch.has(nama) || !PREFETCH[nama]) return;
+  const koneksi = (navigator as any).connection;
+  if (koneksi?.saveData || /2g/.test(koneksi?.effectiveType ?? "")) return;
+  sudahPrefetch.add(nama);
+  PREFETCH[nama]().catch(() => sudahPrefetch.delete(nama));
+}
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
 import { LOGO_URL } from "../lib/identitas";
@@ -132,6 +161,16 @@ export default function Page() {
   const [profileError, setProfileError] = useState("");
   const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
+  const [lipat, setLipat] = useState(false);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    try { setLipat(localStorage.getItem("am-sidebar-lipat") === "1"); } catch {}
+    const cek = () => setOffline(!navigator.onLine);
+    cek();
+    window.addEventListener("online", cek);
+    window.addEventListener("offline", cek);
+    return () => { window.removeEventListener("online", cek); window.removeEventListener("offline", cek); };
+  }, []);
   const [masuk, setMasuk] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
@@ -414,9 +453,9 @@ export default function Page() {
   const isWali = peranEfektif === "wali_kelas";
   const nav = isBK ? bkNav : isSarpras ? sarprasNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
   const isKepala = peranEfektif === "kepala_madrasah";
-  // Navigasi bawah HP untuk piket, wali kelas, BK, dan kepala madrasah.
-  // Admin/TU menyusul setelah hasilnya dinilai.
-  const peranMobile = isPiket || isWali || isBK || isKepala;
+  // Navigasi bawah HP untuk semua peran, termasuk admin/TU (2026-12-31).
+  const isAdminTu = peranEfektif === "admin" || peranEfektif === "tu";
+  const peranMobile = isPiket || isWali || isBK || isKepala || isAdminTu;
   const tabBawah: { label: string; icon: any; ke: string; tengah?: boolean }[] = isPiket
     ? [
         { label: "Dashboard", icon: Home, ke: "Dashboard" },
@@ -482,7 +521,7 @@ export default function Page() {
   }
 
   return (
-    <div className={peranMobile ? "shell shellMobile" : "shell"}>
+    <div className={`${peranMobile ? "shell shellMobile" : "shell"}${lipat ? " shellLipat" : ""}`}>
       <style>{`
 .amBottom{display:none}
 .amMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -518,6 +557,8 @@ export default function Page() {
         <SideNav
           items={nav}
           active={active}
+          collapsed={lipat}
+          onPrefetch={prefetchMenu}
           onSelect={(n) => {
             setActive(n);
             setOpen(false);
@@ -542,6 +583,19 @@ export default function Page() {
             <Menu size={20} strokeWidth={1.75} />
           </button>
           <h1>{labelHalaman}</h1>
+          <CariGlobal
+            menu={nav.map((n) => n[0])}
+            bolehData={["admin", "kepala_madrasah", "tu"].includes(peranEfektif ?? "")}
+            keBagian={setActive}
+          />
+          <button
+            className="lipatBtn"
+            onClick={() => setLipat((v) => { try { localStorage.setItem("am-sidebar-lipat", v ? "0" : "1"); } catch {} return !v; })}
+            aria-label={lipat ? "Lebarkan menu samping" : "Lipat menu samping"}
+            title={lipat ? "Lebarkan menu" : "Lipat menu"}
+          >
+            {lipat ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+          </button>
           <WarnaTema />
           <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
@@ -550,6 +604,12 @@ export default function Page() {
           <div style={{ display: "flex", gap: 10, alignItems: "center", background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", borderRadius: 14, padding: "10px 14px", marginBottom: 12, fontSize: 13.5 }}>
             <span style={{ flex: 1 }}>Mode lihat sebagai wali kelas <b>{samaran.kelas} · {samaran.nama}</b>. Sesi tetap akun adminmu.</span>
             <button onClick={() => { setSamaran(null); setActive("Wali Kelas"); }} style={{ padding: "8px 12px", borderRadius: 10, fontWeight: 700 }}>Keluar mode</button>
+          </div>
+        )}
+        {offline && (
+          <div className="amOffline" role="status">
+            <WifiOff size={18} aria-hidden="true" />
+            <span>Sedang offline. Data terakhir yang tampil tetap bisa dibaca; perubahan baru tersimpan setelah sinyal kembali.</span>
           </div>
         )}
         {["admin", "kepala_madrasah", "tu", "piket"].includes(profile.role ?? "") && !samaran && <PengingatPiket />}
@@ -673,7 +733,7 @@ export default function Page() {
         <nav className="amBottom" aria-label="Navigasi bawah">
           {tabBawah.map((t) =>
             t.tengah ? (
-              <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} aria-label={t.label}>
+              <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} onTouchStart={() => prefetchMenu(t.ke)} aria-label={t.label}>
                 <span><Plus size={26} /></span>{t.label}
               </button>
             ) : (

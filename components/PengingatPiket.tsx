@@ -73,11 +73,6 @@ export default function PengingatPiket() {
 
   // Beri ruang bawah pada konten selama pengingat tampil, agar baris
   // terakhir tabel dan tombol aksinya tetap bisa dijangkau.
-  const adaKartu = !dilipat && (tampil.length > 0 || (izin === "default" && daftar.length > 0 && !izinDitutup));
-  useEffect(() => {
-    document.documentElement.classList.toggle("adaPengingat", adaKartu);
-    return () => document.documentElement.classList.remove("adaPengingat");
-  }, [adaKartu]);
 
   function tutup(id: string) {
     setDitutup((d) => {
@@ -99,25 +94,8 @@ export default function PengingatPiket() {
   }
 
   return (
-    <>
-    {/* Spacer di urutan terakhir grid .content: memberi ruang scroll nyata
-        setinggi tumpukan kartu, jadi baris terakhir tabel beserta status
-        dan aksinya terlihat penuh di scroll paling bawah. */}
-    <div aria-hidden="true" style={{ order: 999, height: 340 }} />
-    <section
-      aria-label="Pengingat piket"
-      className="pengingatPiket"
-      style={{
-        position: "fixed",
-        right: 16,
-        bottom: 16,
-        zIndex: 60,
-        width: "min(320px, calc(100vw - 32px))",
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-      }}
-    >
+    <section aria-label="Perlu perhatian" className="perluPerhatian">
+      <h2><BellRing size={18} aria-hidden="true" /> Perlu perhatian</h2>
       <button
         type="button"
         onClick={() => setDilipat(true)}
@@ -169,12 +147,6 @@ export default function PengingatPiket() {
           </button>
         </div>
       )}
-      <style>{`
-@media (max-width:760px){
-.pengingatPiket{bottom:calc(104px + env(safe-area-inset-bottom)) !important;right:12px !important;left:12px;width:auto !important}
-}
-`}</style>
     </section>
-    </>
   );
 }

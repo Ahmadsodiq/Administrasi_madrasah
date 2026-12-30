@@ -1,0 +1,115 @@
+/* Paket UI/UX + sinyal lemah (2026-12-31). Dimuat paling akhir.
+   Token bersama, kerangka desktop/mobile, kartu data HP, tabel padat.
+   Tanpa library animasi: hanya transform + opacity, 150-280ms. */
+:root{
+  --am-hijau:#14532d; --am-hijau-muda:#dcfce7; --am-kuning:#facc15;
+  --am-radius:16px; --am-radius-kontrol:12px;
+  --am-dur:200ms; --am-ease:cubic-bezier(.22,1,.36,1);
+}
+.shell{transition:grid-template-columns var(--am-dur) var(--am-ease)}
+@media(min-width:951px){
+  .shellLipat{grid-template-columns:84px minmax(0,1fr)}
+  .shellLipat .sideBrand>div,.shellLipat .navLabel,.shellLipat .navSection,
+  .shellLipat .user>div{display:none}
+  .shellLipat .nav{justify-content:center;padding:0}
+  .shellLipat .sideBrand{justify-content:center}
+  .shellLipat .user{justify-content:center;flex-direction:column}
+}
+.lipatBtn{display:none}
+@media(min-width:951px){
+  .lipatBtn{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--border);
+    border-radius:var(--am-radius-kontrol);background:var(--surface);cursor:pointer;color:inherit;
+    transition:background-color var(--am-dur) var(--am-ease),transform var(--am-dur) var(--am-ease)}
+  .lipatBtn:active{transform:scale(.97)}
+}
+.content>header h1{font-size:17px;font-weight:650}
+.panel,.studentPanel{border-radius:var(--am-radius)}
+.panelHead h2,.panelHead h3,.titleRow h2{font-size:16px}
+body{font-size:14px}
+.muted,small{font-size:12px}
+
+/* Pencarian global di header */
+.cariGlobal{position:relative;flex:0 1 320px;min-width:0}
+.cariGlobal input{width:100%;min-height:44px;padding:0 14px 0 40px;border:1px solid var(--border);
+  border-radius:var(--am-radius-kontrol);background:var(--surface);color:inherit;font:inherit;font-size:14px}
+.cariGlobal>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none}
+.cariHasil{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:70;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--am-radius);box-shadow:0 16px 40px rgba(10,30,18,.18);
+  padding:6px;max-height:60vh;overflow:auto;animation:amMasuk 180ms var(--am-ease) both}
+.cariHasil button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;background:none;
+  padding:10px;border-radius:10px;cursor:pointer;color:inherit;font:inherit;font-size:14px;min-height:44px}
+.cariHasil button:hover,.cariHasil button:focus-visible{background:var(--surface-muted)}
+.cariHasil small{display:block;color:var(--text-muted)}
+.cariHasil .cariJudul{padding:8px 10px 2px;font-size:11px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--text-muted)}
+@keyframes amMasuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Panel Perlu perhatian (pengganti kartu pengingat melayang) */
+.perluPerhatian{border:1px solid var(--border);border-radius:var(--am-radius);background:var(--surface);
+  padding:12px 16px;display:grid;gap:8px}
+.perluPerhatian>h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+.perluPerhatian .pengingatLipatan{justify-self:start}
+
+/* Dashboard: chip warna pembeda lembut, angka netral */
+.statCard{border-radius:var(--am-radius)}
+.statIcon{box-shadow:none;width:44px;height:44px;border-radius:12px}
+.tone-green{--t:#dcfce7;--tink:#166534}
+.tone-blue{--t:#dbeafe;--tink:#1d4ed8}
+.tone-orange{--t:#ffedd5;--tink:#c2410c}
+.tone-violet{--t:#ede9fe;--tink:#6d28d9}
+.statCard strong{font-size:24px}
+.cards>*{animation:amMasuk 280ms var(--am-ease) both}
+.cards>*:nth-child(2){animation-delay:45ms}.cards>*:nth-child(3){animation-delay:90ms}
+.cards>*:nth-child(4){animation-delay:135ms}
+
+/* Tabel desktop padat, kepala menempel */
+.studentTable{overflow:auto;max-height:calc(100dvh - 320px);border-radius:var(--am-radius-kontrol)}
+.studentTable table{border-collapse:separate;border-spacing:0;width:100%}
+.studentTable thead th{position:sticky;top:0;z-index:2;background:var(--surface);
+  box-shadow:inset 0 -1px 0 var(--border);font-size:12px;text-align:left;padding:10px 12px}
+.studentTable tbody td{padding:9px 12px;font-size:14px;vertical-align:middle}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .recess{flex:1 1 220px;min-width:0}
+.toolbar select{min-height:44px}
+.rombel,.sumChip{border-radius:999px}
+.rombel{min-height:40px;padding:0 14px;transition:background-color var(--am-dur) var(--am-ease),transform var(--am-dur) var(--am-ease)}
+.rombel:active{transform:scale(.97)}
+
+/* Pagination + penanda refresh latar */
+.amHalaman{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.amHalaman .tombol{display:flex;gap:6px;align-items:center}
+.amHalaman button{min-height:44px;min-width:44px;padding:0 14px;border:1px solid var(--border);
+  border-radius:var(--am-radius-kontrol);background:var(--surface);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.amHalaman button:disabled{opacity:.45;cursor:default}
+.amRefresh{font-size:12px;color:var(--text-muted);display:inline-flex;gap:6px;align-items:center}
+.amRefresh i{width:8px;height:8px;border-radius:50%;background:var(--am-hijau);animation:amDenyut 1s ease-in-out infinite}
+@keyframes amDenyut{50%{opacity:.25}}
+.amOffline{border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:var(--am-radius);
+  padding:10px 14px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+html[data-theme="dark"] .amOffline{background:#2a2113;color:#fcd34d}
+
+/* Kartu data di HP (pengganti tabel geser untuk Siswa/Guru) */
+.amKartuList{display:none}
+@media(max-width:760px){
+  .amSembunyiHP{display:none!important}
+  .amKartuList{display:grid;gap:8px}
+  .amKartu{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--am-radius);padding:12px;animation:amMasuk 240ms var(--am-ease) both}
+  .amKartu:nth-child(2){animation-delay:40ms}.amKartu:nth-child(3){animation-delay:80ms}
+  .amKartu:nth-child(4){animation-delay:120ms}.amKartu:nth-child(5){animation-delay:160ms}
+  .amKartu .isi{flex:1;min-width:0}
+  .amKartu b{font-size:14px}
+  .amKartu small{display:block;color:var(--text-muted);margin-top:2px}
+  .amKartu .aksi{display:flex;gap:4px}
+  .amKartu .aksi button{width:44px;height:44px}
+  .cariGlobal{display:none}
+  .content>header h1{font-size:17px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .statCard{padding:14px}
+  .statCard strong{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  .cards>*,.amKartu,.cariHasil{animation:none}
+  .shell,.lipatBtn,.rombel{transition:none}
+  .amRefresh i{animation:none}
+}

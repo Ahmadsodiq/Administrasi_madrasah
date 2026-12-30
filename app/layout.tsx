@@ -2,6 +2,7 @@ import "../components/arc/foundation.css";
 import "./styles.css";
 import "./neumorphism.css";
 import "./sidebar-premium.css";
+import "./ui-paket.css";
 import type { Metadata, Viewport } from "next";
 import { Geist, Inter } from "next/font/google";
 
