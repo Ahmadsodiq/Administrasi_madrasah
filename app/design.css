@@ -41,11 +41,12 @@ html[data-theme="dark"]{
   --shadow-lg:0 12px 32px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;overflow-x:clip}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:12.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+html{margin:0;padding:0}
+body{margin:0;padding:0;overflow-x:clip;overscroll-behavior-y:auto}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-h1,h2,h3,h4{margin:0;line-height:1.25}
+h1,h2,h3,h4{margin:0;line-height:1.3}
 p{margin:0}
 a{color:var(--brand-strong)}
 ::selection{background:var(--brand-soft)}
@@ -93,7 +94,7 @@ label{font-size:11.5px;font-weight:600;color:var(--muted)}
 .field>span,.field>label{font-size:11px;font-weight:600;color:var(--muted)}
 .checkRow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);cursor:pointer;padding:4px 0}
 .checkRow input{width:16px;height:16px;accent-color:var(--brand)}
-.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
 .formStack{display:flex;flex-direction:column;gap:10px}
 .formRow3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .formInline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -123,13 +124,13 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .logo{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:10px;background:var(--brand-softer);overflow:hidden}
 .logoImg img{width:100%;height:100%;object-fit:contain;padding:2px}
 .mobileX{display:none;margin-left:auto;background:none;border:0;color:var(--muted);padding:6px}
-.side nav{position:relative;display:flex;flex-direction:column;gap:1px;flex:1}
-.navGroup{display:flex;flex-direction:column;gap:1px}
+.side nav{position:relative;display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.navGroup{display:flex;flex-direction:column;gap:2px;min-width:0}
 .navSection{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:10px 10px 4px;margin:0}
 .nav{
   position:relative;z-index:1;display:flex;align-items:center;gap:9px;width:100%;
-  padding:7px 10px;border:0;border-radius:9px;background:transparent;
-  font-size:12.5px;font-weight:500;color:var(--muted);text-align:left;
+  padding:8px 10px;border:0;border-radius:9px;background:transparent;
+  font-size:12.5px;line-height:1.4;font-weight:500;color:var(--muted);text-align:left;
   transition:color .16s,background .16s}
 .nav:hover{color:var(--ink);background:var(--surface-2)}
 .nav.active{color:#fff;font-weight:600}
@@ -149,14 +150,14 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .user button:hover{background:var(--red-soft);color:var(--red)}
 .sideFoot{font-size:10.5px;color:var(--faint);padding:6px}
 .scrim{display:none}
-.content{min-width:0;padding:12px 14px 20px;display:flex;flex-direction:column;gap:10px}
+.content{min-width:0;max-width:100%;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px}
 .content>header{
   display:flex;align-items:center;gap:10px;min-height:40px}
 .content>header h1{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hamb{display:none;background:var(--surface);border:1px solid var(--line);border-radius:9px;width:36px;height:36px;place-items:center;color:var(--muted)}
 .lipatBtn{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
 .lipatBtn:hover{color:var(--brand-strong);background:var(--brand-softer)}
-.view{min-width:0;display:flex;flex-direction:column;gap:10px;animation:masuk .24s cubic-bezier(.22,1,.36,1)}
+.view{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:12px;animation:masuk .24s cubic-bezier(.22,1,.36,1)}
 @keyframes masuk{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .amOffline{display:flex;gap:8px;align-items:center;background:var(--amber-soft);color:var(--amber);
   border:1px solid var(--amber);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600}
@@ -197,8 +198,8 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 
 /* ---------- panel, kartu, dashboard ---------- */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-  padding:12px;box-shadow:var(--shadow);min-width:0}
-.panelHead{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}
+  padding:14px;box-shadow:var(--shadow);min-width:0;max-width:100%}
+.panelHead{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-width:0;flex-wrap:wrap}
 .panelHead h2,.panelHead h3{font-size:12.5px;font-weight:700}
 .panelHead .pill,.panelHead .secondary,.panelHead .primary{margin-left:auto}
 .panelKosong{text-align:center;color:var(--muted);padding:28px 16px}
@@ -298,7 +299,7 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
   border-radius:99px;padding:8px 14px;box-shadow:var(--shadow-lg);min-height:36px}
 
 /* ---------- tab, chip, toolbar ---------- */
-.navTabs,.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:3px;
+.navTabs,.tabs{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:4px;max-width:100%;min-width:0;overscroll-behavior-x:contain;touch-action:pan-x pan-y;
   background:var(--surface);border:1px solid var(--line);border-radius:11px}
 .navTabs::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
 .navTabs button,.tabs button,.tabPill,.arc-tab{
@@ -308,14 +309,14 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .navTabs button.active,.tabs button.active,.tabPill.active,.arc-tab[aria-selected="true"]{
   background:var(--brand);color:#fff}
 .arc-tabs{display:flex;gap:4px}
-.segGroup{display:inline-flex;gap:3px;background:var(--surface-3);border-radius:10px;padding:3px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.segGroup{display:inline-flex;gap:4px;background:var(--surface-3);border-radius:10px;padding:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;min-width:0;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 .segGroup::-webkit-scrollbar{display:none}
 .segGroup button,.seg{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:600;
   padding:5px 11px;border-radius:8px;white-space:nowrap;min-height:30px}
 .segGroup button.active,.seg.active,.seg.sel{background:var(--surface);color:var(--brand-strong);box-shadow:var(--shadow)}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
 .toolbar input[type="search"],.toolbar .cari{flex:1 1 160px;min-width:0}
-.rombelFilter{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:2px 0;max-width:100%}
+.rombelFilter{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:3px 0;max-width:100%;min-width:0;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 .rombelFilter::-webkit-scrollbar{display:none}
 .rombelFilter button,.chip{
   flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);
@@ -344,10 +345,10 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
   color:var(--muted);background:var(--surface-2);padding:7px 10px;border-bottom:1px solid var(--line);
   position:sticky;top:0;z-index:2;white-space:nowrap}
 .studentTable td,.rekapTable td,.absTabel td,.wkTabel td{
-  padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle;height:34px}
+  padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:middle;height:38px;line-height:1.45}
 .studentTable tbody tr:hover,.rekapTable tbody tr:hover{background:var(--surface-2)}
 .studentTable .num,.rekapTable .num{text-align:right}
-.tabelDesktop{overflow:auto;max-height:calc(100dvh - 230px);min-width:0}
+.tabelDesktop{overflow:auto;max-height:calc(100dvh - 230px);min-width:0;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 .biScroll{overflow:auto;max-width:100%}
 .studentName{color:var(--brand-strong);font-weight:600;cursor:pointer;
   text-decoration:underline dotted;text-underline-offset:3px;background:none;border:0;padding:0;
@@ -378,22 +379,22 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .detailRow dt,.detailRow .k{color:var(--muted);font-weight:600;font-size:11.5px}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:12.5px}
 .kv dt{color:var(--muted)}
-.detailGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.detailGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}
 
 /* kartu HP siswa/guru */
 .amKartuList{display:none}
-.amKartu{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--line);
+.amKartu{display:flex;gap:11px;align-items:center;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);padding:8px 10px;box-shadow:var(--shadow);min-width:0}
 .amKartu .isi{flex:1;min-width:0;overflow:hidden}
 .amKartu .studentName{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
-.amKartu .meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.amKartu .meta{margin-top:2px;line-height:1.45;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
 .kartuHp,.kartuItem{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow)}
 .ikonKartu{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand-strong);flex:0 0 auto}
 .jempol{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 auto;cursor:pointer}
 
 /* ---------- modal, notice, combo ---------- */
 .modalShade,.arc-overlay{position:fixed;inset:0;background:rgba(10,30,20,.45);z-index:80;
-  display:grid;place-items:center;padding:14px;overflow:auto}
+  display:grid;place-items:center;padding:14px;overflow-y:auto;overscroll-behavior:contain}
 .studentModal,.arc-dialog{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
   width:min(560px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:16px;
   animation:masuk .22s cubic-bezier(.22,1,.36,1)}
@@ -462,10 +463,10 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 
 /* ---------- piket / setoran (pk*) ---------- */
 .pkList{display:flex;flex-direction:column;gap:6px}
-.pkRow{display:flex;gap:9px;align-items:center;background:var(--surface);border:1px solid var(--line);
+.pkRow{display:flex;gap:11px;align-items:center;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);padding:8px 11px;min-width:0}
 .pkTitle{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pkInfo,.pkNote{font-size:11px;color:var(--muted)}
+.pkInfo,.pkNote{font-size:11px;color:var(--muted);line-height:1.5}
 .pkTime{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .pkStatus{margin-left:auto;display:flex;gap:5px;flex:0 0 auto}
 .pkSummary{display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
@@ -482,7 +483,7 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .pk.on.t-info{background:var(--blue);border-color:var(--blue)}
 .pk.on.t-warn{background:var(--amber);border-color:var(--amber)}
 .pk.on.t-vio{background:var(--violet);border-color:var(--violet)}
-.pkInfo b{display:block;font-size:12.5px;color:var(--ink);line-height:1.3}
+.pkInfo{min-width:0}.pkInfo b{display:block;font-size:12.5px;color:var(--ink);line-height:1.4;margin-bottom:2px}
 .pkInfo span{display:block}
 .pkTime b{display:block;color:var(--ink)}
 .pkTime span{display:block}
@@ -495,7 +496,7 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .kepala{display:flex;gap:10px;align-items:center;min-width:0}
 .qrToggle{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer}
 .qrToggle input{width:34px;height:20px;accent-color:var(--brand)}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}
 .quick button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--surface);
   border:1px solid var(--line);border-radius:var(--radius);padding:11px;font-size:12px;font-weight:600;text-align:left}
 .quickIcon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--brand-soft);color:var(--brand-strong)}
@@ -532,7 +533,7 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .sarprasHero .subHero{font-size:11.5px;opacity:.88}
 .sarprasBatang{height:7px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;margin-top:10px}
 .sarprasBatang i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.sarprasKolom{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;align-items:start}
+.sarprasKolom{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;align-items:start}
 .sarprasCard,.sarprasKartu{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
   padding:11px 12px;box-shadow:var(--shadow);min-width:0}
 .sarprasBaris{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);min-width:0}
@@ -764,7 +765,7 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
   .pkInfo span{font-size:11px;line-height:1.35}
   .pkStatus{order:3;flex:1 1 100%;margin-left:0;display:grid;grid-auto-flow:column;
     grid-auto-columns:minmax(0,1fr);gap:4px}
-  .pkStatus .pk{justify-content:center;padding:4px 2px;font-size:10.5px;letter-spacing:-.2px;
+  .pkStatus .pk{justify-content:center;padding:4px 2px;font-size:10.5px;letter-spacing:0;
     min-height:44px;white-space:nowrap;overflow:hidden}
   .pkNote{order:4;flex:1 1 100%}
   .pkNote input[type="time"]{flex:0 0 104px}
@@ -795,13 +796,13 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
    wadah geser, jadi kolom kanan terpotong panel (rekap bulanan piket,
    sarpras, BK, buku tamu, dll). Sekarang wadahnya yang bergeser,
    halaman tidak overflow, kolom pertama (nama/kode) menempel. */
-div.studentTable{overflow:auto;max-width:100%;min-width:0;overscroll-behavior:contain;
+div.studentTable{overflow-x:auto;overflow-y:visible;max-width:100%;min-width:0;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y;
   -webkit-overflow-scrolling:touch;scrollbar-width:thin}
 div.studentTable>table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px}
 div.studentTable>table th{position:sticky;top:0;z-index:3;background:var(--surface-2);
   text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
   color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-div.studentTable>table td{padding:6px 10px;border-bottom:1px solid var(--line);
+div.studentTable>table td{padding:8px 11px;line-height:1.45;border-bottom:1px solid var(--line);
   vertical-align:middle;height:34px}
 div.studentTable>table tbody tr:hover td{background:var(--surface-2)}
 /* tabel status absensi/setoran tetap pas selebar panel, bukan geser */
@@ -811,7 +812,7 @@ div.studentTable.absTabel>table,div.studentTable.wkTabel>table{width:100%;min-wi
 tr.detailRow{display:table-row}
 tr.detailRow>td{background:var(--surface-2)}
 /* wadah geser inline lama (Absen Finger, Jadwal Pengawas, Ujian, Rapor) */
-div[style*="overflow-x"],div[style*="overflowX"]{max-width:100%;overscroll-behavior:contain;
+div[style*="overflow-x"],div[style*="overflowX"]{max-width:100%;min-width:0;overflow-y:visible;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y;
   -webkit-overflow-scrolling:touch}
 @media (max-width:760px){
   div.studentTable>table{font-size:11.5px}
@@ -837,11 +838,71 @@ div[style*="overflow-x"],div[style*="overflowX"]{max-width:100%;overscroll-behav
   /* grid dua kolom inline yang terjepit di HP jadi satu kolom */
   .gridSatuHP{grid-template-columns:minmax(0,1fr)!important}
   /* pratinjau buku induk A4: geser di wadahnya, halaman tetap */
-  .biScroll{overflow:auto;max-width:100%;overscroll-behavior:contain}
+  .biScroll{overflow-x:auto;overflow-y:visible;max-width:100%;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
   .biPaper{min-width:640px}
 }
 @media print{
   div.studentTable{overflow:visible}
   div.studentTable>table{width:100%;min-width:0}
   div.studentTable>table th,div.studentTable>table td{position:static;box-shadow:none;max-width:none}
+}
+
+/* ---------- QA menyeluruh 2026-12-31: scroll, lebar, spasi ----------
+   Laporan Ahmad: tidak bisa scroll atas-bawah, menu melebar, font
+   terlalu dekat seperti tidak ada spasi. Akar scroll: wadah tabel
+   overflow:auto + overscroll-behavior:contain menahan geser sentuh
+   vertikal. Sekarang hanya sumbu X yang ditahan (di aturan tabel di
+   atas); aturan di bawah merapikan lebar menu dan jarak antar elemen
+   di semua pola, bukan tambalan per menu. */
+.shell,.sarprasPage{max-width:100%}
+.grid,.cards,.dpKartu,.dashBawah,.dashAnalitik,.dashKalender,.formGrid,.detailGrid,
+.sarprasKolom,.quick,.amMenuGrid,.sarprasMenuGrid{min-width:0;max-width:100%}
+.grid>* ,.cards>* ,.dpKartu>* ,.formGrid>* ,.detailGrid>* ,.sarprasKolom>*{min-width:0}
+.toolbar,.titleRow,.panelHead,.piketBar,.sumRow,.ketBar,.bulkBar,.actions,.formInline{row-gap:8px;column-gap:8px}
+.toolbar>* ,.titleRow>* ,.piketBar>*{min-width:0}
+.navTabs,.tabs,.segGroup,.rombelFilter{-webkit-overflow-scrolling:touch}
+.chip,.rombelFilter button,.segGroup button,.navTabs button,.tabs button{line-height:1.4}
+.statCard small,.dpCard .lbl,.lbl{line-height:1.4;margin-bottom:2px}
+.statCard .sub,.statCard p,.dpCard .sub,.sub{line-height:1.45;margin-top:2px}
+.legend li{line-height:1.5}
+.detailRow{line-height:1.5;padding:8px 0}
+.kv{line-height:1.5}
+.field{gap:5px}
+label{line-height:1.45}
+.amBottom .tabBawah,.amBottom .tengah,.sarprasBottom button{line-height:1.3;min-width:0}
+.amMenuGrid button,.sarprasMenuGrid button{line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.side nav,.sarprasNav,.sarprasSide{overscroll-behavior:contain}
+.modalShade,.arc-overlay{touch-action:pan-y}
+.studentModal,.arc-dialog{line-height:1.55;overscroll-behavior:contain}
+@media (max-width:760px){
+  body{font-size:13px;line-height:1.55}
+  .content{padding:12px 12px 110px;gap:12px}
+  .sarprasMain{padding:12px 12px 110px;gap:12px}
+  .view{gap:12px}
+  .panel{padding:12px}
+  .studentPanel{padding:12px}
+  .cards,.dpKartu{gap:8px}
+  .statCard{padding:11px 12px;gap:10px}
+  .dpCard{padding:11px 12px;gap:4px}
+  .amKartu{padding:10px 11px}
+  .amKartuList{gap:8px}
+  .pkList{gap:8px}
+  .pkRow{padding:11px 12px;gap:8px 10px}
+  .pkInfo b{font-size:13px}
+  .pkInfo span{line-height:1.5}
+  .studentTable th,.studentTable td{padding:8px 9px}
+  div.studentTable>table th,div.studentTable>table td{padding:8px 9px}
+  .detailRow{grid-template-columns:104px minmax(0,1fr);gap:12px}
+  .barRow{grid-template-columns:78px minmax(0,1fr) 42px;gap:10px}
+  .formRow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .donutWrap{flex-wrap:wrap}
+  .greeting{gap:6px 10px}
+  .pengingatLipatan{bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+/* dashboard desktop: bila layar pendek, halaman yang scroll,
+   bukan panel dalam yang menelan geser */
+@media (min-width:951px) and (max-height:760px){
+  .view.dash{height:auto;min-height:0}
+  .view.dash .dashAnalitik,.view.dash .dashKalender{overflow:visible}
+  .view.dash .dashAnalitik>.grid{height:auto}
 }
