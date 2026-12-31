@@ -1139,3 +1139,9 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 .amBottom .tabBawah{transition:color .3s ease,transform .55s cubic-bezier(.22,1.25,.32,1)}
 .amBottom .tabBawah.on{transform:translateY(1px)}
 @media (prefers-reduced-motion:reduce){.amBottom .liquidBola,.amBottom .tabBawah,.amBottom .tabBawah svg{transition:none}}
+
+/* Liquid lambat smooth + garis neon warna ikon (2026-12-31) */
+.amBottom .liquidBola{transition:left .95s cubic-bezier(.22,1.15,.32,1),box-shadow .6s ease;
+  box-shadow:0 4px 16px rgba(0,0,0,.16),inset 0 0 0 2px var(--bola,#00c853),0 0 14px var(--bola,#00c853),0 0 26px color-mix(in srgb,var(--bola,#00c853) 45%,transparent)}
+.amBottom .tabBawah svg{transition:transform .85s cubic-bezier(.22,1.15,.32,1),color .4s ease}
+.amBottom .tabBawah{transition:color .4s ease,transform .85s cubic-bezier(.22,1.15,.32,1)}
