@@ -1099,3 +1099,8 @@ div.studentTable{scrollbar-width:thin}
 /* Label Non Muqim oranye (2026-12-31) */
 .statusPill.nonMuqim{background:#ffedd5;color:#c2410c;border:1px solid #fdba74}
 html[data-theme="dark"] .statusPill.nonMuqim{background:rgba(249,115,22,.18);color:#fdba74;border-color:rgba(249,115,22,.45)}
+
+/* Font isian form sama dengan dashboard, lebih kurus (2026-12-31) */
+input,select,textarea,button{font-family:var(--font)}
+input,select,textarea{font-weight:400;letter-spacing:.01em}
+.field label,label{font-weight:500}
