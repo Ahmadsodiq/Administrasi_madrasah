@@ -110,7 +110,7 @@ export function TendikPantau({ setMsg }: { setMsg: (m: string) => void }) {
             {tendik.map((t) => {
               const d = draf[t.id] ?? { status: "", jam: "", ket: "" };
               return (
-                <div key={t.id} className="recess" style={{ display: "grid", gridTemplateColumns: "minmax(160px,1.4fr) 140px 110px minmax(120px,1fr)", gap: 8, alignItems: "center", padding: 10, borderRadius: 12 }}>
+                <div key={t.id} className="tendikRow">
                   <div>
                     <strong>{namaGuru(t)}</strong>
                     <div className="muted" style={{ fontSize: 12 }}>{t.jabatan}</div>

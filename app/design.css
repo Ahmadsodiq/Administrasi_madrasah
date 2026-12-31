@@ -938,3 +938,37 @@ label{line-height:1.45}
   .view.dash .dashAnalitik,.view.dash .dashKalender{overflow:visible}
   .view.dash .dashAnalitik>.grid{height:auto}
 }
+
+/* ---------- audit skill 2026-12-31: skala font, sentuh, lebar ---------- */
+body{font-size:14px}
+.panelHead h2,.panelHead h3{font-size:14px}
+label,.field>span,.field>label{font-size:12px}
+.nav,.sarprasNav button,.sarprasSideFoot button{font-size:13px}
+.studentTable,.rekapTable,.absTabel,.wkTabel,div.studentTable>table{font-size:12.5px}
+.studentName{font-size:13px}
+.primary,.secondary,.ghost,.dangerBtn,.tombol{font-size:13px}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea,.comboInput{font-size:13px}
+.tendikRow{display:grid;grid-template-columns:minmax(160px,1.4fr) 140px 110px minmax(120px,1fr);gap:8px;align-items:center;padding:10px;border-radius:12px;min-width:0}
+@media (max-width:760px){
+  body{font-size:13.5px}
+  .content>header h1{font-size:17px}
+  .panelHead h2,.panelHead h3{font-size:14px}
+  .primary,.secondary,.ghost,.dangerBtn,.toolbar input,.toolbar select,
+  input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px}
+  .iconBtn,.editBtn,.amRefresh{width:44px;height:44px}
+  .navTabs button,.tabs button,.rombelFilter button,.chip{min-height:40px}
+  /* select/input min-width inline tidak boleh memaksa toolbar melebar */
+  .toolbar select,.toolbar input,.piketBar select,.piketBar input,.titleRow select,.titleRow input{
+    min-width:0!important;max-width:100%}
+  .toolbar label{min-width:0!important}
+  /* tabel desktop umum: geser di wadahnya, bukan overflow halaman */
+  .tabelDesktop{overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
+  .studentsPage .tabelDesktop,.sarprasMain .tabelDesktop{display:none}
+  .tendikRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .tendikRow>*{min-width:0}
+  .detailRow{grid-template-columns:96px minmax(0,1fr)}
+  .amKartu .studentName{font-size:13.5px}
+  .amKartu .meta{font-size:11.5px}
+  .pkTitle,.pkInfo b{font-size:13.5px}
+}
+@media print{body{font-size:12px}.tabelDesktop{overflow:visible}}
