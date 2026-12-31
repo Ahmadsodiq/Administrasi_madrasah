@@ -412,6 +412,7 @@ export default function DataSiswa() {
                 </th>
                 <th style={{ width: 44 }}>No</th>
                 <th>Siswa</th>
+                <th>NIS</th>
                 <th>NISN</th>
                 <th>Tempat, Tanggal Lahir</th>
                 <th>Kelas</th>
@@ -444,10 +445,10 @@ export default function DataSiswa() {
                           style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "#15803d", font: "inherit", textAlign: "left", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
                           <b>{s.nama_lengkap}</b>
                         </button>
-                        <small>NIS {s.nis || "-"}</small>
                       </div>
                     </div>
                   </td>
+                  <td>{s.nis || "-"}</td>
                   <td>{s.nisn || "-"}</td>
                   <td>{ttl(s.tempat_lahir, s.tanggal_lahir)}{umurDari(s.tanggal_lahir) && (<><br /><small>{umurDari(s.tanggal_lahir)}</small></>)}</td>
                   <td>{s.kelas?.nama_kelas || "Belum diatur"}</td>
