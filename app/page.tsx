@@ -736,7 +736,7 @@ export default function Page() {
       </main>
       {peranMobile && (
         <nav className={tabBawah.length > 5 ? "amBottom padat" : "amBottom"} aria-label="Navigasi bawah">
-          {(() => { const idx = tabBawah.findIndex((t) => !t.tengah && (active === t.ke || (t.ke === "Lainnya" && !diTabBawah.has(active) && active !== "Dashboard" && active !== "Dashboard BK"))); return idx >= 0 ? <span className="liquidBola" style={{ left: `calc(${(idx + 0.5) * (100 / tabBawah.length)}% - 21px)`, ["--bola" as any]: ["#00c853","#00b0ff","#ff4081","#facc15","#d500f9","#00e5ff","#ff6d00"][idx] || "#00c853" }} aria-hidden="true" /> : null; })()}
+          {(() => { const idx = tabBawah.findIndex((t) => !t.tengah && (active === t.ke || (t.ke === "Lainnya" && !diTabBawah.has(active) && active !== "Dashboard" && active !== "Dashboard BK"))); return idx >= 0 ? <span className="liquidBola" style={{ left: `calc(${(idx + 0.5) * (100 / tabBawah.length)}% - 19px)`, ["--bola" as any]: ["#00c853","#00b0ff","#ff4081","#facc15","#d500f9","#00e5ff","#ff6d00"][idx] || "#00c853" }} aria-hidden="true" /> : null; })()}
           {tabBawah.map((t) =>
             t.tengah ? (
               <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} onTouchStart={() => prefetchMenu(t.ke)} aria-label={t.label}>

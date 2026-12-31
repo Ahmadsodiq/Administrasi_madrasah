@@ -1154,3 +1154,7 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 .amBottom .liquidBola{background:var(--bg);box-shadow:none}
 .amBottom .liquidBola::before{box-shadow:5px 5px 0 5px var(--surface)}
 .amBottom .liquidBola::after{box-shadow:-5px 5px 0 5px var(--surface)}
+
+/* Lingkaran liquid sama besar lingkaran tombol tengah (2026-12-31) */
+.amBottom .liquidBola{width:38px;height:38px;top:-12px}
+.amBottom .tabBawah.on svg{transform:translateY(-11px) scale(1.02)}
