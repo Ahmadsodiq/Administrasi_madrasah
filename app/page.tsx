@@ -513,7 +513,7 @@ export default function Page() {
             { label: "Persuratan", icon: FileText, ke: "Persuratan" },
             { label: "Aksi Cepat", icon: Plus, ke: "Data Siswa", tengah: true },
             { label: "Guru", icon: GraduationCap, ke: "Data Guru" },
-            { label: "e-Sarpras", icon: Warehouse, ke: "e-Sarpras" },
+            { label: "BK", icon: HeartHandshake, ke: "BK" },
             { label: "Lainnya", icon: LayoutGrid, ke: "Lainnya" },
           ];
   const diTabBawah = new Set(tabBawah.map((t) => t.ke));
