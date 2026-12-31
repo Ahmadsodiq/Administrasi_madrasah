@@ -1081,3 +1081,6 @@ html.temaKeGelap::view-transition-new(root){
     overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
   .siswaGeser .studentTable.amSembunyiHP>table{width:max-content;min-width:100%}
 }
+
+/* Nama siswa/guru tidak terlalu tebal (2026-12-31) */
+.studentName,.studentName b,.amKartu .isi b{font-weight:500;letter-spacing:.01em}
