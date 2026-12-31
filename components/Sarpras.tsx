@@ -54,6 +54,16 @@ const pesanError = (e: any) =>
   (e?.message ?? String(e)) +
   (/sarpras_/i.test(e?.message ?? "") ? " (jalankan supabase/sarpras.sql sekali di Supabase SQL Editor)" : "");
 
+// Warna pil status mengikuti makna: baik/kembali hijau, ringan/dipinjam
+// kuning, berat/terlambat merah, selain itu biru.
+const pillStatus = (teks?: string | null) => {
+  const t = String(teks ?? "").toLowerCase();
+  if (/baik|kembali|selesai|disetujui|terealisasi/.test(t)) return "statusPill pillBaik";
+  if (/berat|terlambat|tinggi|ditolak|hilang|tidak bisa/.test(t)) return "statusPill pillBerat";
+  if (/ringan|dipinjam|diperbaiki|dilaporkan|sedang|usulan|proses/.test(t)) return "statusPill pillRingan";
+  return "statusPill pillInfo";
+};
+
 function Saklar({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
@@ -839,7 +849,7 @@ function Dashboard({ data, namaBarang, keBagian, aktif }: any) {
             <tbody>
               {perbaikanJalan.slice(0, 8).map((p: any) => (
                 <tr key={p.id}><td>{namaBarang(p)}</td><td>{p.kerusakan}</td>
-                  <td>{tglId(p.tanggal_lapor)}</td><td><span className="statusPill">{p.status}</span></td></tr>
+                  <td>{tglId(p.tanggal_lapor)}</td><td><span className={pillStatus(p.status)}>{p.status}</span></td></tr>
               ))}
             </tbody>
           </table></div>
@@ -1013,7 +1023,7 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
               </td>
               <td>{b.kategori}</td>
               <td>{b.jumlah} {b.satuan}</td>
-              <td><span className="statusPill">{b.kondisi}</span></td>
+              <td><span className={pillStatus(b.kondisi)}>{b.kondisi}</span></td>
               <td>{namaRuangan(b.ruangan_id)}</td>
               <td>{b.sumber_dana ?? "-"}{b.tahun_perolehan ? ` / ${b.tahun_perolehan}` : ""}</td>
               <td><div className="rowActions">
@@ -1037,7 +1047,7 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
                   : <Package size={22} />}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <b>{b.nama}</b> <span className="statusPill">{b.kondisi}</span>
+                <b>{b.nama}</b> <span className={pillStatus(b.kondisi)}>{b.kondisi}</span>
                 <div className="muted" style={{ marginTop: 3 }}>
                   {b.kode_barang ?? "-"}{b.merk_tipe ? ` · ${b.merk_tipe}` : ""} · {b.kategori}<br />
                   {b.jumlah} {b.satuan} · {namaRuangan(b.ruangan_id)}
@@ -1405,7 +1415,7 @@ function Ruangan({ data, load, setMsg }: any) {
               <td>{r.jenis}</td><td>{r.gedung_lantai ?? "-"}</td><td>{r.kapasitas ?? "-"}</td>
               <td>{r.penanggung_jawab ?? "-"}</td>
               <td>{barangDi(r.id).length} item</td>
-              <td><span className="statusPill">{r.kondisi}</span></td>
+              <td><span className={pillStatus(r.kondisi)}>{r.kondisi}</span></td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => setDetail(r)} title="Lihat barang" aria-label={`Barang di ${r.nama}`}><Package size={15} /></button>
                 <button className="editBtn" onClick={() => cetakInventarisRuangan(r)} title="Cetak inventaris ruangan" aria-label={`Cetak inventaris ${r.nama}`}><Printer size={15} /></button>
@@ -1430,7 +1440,7 @@ function Ruangan({ data, load, setMsg }: any) {
               <tbody>
                 {barangDi(detail.id).map((b: any) => (
                   <tr key={b.id}><td>{b.kode_barang ?? "-"}</td><td>{b.nama}</td>
-                    <td>{b.jumlah} {b.satuan}</td><td><span className="statusPill">{b.kondisi}</span></td></tr>
+                    <td>{b.jumlah} {b.satuan}</td><td><span className={pillStatus(b.kondisi)}>{b.kondisi}</span></td></tr>
                 ))}
                 {!barangDi(detail.id).length && <tr><td colSpan={4} className="emptyRow">Belum ada barang di ruangan ini.</td></tr>}
               </tbody>
@@ -1561,7 +1571,7 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
               <td>{p.keperluan ?? "-"}</td>
               <td>{tglId(p.tanggal_pinjam)}</td>
               <td>{tglId(p.rencana_kembali)}</td>
-              <td><span className="statusPill">{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span></td>
+              <td><span className={pillStatus(status(p))}>{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span></td>
               <td><div className="rowActions">
                 {!p.tanggal_kembali && (
                   <button className="editBtn" onClick={() => kembalikan(p)} title="Kembalikan hari ini" aria-label="Kembalikan"><CheckCircle2 size={15} /></button>
@@ -1578,7 +1588,7 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
       <div className="kartuHp">
         {shown.map((p: any) => (
           <div key={p.id} className="kartuItem">
-            <b>{namaBarang(p)}</b> <span className="statusPill">{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span>
+            <b>{namaBarang(p)}</b> <span className={pillStatus(status(p))}>{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span>
             <div className="muted" style={{ marginTop: 4 }}>
               {p.nama_peminjam} · {p.jumlah} unit<br />
               Pinjam {tglId(p.tanggal_pinjam)} · rencana kembali {tglId(p.rencana_kembali)}
@@ -1690,7 +1700,7 @@ function Perbaikan({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang }
             <tr key={p.id}>
               <td><b>{namaBarang(p)}</b></td><td>{p.kerusakan}</td>
               <td>{tglId(p.tanggal_lapor)}</td><td>{p.pelapor ?? "-"}</td>
-              <td><span className="statusPill">{p.status}</span></td><td>{rp(p.biaya)}</td>
+              <td><span className={pillStatus(p.status)}>{p.status}</span></td><td>{rp(p.biaya)}</td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit perbaikan"><Pencil size={15} /></button>
                 <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus perbaikan"><Trash2 size={15} /></button>
@@ -1796,9 +1806,9 @@ function Pengadaan({ data, load, setMsg }: any) {
               <td><b>{p.nama_barang}</b>{p.alasan ? <div className="muted">{p.alasan}</div> : null}</td>
               <td>{p.jumlah} {p.satuan}</td><td>{rp(p.perkiraan_harga)}</td>
               <td>{rp((Number(p.jumlah) || 0) * (Number(p.perkiraan_harga) || 0))}</td>
-              <td><span className="statusPill">{p.prioritas}</span></td>
+              <td><span className={pillStatus(p.prioritas)}>{p.prioritas}</span></td>
               <td>{p.tahun_anggaran ?? "-"}</td>
-              <td><span className="statusPill">{p.status}</span></td>
+              <td><span className={pillStatus(p.status)}>{p.status}</span></td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit pengadaan"><Pencil size={15} /></button>
                 <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus pengadaan"><Trash2 size={15} /></button>
@@ -1888,7 +1898,7 @@ function Penghapusan({ data, load, setMsg, namaBarang }: any) {
           {data.penghapusan.map((p: any) => (
             <tr key={p.id}>
               <td><b>{namaBarang(p)}</b>{p.keterangan ? <div className="muted">{p.keterangan}</div> : null}</td>
-              <td>{p.jumlah}</td><td><span className="statusPill">{p.alasan}</span></td>
+              <td>{p.jumlah}</td><td><span className={pillStatus(p.alasan)}>{p.alasan}</span></td>
               <td>{tglId(p.tanggal_hapus)}</td><td>{p.nomor_berita_acara ?? "-"}</td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit penghapusan"><Pencil size={15} /></button>
