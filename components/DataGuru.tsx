@@ -220,7 +220,7 @@ export default function DataGuru() {
   const persenIsian = Math.round(((DAFTAR_ISIAN.length - kosongIsian.length) / DAFTAR_ISIAN.length) * 100);
 
   return (
-    <section className="studentsPage">
+    <section className="studentsPage siswaGeser">
       <div className="titleRow">
         <div>
           <p className="eyebrow">KEPEGAWAIAN</p>
