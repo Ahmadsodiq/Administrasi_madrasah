@@ -256,7 +256,7 @@ export default function Page() {
       setTheme(next);
     };
     document.documentElement.classList.add("temaHalus", next === "light" ? "temaKeTerang" : "temaKeGelap");
-    window.setTimeout(() => document.documentElement.classList.remove("temaHalus", "temaKeTerang", "temaKeGelap"), 900);
+    window.setTimeout(() => document.documentElement.classList.remove("temaHalus", "temaKeTerang", "temaKeGelap"), 1600);
     const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const vt = (document as any).startViewTransition;
     if (!kurangiGerak && vt) vt.call(document, terapkan);

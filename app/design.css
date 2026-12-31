@@ -1032,9 +1032,9 @@ html.temaHalus button,html.temaHalus .tabBawah,html.temaHalus .sarprasMain{
    ke gelap dari pojok bawah ke pojok atas. */
 ::view-transition-old(root){animation:none}
 html.temaKeTerang::view-transition-new(root){
-  animation:temaSapuTurun .7s cubic-bezier(.22,1,.36,1) both}
+  animation:temaSapuTurun 1.4s cubic-bezier(.22,1,.36,1) both}
 html.temaKeGelap::view-transition-new(root){
-  animation:temaSapuNaik .7s cubic-bezier(.22,1,.36,1) both}
+  animation:temaSapuNaik 1.4s cubic-bezier(.22,1,.36,1) both}
 @keyframes temaSapuTurun{
   from{clip-path:circle(0% at 100% 0)}
   to{clip-path:circle(150% at 100% 0)}}
