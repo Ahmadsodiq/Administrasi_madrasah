@@ -297,7 +297,7 @@ export default function DataSiswa() {
   }
 
   return (
-    <section className="studentsPage">
+    <section className="studentsPage siswaGeser">
       <div className="titleRow">
         <div>
           <p className="eyebrow">KESISWAAN</p>

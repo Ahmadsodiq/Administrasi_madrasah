@@ -1068,3 +1068,11 @@ html.temaKeGelap::view-transition-new(root){
 .amKartu .isi small{display:block;font-size:10.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 .amKartu .isi small.ttlKartu{color:var(--brand-strong);font-weight:600}
 .amKartu .avatar{width:34px;height:34px}
+
+/* Data Siswa HP: tabel geser seperti Buku Induk (2026-12-31) */
+@media (max-width:760px){
+  .siswaGeser .tabelDesktop{display:block;overflow-x:auto;overflow-y:visible;max-width:100%;
+    overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+  .siswaGeser .amKartuList{display:none}
+  .siswaGeser .tabelDesktop table{width:max-content;min-width:100%}
+}
