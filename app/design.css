@@ -1120,3 +1120,15 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 .amBottom.padat button{font-size:9px;gap:1px;padding:4px 1px;min-width:0}
 .amBottom.padat button svg{width:18px;height:18px}
 .amBottom.padat .tengah span{width:40px;height:40px}
+
+/* Navigasi bawah liquid: lingkaran putih meluncur (referensi video 2026-12-31) */
+.amBottom{overflow:visible}
+.amBottom .liquidBola{position:absolute;top:-14px;width:42px;height:42px;border-radius:50%;
+  background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.18),inset 0 0 0 1px var(--line);
+  transition:left .45s cubic-bezier(.34,1.4,.4,1);z-index:0;pointer-events:none}
+.amBottom .liquidBola::before,.amBottom .liquidBola::after{content:"";position:absolute;top:14px;width:16px;height:16px;background:transparent}
+.amBottom .liquidBola::before{left:-15px;border-bottom-right-radius:16px;box-shadow:5px 5px 0 5px var(--surface)}
+.amBottom .liquidBola::after{right:-15px;border-bottom-left-radius:16px;box-shadow:-5px 5px 0 5px var(--surface)}
+.amBottom button{position:relative;z-index:1}
+.amBottom .tabBawah.on svg{transform:translateY(-13px) scale(1.05);transition:transform .45s cubic-bezier(.34,1.4,.4,1)}
+.amBottom .tabBawah svg{transition:transform .3s ease}

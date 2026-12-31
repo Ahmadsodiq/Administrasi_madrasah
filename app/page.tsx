@@ -736,6 +736,7 @@ export default function Page() {
       </main>
       {peranMobile && (
         <nav className={tabBawah.length > 5 ? "amBottom padat" : "amBottom"} aria-label="Navigasi bawah">
+          {(() => { const idx = tabBawah.findIndex((t) => !t.tengah && (active === t.ke || (t.ke === "Lainnya" && !diTabBawah.has(active) && active !== "Dashboard" && active !== "Dashboard BK"))); return idx >= 0 ? <span className="liquidBola" style={{ left: `calc(${(idx + 0.5) * (100 / tabBawah.length)}% - 21px)` }} aria-hidden="true" /> : null; })()}
           {tabBawah.map((t) =>
             t.tengah ? (
               <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} onTouchStart={() => prefetchMenu(t.ke)} aria-label={t.label}>
