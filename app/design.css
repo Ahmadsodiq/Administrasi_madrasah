@@ -1026,3 +1026,18 @@ html.temaHalus button,html.temaHalus .tabBawah,html.temaHalus .sarprasMain{
 .knopTema *{pointer-events:none}
 .knopTema::before{content:"";position:absolute;inset:-9px -6px;border-radius:99px}
 .content>header{position:relative;z-index:30}
+
+/* Ganti tema menyapu diagonal seperti JPZIS (2026-12-31):
+   ke terang dari pojok atas ke pojok bawah,
+   ke gelap dari pojok bawah ke pojok atas. */
+::view-transition-old(root){animation:none}
+html.temaKeTerang::view-transition-new(root){
+  animation:temaSapuTurun .7s cubic-bezier(.22,1,.36,1) both}
+html.temaKeGelap::view-transition-new(root){
+  animation:temaSapuNaik .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes temaSapuTurun{
+  from{clip-path:polygon(0 0,100% 0,100% 0,0 0)}
+  to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+@keyframes temaSapuNaik{
+  from{clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%)}
+  to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
