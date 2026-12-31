@@ -995,3 +995,28 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,texta
     background:#fde68a;color:#92400e;box-shadow:none;border-radius:99px}
   .sarprasMain{padding-bottom:104px}
 }
+
+/* Menu bawah gaya referensi GIF (2026-12-31): ikon aktif dalam lingkaran
+   putih terangkat dengan lekukan halus, perpindahan smooth. */
+@media (max-width:760px){
+  .amBottom .tabBawah svg,.sarprasBottom .tabBawah svg{
+    transition:transform .45s cubic-bezier(.22,1,.36,1),background .35s ease,color .35s ease,box-shadow .35s ease}
+  .amBottom .tabBawah.on svg,.sarprasBottom .tabBawah.on svg{
+    width:46px;height:46px;padding:11px;box-sizing:border-box;border-radius:50%;
+    background:var(--surface);transform:translateY(-16px);
+    box-shadow:0 8px 20px rgba(18,53,36,.22),0 0 0 6px var(--bg)}
+  .sarprasBottom .tabBawah.on{background:transparent;flex:1 1 auto}
+  .sarprasBottom .navUngu.on svg{color:#5b21b6}
+  .sarprasBottom .navPink.on svg{color:#be185d}
+  .sarprasBottom .navKuning.on svg{color:#92400e}
+  .sarprasBottom .navTeal.on svg{color:#0f766e}
+  .amBottom .tabBawah.on,.sarprasBottom .tabBawah.on{transition:color .35s ease}
+}
+/* Saklar tema smooth: warna memudar halus saat terang <-> gelap */
+::view-transition-old(root),::view-transition-new(root){
+  animation-duration:.55s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+html.temaHalus body,html.temaHalus .panel,html.temaHalus .side,html.temaHalus .sarprasSide,
+html.temaHalus .amBottom,html.temaHalus .sarprasBottom,html.temaHalus header,
+html.temaHalus .statCard,html.temaHalus input,html.temaHalus select,html.temaHalus textarea,
+html.temaHalus button,html.temaHalus .tabBawah,html.temaHalus .sarprasMain{
+  transition:background-color .55s ease,color .55s ease,border-color .55s ease,box-shadow .55s ease!important}

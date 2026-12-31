@@ -23,31 +23,27 @@ import {
   Warehouse,
   LayoutGrid,
   Plus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  WifiOff,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import dynamic from "next/dynamic";
 import PengingatPiket from "../components/PengingatPiket";
-import CariGlobal from "../components/CariGlobal";
 import SideNav from "../components/SideNav";
-import KnopTema from "../components/KnopTema";
+import WarnaTema from "../components/WarnaTema";
+import AnalitikDashboard from "../components/AnalitikDashboard";
+import KalenderAgenda from "../components/KalenderAgenda";
 
 // Menu dimuat terpisah saat pertama kali dibuka, supaya muatan awal
 // aplikasi ringan di koneksi yang tidak terlalu bagus.
 const MemuatMenu = () => (
   <section className="panel" style={{ textAlign: "center", padding: "36px 16px" }}>
-    <img className="logoDenyut" src={LOGO_KECIL_URL} alt="" />
+    <img className="logoDenyut" src="/logo.png" alt="" />
     <p className="muted" style={{ margin: "12px 0 0" }}>
       Memuat menu...
     </p>
     <div className="garisMuat"><i /></div>
   </section>
 );
-const AnalitikDashboard = dynamic(() => import("../components/AnalitikDashboard"), { loading: MemuatMenu });
-const KalenderAgenda = dynamic(() => import("../components/KalenderAgenda"), { loading: MemuatMenu });
 const ModulSiswa = dynamic(() => import("../components/ModulSiswa"), { loading: MemuatMenu });
 const ModulBK = dynamic(() => import("../components/ModulBK"), { loading: MemuatMenu });
 const ModulSurat = dynamic(() => import("../components/ModulSurat"), { loading: MemuatMenu });
@@ -63,40 +59,15 @@ const BukuTamu = dynamic(() => import("../components/BukuTamu"), { loading: Memu
 const Sarpras = dynamic(() => import("../components/Sarpras"), { loading: MemuatMenu });
 const DashboardPeran = dynamic(() => import("../components/DashboardPeran"), { loading: MemuatMenu });
 const UltahGuru = dynamic(() => import("../components/UltahGuru"), { loading: MemuatMenu });
-// Prefetch kode menu saat kursor/fokus mendekat (bukan saat hemat data / 2G),
-// supaya pindah menu terasa seketika tanpa membebani muatan awal.
-const PREFETCH: Record<string, () => Promise<unknown>> = {
-  "Data Siswa": () => import("../components/ModulSiswa"),
-  "Data Guru": () => import("../components/DataGuru"),
-  Piket: () => import("../components/Piket"),
-  "Buku Tamu": () => import("../components/BukuTamu"),
-  "Absen Finger": () => import("../components/AbsenFinger"),
-  "Wali Kelas": () => import("../components/WaliKelas"),
-  Ujian: () => import("../components/KartuUjian"),
-  "Rapor ASTS": () => import("../components/RaporAsts"),
-  Ekstrakurikuler: () => import("../components/Ekstrakurikuler"),
-  BK: () => import("../components/ModulBK"),
-  Persuratan: () => import("../components/ModulSurat"),
-  "Nomor & Klasifikasi": () => import("../components/PengaturanSurat"),
-  "e-Sarpras": () => import("../components/Sarpras"),
-};
-const sudahPrefetch = new Set<string>();
-function prefetchMenu(nama: string) {
-  if (sudahPrefetch.has(nama) || !PREFETCH[nama]) return;
-  const koneksi = (navigator as any).connection;
-  if (koneksi?.saveData || /2g/.test(koneksi?.effectiveType ?? "")) return;
-  sudahPrefetch.add(nama);
-  PREFETCH[nama]().catch(() => sudahPrefetch.delete(nama));
-}
 import { muatKepala } from "../lib/kepala";
 import { sc } from "../lib/teks";
-import { LOGO_KECIL_URL } from "../lib/identitas";
+import { LOGO_URL } from "../lib/identitas";
 import { Button } from "../components/arc/button/button";
 import { Input } from "../components/arc/input/input";
 import { PasswordField } from "../components/arc/password-field/password-field";
 import { Alert } from "../components/arc/alert/alert";
 import { Avatar } from "../components/arc/avatar/avatar";
-type Theme = "light" | "dark";
+import { ThemeSwitch, type Theme } from "../components/arc/theme-switch/theme-switch";
 
 const db = supabase();
 
@@ -152,23 +123,6 @@ const bkNav = [
   ["Dokumen BK", FileText],
 ] as const;
 
-// Angka dashboard berhitung naik 700ms, berakhir persis pada data (ide Magic UI, dibuat ulang ringan).
-function AngkaNaik({ nilai }: { nilai: number }) {
-  const [tampil, setTampil] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setTampil(nilai); return; }
-    let raf = 0; const mulai = performance.now();
-    const langkah = (t: number) => {
-      const k = Math.min(1, (t - mulai) / 700);
-      setTampil(Math.round(nilai * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(langkah);
-    };
-    raf = requestAnimationFrame(langkah);
-    return () => cancelAnimationFrame(raf);
-  }, [nilai]);
-  return <>{tampil.toLocaleString("id-ID")}</>;
-}
-
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -178,16 +132,6 @@ export default function Page() {
   const [profileError, setProfileError] = useState("");
   const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
-  const [lipat, setLipat] = useState(false);
-  const [offline, setOffline] = useState(false);
-  useEffect(() => {
-    try { setLipat(localStorage.getItem("am-sidebar-lipat") === "1"); } catch {}
-    const cek = () => setOffline(!navigator.onLine);
-    cek();
-    window.addEventListener("online", cek);
-    window.addEventListener("offline", cek);
-    return () => { window.removeEventListener("online", cek); window.removeEventListener("offline", cek); };
-  }, []);
   const [masuk, setMasuk] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [email, setEmail] = useState("");
@@ -255,6 +199,8 @@ export default function Page() {
       } catch {}
       setTheme(next);
     };
+    document.documentElement.classList.add("temaHalus");
+    window.setTimeout(() => document.documentElement.classList.remove("temaHalus"), 700);
     const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const vt = (document as any).startViewTransition;
     if (!kurangiGerak && vt) vt.call(document, terapkan);
@@ -329,10 +275,7 @@ export default function Page() {
     };
   }, [userId]);
 
-  // 3. Statistik: angka terakhir tampil dulu (sinyal lemah), lalu diperbarui.
-  useEffect(() => {
-    try { const c = localStorage.getItem("am-counts"); if (c) setCounts(JSON.parse(c)); } catch {}
-  }, []);
+  // 3. Statistik
   useEffect(() => {
     if (!profile) return;
     Promise.all([
@@ -340,16 +283,14 @@ export default function Page() {
       db.from("absensi_siswa").select("*", { count: "exact", head: true }),
       db.from("pelanggaran_siswa").select("*", { count: "exact", head: true }),
       db.from("layanan_bk").select("*", { count: "exact", head: true }),
-    ]).then((r) => {
-      const baru = {
+    ]).then((r) =>
+      setCounts({
         siswa: r[0].count || 0,
         absen: r[1].count || 0,
         pelanggaran: r[2].count || 0,
         layanan: r[3].count || 0,
-      };
-      setCounts(baru);
-      try { localStorage.setItem("am-counts", JSON.stringify(baru)); } catch {}
-    });
+      })
+    );
   }, [profile]);
 
   async function login(e: React.FormEvent) {
@@ -392,7 +333,7 @@ export default function Page() {
           <div className="loginHead">
             <span className="logo logoImg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LOGO_KECIL_URL} alt="Logo madrasah" />
+              <img src={LOGO_URL} alt="Logo madrasah" />
             </span>
             <h1>Masuk ke Administrasi Madrasah</h1>
             <p className="muted">Kelola administrasi dan layanan BK dalam satu tempat.</p>
@@ -475,9 +416,9 @@ export default function Page() {
   const isWali = peranEfektif === "wali_kelas";
   const nav = isBK ? bkNav : isSarpras ? sarprasNav : isPiket ? piketNav : isWali ? waliNav : adminNav;
   const isKepala = peranEfektif === "kepala_madrasah";
-  // Navigasi bawah HP untuk semua peran, termasuk admin/TU (2026-12-31).
-  const isAdminTu = peranEfektif === "admin" || peranEfektif === "tu";
-  const peranMobile = isPiket || isWali || isBK || isKepala || isAdminTu;
+  // Navigasi bawah HP untuk piket, wali kelas, BK, dan kepala madrasah.
+  // Admin/TU menyusul setelah hasilnya dinilai.
+  const peranMobile = isPiket || isWali || isBK || isKepala;
   const tabBawah: { label: string; icon: any; ke: string; tengah?: boolean }[] = isPiket
     ? [
         { label: "Dashboard", icon: Home, ke: "Dashboard" },
@@ -543,13 +484,29 @@ export default function Page() {
   }
 
   return (
-    <div className={`${peranMobile ? "shell shellMobile" : "shell"}${lipat ? " shellLipat" : ""}`}>
+    <div className={peranMobile ? "shell shellMobile" : "shell"}>
+      <style>{`
+.amBottom{display:none}
+.amMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.amMenuGrid button{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(20,40,25,.08);cursor:pointer;color:var(--foreground)}
+@media (max-width:760px){
+.shellMobile .content{padding-bottom:104px}
+.shellMobile .content>header{background:#14532d;color:#fff;border-radius:0 0 18px 18px;padding:14px 16px;margin:-12px -12px 14px}
+.shellMobile .content>header h1{color:#fff;font-size:17px}
+.shellMobile .hamb{display:none}
+.amBottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--border);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+.amBottom .tabBawah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;box-shadow:none}
+.amBottom .tabBawah.on{color:#14532d}
+.amBottom .tengah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:700;color:#14532d;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;box-shadow:none}
+.amBottom .tengah span{display:grid;place-items:center;width:56px;height:56px;margin-top:-32px;border-radius:50%;background:#facc15;color:#111827;border:5px solid var(--background);box-shadow:0 8px 18px rgba(0,0,0,.18)}
+}
+`}</style>
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={open ? "side open" : "side"} aria-label="Menu utama">
         <div className="sideBrand">
           <span className="logo logoImg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LOGO_KECIL_URL} alt="Logo madrasah" />
+              <img src={LOGO_URL} alt="Logo madrasah" />
             </span>
           <div>
             <b>Admin madrasah</b>
@@ -563,8 +520,6 @@ export default function Page() {
         <SideNav
           items={nav}
           active={active}
-          collapsed={lipat}
-          onPrefetch={prefetchMenu}
           onSelect={(n) => {
             setActive(n);
             setOpen(false);
@@ -589,32 +544,14 @@ export default function Page() {
             <Menu size={20} strokeWidth={1.75} />
           </button>
           <h1>{labelHalaman}</h1>
-          <CariGlobal
-            menu={nav.map((n) => n[0])}
-            bolehData={["admin", "kepala_madrasah", "tu"].includes(peranEfektif ?? "")}
-            keBagian={setActive}
-          />
-          <button
-            className="lipatBtn"
-            onClick={() => setLipat((v) => { try { localStorage.setItem("am-sidebar-lipat", v ? "0" : "1"); } catch {} return !v; })}
-            aria-label={lipat ? "Lebarkan menu samping" : "Lipat menu samping"}
-            title={lipat ? "Lebarkan menu" : "Lipat menu"}
-          >
-            {lipat ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-          </button>
-          <KnopTema theme={theme} onToggle={gantiTema} />
+          <WarnaTema />
+          <ThemeSwitch theme={theme} iconOnly variant="rise" onThemeChange={gantiTema} />
         </header>
 
         {samaran && (
           <div style={{ display: "flex", gap: 10, alignItems: "center", background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", borderRadius: 14, padding: "10px 14px", marginBottom: 12, fontSize: 13.5 }}>
             <span style={{ flex: 1 }}>Mode lihat sebagai wali kelas <b>{samaran.kelas} · {samaran.nama}</b>. Sesi tetap akun adminmu.</span>
             <button onClick={() => { setSamaran(null); setActive("Wali Kelas"); }} style={{ padding: "8px 12px", borderRadius: 10, fontWeight: 700 }}>Keluar mode</button>
-          </div>
-        )}
-        {offline && (
-          <div className="amOffline" role="status">
-            <WifiOff size={18} aria-hidden="true" />
-            <span>Sedang offline. Data terakhir yang tampil tetap bisa dibaca; perubahan baru tersimpan setelah sinyal kembali.</span>
           </div>
         )}
         {["admin", "kepala_madrasah", "tu", "piket"].includes(profile.role ?? "") && !samaran && <PengingatPiket />}
@@ -660,7 +597,7 @@ export default function Page() {
         {bungkus(
           "Dashboard",
           isDashboard,
-          ["piket","wali_kelas","bk"].includes(peranEfektif ?? "") ? (
+          peranMobile ? (
             <DashboardPeran role={peranEfektif ?? ""} nama={samaran?.nama || profile.nama_lengkap || ""} keBagian={setActive} />
           ) : (
             <>
@@ -681,12 +618,20 @@ export default function Page() {
                     </span>
                     <div>
                       <small>{x.label}</small>
-                      <strong><AngkaNaik nilai={x.value} /></strong>
+                      <strong>{x.value.toLocaleString("id-ID")}</strong>
                       <em>{x.context}</em>
                     </div>
                   </article>
                 ))}
               </section>
+
+              <style>{`
+.dashBawah { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 951px) and (min-height: 560px) {
+  .dashBawah { grid-row: 3; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+  .dashBawah > .dashAnalitik { grid-column: 1 / span 3; min-height: 0; overflow-y: auto; }
+  .dashBawah > .dashKalender { grid-column: 4; min-height: 0; overflow-y: auto; }
+}`}</style>
               <UltahGuru keBagian={setActive} />
               <div className="dashBawah">
                 <div className="dashAnalitik">
@@ -730,7 +675,7 @@ export default function Page() {
         <nav className="amBottom" aria-label="Navigasi bawah">
           {tabBawah.map((t) =>
             t.tengah ? (
-              <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} onTouchStart={() => prefetchMenu(t.ke)} aria-label={t.label}>
+              <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} aria-label={t.label}>
                 <span><Plus size={26} /></span>{t.label}
               </button>
             ) : (
