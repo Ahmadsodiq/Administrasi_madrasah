@@ -1104,3 +1104,10 @@ html[data-theme="dark"] .statusPill.nonMuqim{background:rgba(249,115,22,.18);col
 input,select,textarea,button{font-family:var(--font)}
 input,select,textarea{font-weight:400;letter-spacing:.01em}
 .field label,label{font-weight:500}
+
+/* Tabel desktop bisa digeser menyamping (2026-12-31) */
+div.studentTable{overflow-x:auto!important;overflow-y:visible;max-width:100%}
+div.studentTable>table{width:max-content;min-width:100%}
+div.studentTable>table th,div.studentTable>table td{white-space:nowrap}
+div.studentTable>table td .studentName{white-space:nowrap}
+@media print{div.studentTable{overflow:visible!important}div.studentTable>table{width:100%}div.studentTable>table th,div.studentTable>table td{white-space:normal}}
