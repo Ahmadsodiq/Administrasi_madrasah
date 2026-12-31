@@ -524,6 +524,7 @@ export default function DataGuru() {
                   <b>{nm(r)}</b>
                 </button>
                 <small>{r.jabatan || "-"} · {r.mata_pelajaran || "-"} <span className="statusMini">{r.status_kepegawaian || "-"}</span></small>
+                <small className="ttlKartu">{(r.tempat_lahir ? `${r.tempat_lahir}, ` : "") + tglBulan(r.tanggal_lahir)}{umurDari(r.tanggal_lahir) ? ` · ${umurDari(r.tanggal_lahir)}` : ""}</small>
               </div>
               <div className="aksi">
                 <button className="editBtn" onClick={() => openEdit(r)} title="Edit" aria-label={`Edit ${nm(r)}`}><Pencil size={15} /></button>

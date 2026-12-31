@@ -498,6 +498,7 @@ export default function DataSiswa() {
                   <b>{s.nama_lengkap}</b>
                 </button>
                 <small>{s.kelas?.nama_kelas || "Belum diatur"} · NIS {s.nis || "-"} <span className="statusMini">{s.status_siswa}</span></small>
+                <small className="ttlKartu">{ttl(s.tempat_lahir, s.tanggal_lahir)}{umurDari(s.tanggal_lahir) ? ` · ${umurDari(s.tanggal_lahir)}` : ""}</small>
               </div>
               <div className="aksi">
                 <button className="editBtn" onClick={() => openEdit(s)} title="Edit" aria-label={`Edit ${s.nama_lengkap}`}><Pencil size={15} /></button>
