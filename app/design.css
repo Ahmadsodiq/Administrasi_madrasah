@@ -1057,3 +1057,7 @@ html.temaKeGelap::view-transition-new(root){
   .sarprasBottom .tabBawah:nth-child(5) svg{color:#00e5ff}
   .amBottom .tabBawah.on,.sarprasBottom .tabBawah.on{filter:drop-shadow(0 0 6px currentColor)}
 }
+
+/* Label tengah donat kehadiran tetap di dalam donat (2026-12-31) */
+.donutWrap{position:relative;width:fit-content;max-width:100%}
+.donutCenter{pointer-events:none}
