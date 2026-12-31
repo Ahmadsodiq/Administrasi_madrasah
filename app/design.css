@@ -476,6 +476,18 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .pk.t-info{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
 .pk.t-warn{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
 .pk.t-vio{background:var(--violet-soft);border-color:var(--violet);color:var(--violet)}
+.pk.on{color:#fff}
+.pk.on.t-ok{background:var(--brand);border-color:var(--brand)}
+.pk.on.t-bad{background:var(--red);border-color:var(--red)}
+.pk.on.t-info{background:var(--blue);border-color:var(--blue)}
+.pk.on.t-warn{background:var(--amber);border-color:var(--amber)}
+.pk.on.t-vio{background:var(--violet);border-color:var(--violet)}
+.pkInfo b{display:block;font-size:12.5px;color:var(--ink);line-height:1.3}
+.pkInfo span{display:block}
+.pkTime b{display:block;color:var(--ink)}
+.pkTime span{display:block}
+.pkNote{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pkNote input,.pkNote select{min-width:0}
 .piketBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sumRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sum{font-size:12px;color:var(--muted)}
@@ -736,4 +748,44 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
   .studentPanel{padding:10px}
   .toolbar .recess{flex:1 1 110px}
   .toolbar select{flex:0 1 126px;min-width:0}
+}
+
+/* ---------- kartu status HP: bertumpuk, tombol sejajar penuh ----------
+   Perbaikan screenshot piket guru 2026-12-31: baris flex lama membuat
+   6 tombol status keluar kanan dan tidak bisa diketuk. Di HP kartu
+   bertumpuk: jam+kelas, nama, mapel, lalu status satu baris penuh. */
+@media (max-width:760px){
+  .pkRow{flex-wrap:wrap;align-items:stretch;gap:6px 8px;padding:9px 10px}
+  .pkTime{order:1;flex:1 1 auto;min-width:0;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+  .pkTime b{display:inline;font-size:11px}
+  .pkTime span{display:inline}
+  .pkInfo{order:2;flex:1 1 100%;min-width:0}
+  .pkInfo b{font-size:13px}
+  .pkInfo span{font-size:11px;line-height:1.35}
+  .pkStatus{order:3;flex:1 1 100%;margin-left:0;display:grid;grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);gap:4px}
+  .pkStatus .pk{justify-content:center;padding:4px 2px;font-size:10.5px;letter-spacing:-.2px;
+    min-height:44px;white-space:nowrap;overflow:hidden}
+  .pkNote{order:4;flex:1 1 100%}
+  .pkNote input[type="time"]{flex:0 0 104px}
+  .pkNote input:not([type="time"]),.pkNote select{flex:1 1 120px}
+  .pkNote .linkBtn{flex:1 1 100%;text-align:left;min-height:36px}
+  /* chip saring kecil satu baris geser di dalam wadahnya */
+  .rombelFilter{gap:4px}
+  .rombelFilter button,.chip{min-height:36px;padding:4px 9px;font-size:11.5px;white-space:nowrap;flex:0 0 auto}
+  /* setoran wali kelas & absensi BK: status sejajar satu baris rapat */
+  .absTabel,.wkTabel{table-layout:fixed;width:100%}
+  .absTabel th:first-child,.wkTabel th:first-child{width:26px}
+  .absTabel th:nth-child(2),.wkTabel th:nth-child(2){width:34%}
+  .absTabel td,.wkTabel td{min-width:0;overflow:hidden}
+  .absTabel td b,.wkTabel td b{display:block;overflow-wrap:anywhere}
+  .absTabel .segGroup,.wkTabel .segGroup{display:grid;grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);gap:4px;width:100%}
+  .absTabel .seg,.wkTabel .seg{justify-content:center;padding:4px 2px;font-size:11px;
+    min-height:44px;white-space:nowrap;overflow:hidden}
+  .absTabel .seg.on,.wkTabel .seg.on,.absTabel .seg.active,.wkTabel .seg.active{
+    background:var(--brand);color:#fff;border-color:var(--brand)}
+  .absTabel .seg.on.Alpa,.wkTabel .seg.on.Alpa{background:var(--red);border-color:var(--red)}
+  .absTabel .seg.on.Izin,.wkTabel .seg.on.Izin{background:var(--blue);border-color:var(--blue)}
+  .absTabel .seg.on.Sakit,.wkTabel .seg.on.Sakit{background:var(--amber);border-color:var(--amber)}
 }
