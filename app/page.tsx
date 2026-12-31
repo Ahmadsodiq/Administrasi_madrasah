@@ -510,8 +510,10 @@ export default function Page() {
         : [
             { label: "Dashboard", icon: Home, ke: "Dashboard" },
             { label: "Siswa", icon: Users, ke: "Data Siswa" },
+            { label: "Persuratan", icon: FileText, ke: "Persuratan" },
             { label: "Aksi Cepat", icon: Plus, ke: "Data Siswa", tengah: true },
             { label: "Guru", icon: GraduationCap, ke: "Data Guru" },
+            { label: "e-Sarpras", icon: Warehouse, ke: "e-Sarpras" },
             { label: "Lainnya", icon: LayoutGrid, ke: "Lainnya" },
           ];
   const diTabBawah = new Set(tabBawah.map((t) => t.ke));
@@ -733,7 +735,7 @@ export default function Page() {
         )}
       </main>
       {peranMobile && (
-        <nav className="amBottom" aria-label="Navigasi bawah">
+        <nav className={tabBawah.length > 5 ? "amBottom padat" : "amBottom"} aria-label="Navigasi bawah">
           {tabBawah.map((t) =>
             t.tengah ? (
               <button key={t.label} className="tengah" onClick={() => setActive(t.ke)} onTouchStart={() => prefetchMenu(t.ke)} aria-label={t.label}>

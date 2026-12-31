@@ -1115,3 +1115,8 @@ div.studentTable>table td .studentName{white-space:nowrap}
 /* Rantai lebar tabel geser desktop (2026-12-31): panel tidak ikut melebar */
 .studentsPage,.studentPanel,.view{min-width:0;max-width:100%}
 div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
+
+/* Navigasi bawah 7 tombol kecil (2026-12-31) */
+.amBottom.padat button{font-size:9px;gap:1px;padding:4px 1px;min-width:0}
+.amBottom.padat button svg{width:18px;height:18px}
+.amBottom.padat .tengah span{width:40px;height:40px}
