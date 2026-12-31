@@ -247,7 +247,11 @@ export default function Page() {
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
   }, []);
 
-  function gantiTema(next: Theme) {
+  function gantiTema(_next: Theme) {
+    // Hitung dari keadaan layar saat ini agar satu klik selalu berubah,
+    // tidak bergantung pada state yang mungkin belum sinkron.
+    const sekarang: Theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const next: Theme = sekarang === "dark" ? "light" : "dark";
     const terapkan = () => {
       document.documentElement.setAttribute("data-theme", next);
       try {
