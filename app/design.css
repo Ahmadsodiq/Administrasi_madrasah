@@ -1084,3 +1084,14 @@ html.temaKeGelap::view-transition-new(root){
 
 /* Nama siswa/guru tidak terlalu tebal (2026-12-31) */
 .studentName,.studentName b,.amKartu .isi b{font-weight:500;letter-spacing:.01em}
+
+/* Gaya Linear untuk tabel data (2026-12-31): padat, angka tabular,
+   kepala menempel, zebra sangat tipis, garis hemat. */
+div.studentTable>table,table{font-variant-numeric:tabular-nums}
+div.studentTable>table th{font-size:10px;letter-spacing:.06em;padding:6px 10px;
+  background:var(--surface);border-bottom:1px solid var(--line);color:var(--muted)}
+div.studentTable>table td{padding:6px 10px;line-height:1.4;height:32px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+div.studentTable>table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
+div.studentTable>table tbody tr:hover td{background:var(--brand-softer)}
+div.studentTable{scrollbar-width:thin}
+.statusPill{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:600}
