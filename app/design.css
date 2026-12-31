@@ -1132,3 +1132,10 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 .amBottom button{position:relative;z-index:1}
 .amBottom .tabBawah.on svg{transform:translateY(-13px) scale(1.05);transition:transform .45s cubic-bezier(.34,1.4,.4,1)}
 .amBottom .tabBawah svg{transition:transform .3s ease}
+
+/* Liquid lebih cair: luncuran pegas + ikon/label ikut bergerak (2026-12-31) */
+.amBottom .liquidBola{transition:left .62s cubic-bezier(.22,1.25,.32,1)}
+.amBottom .tabBawah svg{transition:transform .55s cubic-bezier(.22,1.25,.32,1),color .3s ease}
+.amBottom .tabBawah{transition:color .3s ease,transform .55s cubic-bezier(.22,1.25,.32,1)}
+.amBottom .tabBawah.on{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){.amBottom .liquidBola,.amBottom .tabBawah,.amBottom .tabBawah svg{transition:none}}
