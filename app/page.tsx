@@ -660,7 +660,7 @@ export default function Page() {
         {bungkus(
           "Dashboard",
           isDashboard,
-          peranMobile ? (
+          ["piket","wali_kelas","bk"].includes(peranEfektif ?? "") ? (
             <DashboardPeran role={peranEfektif ?? ""} nama={samaran?.nama || profile.nama_lengkap || ""} keBagian={setActive} />
           ) : (
             <>
