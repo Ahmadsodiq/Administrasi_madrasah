@@ -54,16 +54,6 @@ const pesanError = (e: any) =>
   (e?.message ?? String(e)) +
   (/sarpras_/i.test(e?.message ?? "") ? " (jalankan supabase/sarpras.sql sekali di Supabase SQL Editor)" : "");
 
-// Warna pil status mengikuti makna: baik/kembali hijau, ringan/dipinjam
-// kuning, berat/terlambat merah, selain itu biru.
-const pillStatus = (teks?: string | null) => {
-  const t = String(teks ?? "").toLowerCase();
-  if (/baik|kembali|selesai|disetujui|terealisasi/.test(t)) return "statusPill pillBaik";
-  if (/berat|terlambat|tinggi|ditolak|hilang|tidak bisa/.test(t)) return "statusPill pillBerat";
-  if (/ringan|dipinjam|diperbaiki|dilaporkan|sedang|usulan|proses/.test(t)) return "statusPill pillRingan";
-  return "statusPill pillInfo";
-};
-
 function Saklar({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
@@ -189,7 +179,115 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 
   return (
     <div className="sarprasPage" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
-      {menuOpen && <div className="sarprasScrim open" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      <style>{`
+.sarprasPage{display:flex;min-height:100vh}
+.sarprasSide{position:fixed;inset:0 auto 0 0;width:248px;z-index:40;display:flex;flex-direction:column;gap:4px;padding:16px 12px;background:var(--surface);border-right:1px solid var(--border);transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto;box-sizing:border-box}
+.sarprasSide.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+.sarprasScrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.4)}
+.sarprasBrand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px}
+.sarprasBrand h1{margin:0;font-size:16px;line-height:1.25}
+.sarprasBrand p{margin:0;font-size:12px}
+.sarprasNav{display:flex;flex-direction:column;gap:4px}
+.sarprasNav button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:11px 14px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasNav button svg{flex:none;width:20px}
+.sarprasSideFoot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:14px}
+.sarprasSideFoot button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:11px 14px;font-size:14px;border-radius:12px;text-align:left}
+.sarprasSideFoot button svg{flex:none;width:20px}
+.sarprasKolom{flex:1;min-width:0;display:flex;flex-direction:column}
+.sarprasTop{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:30}
+.sarprasTop h2{margin:0;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sarprasPage .sarprasMain{padding:12px;max-width:1200px;margin:0 auto;width:100%;box-sizing:border-box}
+.sarprasPage .sarprasKartu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sarprasPage .sarprasCard{padding:12px;margin:0;text-align:left}
+.sarprasPage .sarprasCard .lbl{margin:0;font-size:12.5px}
+.sarprasPage .sarprasCard .nil{margin:3px 0;font-size:19px;font-weight:700;line-height:1.2}
+.sarprasPage .sarprasCard .sub{margin:0;font-size:12px}
+".sarprasPage .panel{padding:14px;max-width:100%;box-sizing:border-box;overflow:hidden}
+.sarprasPage .panelHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sarprasPage .panelHead h2{flex:1 1 auto;min-width:0;margin:0}
+@media (max-width:760px){
+.sarprasPage .panelHead{flex-direction:column;align-items:stretch}
+.sarprasPage .panelHead h2{flex:none}
+.sarprasPage .panelHead .rowActions{justify-content:flex-start}
+}
+.sarprasPage .rowActions{display:flex;flex-wrap:wrap;gap:6px}
+.sarprasPage .rowActions button{padding:8px 11px;font-size:13px}
+.sarprasPage .toolbar{display:flex;flex-wrap:wrap}
+.sarprasPage .toolbar label{flex:1 1 150px;min-width:0}
+.sarprasPage .toolbar input,.sarprasPage .toolbar select{width:100%;box-sizing:border-box}
+.sarprasPage .studentTable{overflow-x:auto;max-width:100%}
+.sarprasPage .formGrid input,.sarprasPage .formGrid select,.sarprasPage .formGrid textarea{width:100%;box-sizing:border-box}
+.sarprasPage .toolbar{gap:8px}
+.sarprasPage .toolbar button,.sarprasPage .toolbar label.secondary{padding:8px 12px;font-size:13px}
+.sarprasPage table{font-size:13.5px}
+@media (max-width:760px){
+.sarprasPage{font-size:14px}
+.sarprasTop h2{font-size:17px}
+.sarprasPage .panel{border-radius:16px;padding:12px;box-shadow:0 1px 4px rgba(20,40,25,.08)}
+.sarprasPage .panelHead h2{font-size:16px}
+.sarprasPage h3{font-size:15px}
+.sarprasSide{width:232px;padding:12px 10px}
+.sarprasBrand h1{font-size:15px}
+.sarprasNav button{min-height:44px;padding:9px 12px;font-size:13.5px;border-radius:10px;box-shadow:none}
+.sarprasNav button.primary{background:#14532d;color:#fff;box-shadow:none}
+.sarprasSideFoot button{min-height:44px;padding:9px 12px;font-size:13.5px;border-radius:10px;box-shadow:none}
+.sarprasPage .rowActions button{padding:7px 10px;font-size:12.5px;border-radius:10px;box-shadow:none}
+.sarprasPage .toolbar{gap:6px}
+.sarprasPage .toolbar>button{padding:6px 12px;font-size:12.5px;border-radius:999px;box-shadow:none;min-height:34px}
+.sarprasPage .toolbar>button.primary{background:#14532d;color:#fff}
+.sarprasPage .sumChip{font-size:12px;padding:5px 10px}
+.sarprasPage table{font-size:13px}
+.sarprasPage th,.sarprasPage td{padding:8px 8px}
+.sarprasPage input,.sarprasPage select,.sarprasPage textarea{font-size:14px}
+.sarprasPage .sarprasCard{border-radius:14px;box-shadow:0 1px 4px rgba(20,40,25,.08)}
+}
+.sarprasBottom{display:none}
+.sarprasHero{background:linear-gradient(135deg,#14532d,#1d7a44 60%,#2f9e5f);color:#fff;border-radius:20px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.sarprasHero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;background:rgba(250,204,21,.22)}
+.sarprasHero .sapa{margin:0;font-size:13px;opacity:.9}
+.sarprasHero .nilaiAset{margin:4px 0 2px;font-size:27px;font-weight:800;line-height:1.15}
+.sarprasHero .subHero{margin:0;font-size:12.5px;opacity:.9}
+.sarprasHero .barBaik{height:9px;border-radius:999px;background:rgba(255,255,255,.28);overflow:hidden;margin:14px 0 6px;position:relative;z-index:1}
+.sarprasHero .barBaik i{display:block;height:100%;background:#facc15;border-radius:999px;transition:width .4s}
+.sarprasHero .ketBar{display:flex;justify-content:space-between;font-size:12px;opacity:.95;position:relative;z-index:1}
+.sarprasCard .ikonKartu{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:8px}
+.sarprasBaris{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.sarprasBaris:last-child{border-bottom:0}
+.sarprasBatang{height:8px;border-radius:999px;background:var(--surface-muted);overflow:hidden;flex:1}
+.sarprasBatang i{display:block;height:100%;background:#1d7a44;border-radius:999px}
+.sarprasPage .kartuHp{display:none}
+.sarprasMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sarprasMenuGrid button{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(20,40,25,.08);cursor:pointer;color:var(--foreground)}
+@media (max-width:760px){
+.sarprasTop{background:#14532d;color:#fff;border-bottom:none}
+.sarprasTop h2{color:#fff}
+.sarprasTop .hambSarpras{display:none}
+.sarprasTop .scanAtas{display:none}
+.sarprasTop .iconBtn{color:#fff}
+.sarprasMain{padding-bottom:104px !important}
+.sarprasBottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--border);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+.sarprasBottom .tabBawah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;box-shadow:none}
+.sarprasBottom .tabBawah.on{color:#14532d}
+.sarprasBottom .scanTengah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:700;color:#14532d;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;box-shadow:none}
+.sarprasBottom .scanTengah span{display:grid;place-items:center;width:56px;height:56px;margin-top:-32px;border-radius:50%;background:#facc15;color:#111827;border:5px solid var(--background);box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.sarprasPage .tabelDesktop{display:none}
+.sarprasPage .kartuHp{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.sarprasPage .kartuItem{border:1px solid var(--border);border-radius:14px;padding:11px;background:var(--surface)}
+.sarprasPage .kartuItem .kepala{display:flex;gap:11px;align-items:flex-start}
+.sarprasPage .kartuItem .jempol{width:48px;height:48px;border-radius:12px;background:#dcfce7;display:grid;place-items:center;flex:none;overflow:hidden}
+.sarprasPage .kartuItem .jempol img{width:100%;height:100%;object-fit:cover}
+}
+@media (min-width:900px){
+.sarprasSide{position:sticky;top:0;height:100vh;transform:none;box-shadow:none;flex:none}
+.sarprasScrim{display:none}
+.sarprasTop .hambSarpras{display:none}
+.sarprasPage .sarprasMain{padding:18px}
+.sarprasPage .sarprasKartu{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.sarprasPage .sarprasCard{padding:16px}
+.sarprasPage .sarprasCard .nil{font-size:22px}
+}
+`}</style>
+      {menuOpen && <div className="sarprasScrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside className={menuOpen ? "sarprasSide open" : "sarprasSide"} aria-label="Menu e-Sarpras">
         <div className="sarprasBrand">
           <Warehouse size={26} aria-hidden style={{ flex: "none" }} />
@@ -298,11 +396,11 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
       </main>
       </div>
       <nav className="sarprasBottom" aria-label="Navigasi bawah e-Sarpras">
-        <button className={bagian === "dashboard" ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("dashboard")}><LayoutDashboard size={21} />Dashboard</button>
-        <button className={bagian === "inventaris" ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("inventaris")}><Package size={21} />Inventaris</button>
-        <button className="scanTengah" onClick={() => { setScanMode("detail"); setScanOpen(true); }} aria-label="Scan QR barang"><span><ScanLine size={24} /></span>Scan QR</button>
-        <button className={bagian === "peminjaman" ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("peminjaman")}><ArrowLeftRight size={21} />Peminjaman</button>
-        <button className={bagian === "lainnya" || !["dashboard", "inventaris", "peminjaman"].includes(bagian) ? "tabBawah on" : "tabBawah"} onClick={() => pilihBagian("lainnya")}><LayoutGrid size={21} />Lainnya</button>
+        <button className={bagian === "dashboard" ? "tabBawah on navUngu" : "tabBawah navUngu"} onClick={() => pilihBagian("dashboard")}><LayoutDashboard size={21} /><span className="lblNav">Dashboard</span></button>
+        <button className={bagian === "inventaris" ? "tabBawah on navPink" : "tabBawah navPink"} onClick={() => pilihBagian("inventaris")}><Package size={21} /><span className="lblNav">Inventaris</span></button>
+        <button className="scanTengah" onClick={() => { setScanMode("detail"); setScanOpen(true); }} aria-label="Scan QR barang"><span><ScanLine size={24} /></span><span className="lblNav">Scan QR</span></button>
+        <button className={bagian === "peminjaman" ? "tabBawah on navKuning" : "tabBawah navKuning"} onClick={() => pilihBagian("peminjaman")}><ArrowLeftRight size={21} /><span className="lblNav">Peminjaman</span></button>
+        <button className={bagian === "lainnya" || !["dashboard", "inventaris", "peminjaman"].includes(bagian) ? "tabBawah on navTeal" : "tabBawah navTeal"} onClick={() => pilihBagian("lainnya")}><LayoutGrid size={21} /><span className="lblNav">Lainnya</span></button>
       </nav>
       {scanOpen && (
         <ScanQr data={data} namaRuangan={namaRuangan} mode={scanMode} load={load} setMsg={setMsg}
@@ -849,7 +947,7 @@ function Dashboard({ data, namaBarang, keBagian, aktif }: any) {
             <tbody>
               {perbaikanJalan.slice(0, 8).map((p: any) => (
                 <tr key={p.id}><td>{namaBarang(p)}</td><td>{p.kerusakan}</td>
-                  <td>{tglId(p.tanggal_lapor)}</td><td><span className={pillStatus(p.status)}>{p.status}</span></td></tr>
+                  <td>{tglId(p.tanggal_lapor)}</td><td><span className="statusPill">{p.status}</span></td></tr>
               ))}
             </tbody>
           </table></div>
@@ -1023,7 +1121,7 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
               </td>
               <td>{b.kategori}</td>
               <td>{b.jumlah} {b.satuan}</td>
-              <td><span className={pillStatus(b.kondisi)}>{b.kondisi}</span></td>
+              <td><span className="statusPill">{b.kondisi}</span></td>
               <td>{namaRuangan(b.ruangan_id)}</td>
               <td>{b.sumber_dana ?? "-"}{b.tahun_perolehan ? ` / ${b.tahun_perolehan}` : ""}</td>
               <td><div className="rowActions">
@@ -1047,7 +1145,7 @@ function Inventaris({ data, load, setMsg, namaRuangan, aksiBarang, setAksiBarang
                   : <Package size={22} />}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <b>{b.nama}</b> <span className={pillStatus(b.kondisi)}>{b.kondisi}</span>
+                <b>{b.nama}</b> <span className="statusPill">{b.kondisi}</span>
                 <div className="muted" style={{ marginTop: 3 }}>
                   {b.kode_barang ?? "-"}{b.merk_tipe ? ` · ${b.merk_tipe}` : ""} · {b.kategori}<br />
                   {b.jumlah} {b.satuan} · {namaRuangan(b.ruangan_id)}
@@ -1415,7 +1513,7 @@ function Ruangan({ data, load, setMsg }: any) {
               <td>{r.jenis}</td><td>{r.gedung_lantai ?? "-"}</td><td>{r.kapasitas ?? "-"}</td>
               <td>{r.penanggung_jawab ?? "-"}</td>
               <td>{barangDi(r.id).length} item</td>
-              <td><span className={pillStatus(r.kondisi)}>{r.kondisi}</span></td>
+              <td><span className="statusPill">{r.kondisi}</span></td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => setDetail(r)} title="Lihat barang" aria-label={`Barang di ${r.nama}`}><Package size={15} /></button>
                 <button className="editBtn" onClick={() => cetakInventarisRuangan(r)} title="Cetak inventaris ruangan" aria-label={`Cetak inventaris ${r.nama}`}><Printer size={15} /></button>
@@ -1440,7 +1538,7 @@ function Ruangan({ data, load, setMsg }: any) {
               <tbody>
                 {barangDi(detail.id).map((b: any) => (
                   <tr key={b.id}><td>{b.kode_barang ?? "-"}</td><td>{b.nama}</td>
-                    <td>{b.jumlah} {b.satuan}</td><td><span className={pillStatus(b.kondisi)}>{b.kondisi}</span></td></tr>
+                    <td>{b.jumlah} {b.satuan}</td><td><span className="statusPill">{b.kondisi}</span></td></tr>
                 ))}
                 {!barangDi(detail.id).length && <tr><td colSpan={4} className="emptyRow">Belum ada barang di ruangan ini.</td></tr>}
               </tbody>
@@ -1571,7 +1669,7 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
               <td>{p.keperluan ?? "-"}</td>
               <td>{tglId(p.tanggal_pinjam)}</td>
               <td>{tglId(p.rencana_kembali)}</td>
-              <td><span className={pillStatus(status(p))}>{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span></td>
+              <td><span className="statusPill">{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span></td>
               <td><div className="rowActions">
                 {!p.tanggal_kembali && (
                   <button className="editBtn" onClick={() => kembalikan(p)} title="Kembalikan hari ini" aria-label="Kembalikan"><CheckCircle2 size={15} /></button>
@@ -1588,7 +1686,7 @@ function Peminjaman({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang,
       <div className="kartuHp">
         {shown.map((p: any) => (
           <div key={p.id} className="kartuItem">
-            <b>{namaBarang(p)}</b> <span className={pillStatus(status(p))}>{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span>
+            <b>{namaBarang(p)}</b> <span className="statusPill">{status(p)}{p.tanggal_kembali ? ` ${tglId(p.tanggal_kembali)}` : ""}</span>
             <div className="muted" style={{ marginTop: 4 }}>
               {p.nama_peminjam} · {p.jumlah} unit<br />
               Pinjam {tglId(p.tanggal_pinjam)} · rencana kembali {tglId(p.rencana_kembali)}
@@ -1700,7 +1798,7 @@ function Perbaikan({ data, load, setMsg, namaBarang, aksiBarang, setAksiBarang }
             <tr key={p.id}>
               <td><b>{namaBarang(p)}</b></td><td>{p.kerusakan}</td>
               <td>{tglId(p.tanggal_lapor)}</td><td>{p.pelapor ?? "-"}</td>
-              <td><span className={pillStatus(p.status)}>{p.status}</span></td><td>{rp(p.biaya)}</td>
+              <td><span className="statusPill">{p.status}</span></td><td>{rp(p.biaya)}</td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit perbaikan"><Pencil size={15} /></button>
                 <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus perbaikan"><Trash2 size={15} /></button>
@@ -1806,9 +1904,9 @@ function Pengadaan({ data, load, setMsg }: any) {
               <td><b>{p.nama_barang}</b>{p.alasan ? <div className="muted">{p.alasan}</div> : null}</td>
               <td>{p.jumlah} {p.satuan}</td><td>{rp(p.perkiraan_harga)}</td>
               <td>{rp((Number(p.jumlah) || 0) * (Number(p.perkiraan_harga) || 0))}</td>
-              <td><span className={pillStatus(p.prioritas)}>{p.prioritas}</span></td>
+              <td><span className="statusPill">{p.prioritas}</span></td>
               <td>{p.tahun_anggaran ?? "-"}</td>
-              <td><span className={pillStatus(p.status)}>{p.status}</span></td>
+              <td><span className="statusPill">{p.status}</span></td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit pengadaan"><Pencil size={15} /></button>
                 <button className="editBtn" onClick={() => hapus(p)} title="Hapus" aria-label="Hapus pengadaan"><Trash2 size={15} /></button>
@@ -1898,7 +1996,7 @@ function Penghapusan({ data, load, setMsg, namaBarang }: any) {
           {data.penghapusan.map((p: any) => (
             <tr key={p.id}>
               <td><b>{namaBarang(p)}</b>{p.keterangan ? <div className="muted">{p.keterangan}</div> : null}</td>
-              <td>{p.jumlah}</td><td><span className={pillStatus(p.alasan)}>{p.alasan}</span></td>
+              <td>{p.jumlah}</td><td><span className="statusPill">{p.alasan}</span></td>
               <td>{tglId(p.tanggal_hapus)}</td><td>{p.nomor_berita_acara ?? "-"}</td>
               <td><div className="rowActions">
                 <button className="editBtn" onClick={() => openEdit(p)} title="Edit" aria-label="Edit penghapusan"><Pencil size={15} /></button>

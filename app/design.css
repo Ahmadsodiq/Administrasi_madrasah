@@ -972,3 +972,26 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,texta
   .pkTitle,.pkInfo b{font-size:13.5px}
 }
 @media print{body{font-size:12px}.tabelDesktop{overflow:visible}}
+
+/* Navigasi bawah e-Sarpras gaya video referensi (2026-12-31):
+   bar putih melayang membulat, tab aktif jadi pill pastel memanjang
+   berisi ikon + label, tab lain ikon saja, warna pill beda tiap halaman. */
+@media (max-width:760px){
+  .sarprasBottom{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    border:0;border-radius:24px;box-shadow:0 10px 30px rgba(18,53,36,.18);
+    padding:8px;gap:4px;align-items:center}
+  .sarprasBottom .tabBawah,.sarprasBottom .scanTengah{flex:0 0 auto;flex-direction:row;
+    min-height:46px;padding:0 13px;border-radius:99px;gap:7px;font-size:13px;font-weight:700;
+    color:var(--muted);transition:background .35s ease,color .35s ease,padding .35s ease}
+  .sarprasBottom .lblNav{display:none;white-space:nowrap}
+  .sarprasBottom .tabBawah.on .lblNav{display:inline}
+  .sarprasBottom .tabBawah.on{flex:1 1 auto;justify-content:center}
+  .sarprasBottom .navUngu.on{background:#e9e4fb;color:#5b21b6}
+  .sarprasBottom .navPink.on{background:#fde4ef;color:#be185d}
+  .sarprasBottom .navKuning.on{background:#fef3c7;color:#92400e}
+  .sarprasBottom .navTeal.on{background:#ccfbf1;color:#0f766e}
+  .sarprasBottom .scanTengah{color:#92400e}
+  .sarprasBottom .scanTengah span{width:46px;height:46px;margin-top:0;border:0;
+    background:#fde68a;color:#92400e;box-shadow:none;border-radius:99px}
+  .sarprasMain{padding-bottom:104px}
+}
