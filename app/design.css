@@ -1020,3 +1020,9 @@ html.temaHalus .amBottom,html.temaHalus .sarprasBottom,html.temaHalus header,
 html.temaHalus .statCard,html.temaHalus input,html.temaHalus select,html.temaHalus textarea,
 html.temaHalus button,html.temaHalus .tabBawah,html.temaHalus .sarprasMain{
   transition:background-color .55s ease,color .55s ease,border-color .55s ease,box-shadow .55s ease!important}
+
+/* Knop siang-malam selalu bisa diketuk (2026-12-31) */
+.knopTema{z-index:6;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.knopTema *{pointer-events:none}
+.knopTema::before{content:"";position:absolute;inset:-9px -6px;border-radius:99px}
+.content>header{position:relative;z-index:30}
