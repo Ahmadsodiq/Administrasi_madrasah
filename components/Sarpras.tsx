@@ -189,7 +189,7 @@ export default function Sarpras({ bolehAtur, onKembali, onKeluar }: {
 
   return (
     <div className="sarprasPage" style={{ minHeight: "100vh", background: "var(--background)", color: "var(--foreground)" }}>
-      {menuOpen && <div className="sarprasScrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+      {menuOpen && <div className="sarprasScrim open" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
       <aside className={menuOpen ? "sarprasSide open" : "sarprasSide"} aria-label="Menu e-Sarpras">
         <div className="sarprasBrand">
           <Warehouse size={26} aria-hidden style={{ flex: "none" }} />

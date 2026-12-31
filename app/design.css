@@ -659,11 +659,12 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
   .amMenuGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   /* e-Sarpras HP */
   .sarprasPage{grid-template-columns:minmax(0,1fr)}
-  .sarprasNav{position:fixed;left:0;top:0;bottom:0;width:min(272px,84vw);height:100dvh;
-    transform:translateX(-105%);transition:transform .26s cubic-bezier(.22,1,.36,1);z-index:90;box-shadow:var(--shadow-lg)}
-  .sarprasNav.open{transform:none}
+  /* Drawer HP adalah .sarprasSide (aturan di bawah); .sarprasNav di
+     dalamnya harus diam di tempat. Aturan lama yang menggeser nav
+     keluar layar membuat daftar menu hilang dari drawer. */
+  .sarprasNav{position:static;transform:none;width:auto;height:auto;box-shadow:none}
   .sarprasScrim{display:block;position:fixed;inset:0;background:rgba(10,30,20,.45);z-index:85;
-    opacity:0;pointer-events:none;transition:opacity .22s}
+    opacity:1;pointer-events:auto;transition:opacity .22s}
   .sarprasScrim.open{opacity:1;pointer-events:auto}
   .sarprasMain{padding:10px 10px 96px}
   .sarprasKartu{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -728,7 +729,9 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
   background:var(--surface);border-right:1px solid var(--line);padding:12px 10px;
   display:flex;flex-direction:column;gap:2px;z-index:40}
 .sarprasSide::-webkit-scrollbar{display:none}
-.sarprasNav{position:static;height:auto;overflow:visible;border:0;padding:0;background:transparent}
+.sarprasNav{position:static;transform:none;height:auto;overflow:visible;border:0;padding:0;background:transparent;
+  display:flex;flex-direction:column;gap:2px;flex:none}
+.sarprasNav button,.sarprasSideFoot button{min-height:44px}
 .sarprasSideFoot button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;
   background:transparent;color:var(--muted);font-size:12.5px;font-weight:500;padding:7px 10px;border-radius:9px}
 .sarprasSideFoot button{justify-content:flex-start;min-height:38px;white-space:normal}
