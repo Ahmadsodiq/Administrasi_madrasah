@@ -383,7 +383,7 @@ function Kelola({
   }
 
   return (
-    <div className="studentPanel" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)", gap: 16, alignItems: "start" }}>
+    <div className="studentPanel gridSatuHP" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)", gap: 16, alignItems: "start" }}>
       <div>
         <div className="rombelFilter" role="group" aria-label="Pilih eskul" style={{ flexDirection: "column", alignItems: "stretch" }}>
           {eskul.map((e) => (
