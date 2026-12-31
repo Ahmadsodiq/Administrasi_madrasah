@@ -48,6 +48,7 @@ type Student = {
   no_hp: string | null;
   alamat: string | null;
   status_siswa: string;
+  muqim: boolean | null;
   kelas_id: string | null;
   kelas: { nama_kelas: string } | null;
 };
@@ -63,6 +64,7 @@ const emptyStudent = {
   no_hp: "",
   alamat: "",
   status_siswa: "Aktif",
+  muqim: "true",
   kelas_id: "",
   nism: "",
   anak_ke: "",
@@ -97,6 +99,7 @@ export default function DataSiswa() {
   const [q, setQ] = useState("");
   const [fotoBesar, setFotoBesar] = useState<{ src: string; nama: string } | null>(null);
   const [filterKelas, setFilterKelas] = useState("");
+  const [filterMuqim, setFilterMuqim] = useState("");
   const [tingkat, setTingkat] = useState("");
   const [modal, setModal] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -123,7 +126,7 @@ export default function DataSiswa() {
       db
         .from("siswa")
         .select(
-          "id,nis,nisn,nama_lengkap,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,no_hp,alamat,status_siswa,kelas_id,kelas(nama_kelas)"
+          "id,nis,nisn,nama_lengkap,jenis_kelamin,tempat_lahir,tanggal_lahir,agama,no_hp,alamat,status_siswa,muqim,kelas_id,kelas(nama_kelas)"
         )
         .order("nama_lengkap"),
       db.from("kelas").select("id,nama_kelas").eq("aktif", true).order("nama_kelas"),
@@ -164,9 +167,10 @@ export default function DataSiswa() {
       const matchSearch = keyword.includes(q.toLowerCase());
       const matchKelas = !filterKelas || s.kelas_id === filterKelas;
       const matchTingkat = !tingkat || tingkatDari(s.kelas?.nama_kelas) === tingkat;
-      return matchSearch && matchKelas && matchTingkat;
+      const matchMuqim = !filterMuqim || (filterMuqim === "muqim" ? s.muqim !== false : s.muqim === false);
+      return matchSearch && matchKelas && matchTingkat && matchMuqim;
     });
-  }, [rows, q, filterKelas, tingkat]);
+  }, [rows, q, filterKelas, tingkat, filterMuqim]);
 
   const jumlahTingkat = useMemo(() => {
     const m: Record<string, number> = { "": rows.length };
@@ -177,7 +181,7 @@ export default function DataSiswa() {
     return m;
   }, [rows]);
 
-  useEffect(() => { setHalaman(0); }, [q, filterKelas, tingkat]);
+  useEffect(() => { setHalaman(0); }, [q, filterKelas, tingkat, filterMuqim]);
   const halamanAman = Math.min(halaman, Math.max(0, Math.ceil(shown.length / PER_HALAMAN) - 1));
   const shownPage = shown.slice(halamanAman * PER_HALAMAN, (halamanAman + 1) * PER_HALAMAN);
 
@@ -208,6 +212,7 @@ export default function DataSiswa() {
       no_hp: student.no_hp || "",
       alamat: student.alamat || "",
       status_siswa: student.status_siswa || "Aktif",
+      muqim: student.muqim === false ? "false" : "true",
       kelas_id: student.kelas_id || "",
     };
     setForm(base);
@@ -268,6 +273,7 @@ export default function DataSiswa() {
     SISWA_INT.forEach((k) => (siswaPayload[k] = form[k] === "" || form[k] == null ? null : Number(form[k])));
     siswaPayload.jenis_kelamin = form.jenis_kelamin;
     siswaPayload.status_siswa = form.status_siswa;
+    siswaPayload.muqim = form.muqim !== "false";
     siswaPayload.kelas_id = form.kelas_id || null;
 
     const ortuPayload: any = {};
@@ -367,6 +373,12 @@ export default function DataSiswa() {
             ))}
           </select>
 
+          <select className="selectInset" value={filterMuqim} onChange={(e) => setFilterMuqim(e.target.value)} aria-label="Saring Muqim">
+            <option value="">Muqim & Non Muqim</option>
+            <option value="muqim">Muqim</option>
+            <option value="non">Non Muqim</option>
+          </select>
+
           <button className="iconBtn" onClick={load}>
             <RefreshCw size={17} />
           </button>
@@ -381,6 +393,9 @@ export default function DataSiswa() {
           </span>
           <span className="sumChip">
             Putri (P) <b>{shown.filter((x) => String(x.jenis_kelamin ?? "").trim().toUpperCase().startsWith("P")).length}</b>
+          </span>
+          <span className="sumChip">
+            Non Muqim <b>{shown.filter((x) => x.muqim === false).length}</b>
           </span>
         </div>
 
@@ -418,6 +433,7 @@ export default function DataSiswa() {
                 <th>Kelas</th>
                 <th>JK</th>
                 <th>Status</th>
+                <th>Muqim</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -456,6 +472,7 @@ export default function DataSiswa() {
                   <td>
                     <span className="statusPill">{s.status_siswa}</span>
                   </td>
+                  <td><span className="statusPill">{s.muqim === false ? "Non Muqim" : "Muqim"}</span></td>
                   <td>
                     <div className="rowActions">
                       <button className="editBtn" onClick={() => openEdit(s)} title="Edit">
@@ -582,6 +599,14 @@ export default function DataSiswa() {
                   <option value="Lulus">Lulus</option>
                   <option value="Pindah">Pindah</option>
                   <option value="Keluar">Keluar</option>
+                </select>
+              </label>
+
+              <label>
+                Muqim
+                <select value={form.muqim} onChange={(e) => setForm((f: any) => ({ ...f, muqim: e.target.value }))}>
+                  <option value="true">Muqim</option>
+                  <option value="false">Non Muqim</option>
                 </select>
               </label>
 
