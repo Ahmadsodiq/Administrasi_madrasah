@@ -1036,8 +1036,8 @@ html.temaKeTerang::view-transition-new(root){
 html.temaKeGelap::view-transition-new(root){
   animation:temaSapuNaik .7s cubic-bezier(.22,1,.36,1) both}
 @keyframes temaSapuTurun{
-  from{clip-path:polygon(0 0,100% 0,100% 0,0 0)}
-  to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+  from{clip-path:circle(0% at 100% 0)}
+  to{clip-path:circle(150% at 100% 0)}}
 @keyframes temaSapuNaik{
-  from{clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%)}
-  to{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+  from{clip-path:circle(0% at 0 100%)}
+  to{clip-path:circle(150% at 0 100%)}}
