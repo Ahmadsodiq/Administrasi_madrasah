@@ -1095,3 +1095,7 @@ div.studentTable>table tbody tr:nth-child(even) td{background:color-mix(in srgb,
 div.studentTable>table tbody tr:hover td{background:var(--brand-softer)}
 div.studentTable{scrollbar-width:thin}
 .statusPill{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:600}
+
+/* Label Non Muqim oranye (2026-12-31) */
+.statusPill.nonMuqim{background:#ffedd5;color:#c2410c;border:1px solid #fdba74}
+html[data-theme="dark"] .statusPill.nonMuqim{background:rgba(249,115,22,.18);color:#fdba74;border-color:rgba(249,115,22,.45)}

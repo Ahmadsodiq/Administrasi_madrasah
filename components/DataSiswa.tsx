@@ -472,7 +472,7 @@ export default function DataSiswa() {
                   <td>
                     <span className="statusPill">{s.status_siswa}</span>
                   </td>
-                  <td><span className="statusPill">{s.muqim === false ? "Non Muqim" : "Muqim"}</span></td>
+                  <td><span className={s.muqim === false ? "statusPill nonMuqim" : "statusPill"}>{s.muqim === false ? "Non Muqim" : "Muqim"}</span></td>
                   <td>
                     <div className="rowActions">
                       <button className="editBtn" onClick={() => openEdit(s)} title="Edit">
