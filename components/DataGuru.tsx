@@ -242,13 +242,6 @@ export default function DataGuru() {
       {modal && (
         <div className="formInline" ref={formRef}>
           <form className="studentModal formGuru" onSubmit={save}>
-            <style>{`
-.formGuru .formGrid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
-.formGuru input,.formGuru select{border:1.5px solid var(--border);background:var(--surface);border-radius:12px;padding:11px 13px;font-size:14.5px;color:var(--foreground);width:100%}
-.formGuru input::placeholder{color:#b45309;opacity:.85;font-style:italic}
-.formGuru input:placeholder-shown{border-style:dashed;border-color:#d97706;background:rgba(217,119,6,.07)}
-.formGuru input:focus,.formGuru select:focus{outline:2px solid #15803d;outline-offset:1px;border-color:#15803d}
-`}</style>
             <div className="modalTitle">
               <div>
                 <p className="eyebrow">FORM GURU</p>

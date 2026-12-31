@@ -1,8 +1,4 @@
-import "../components/arc/foundation.css";
-import "./styles.css";
-import "./neumorphism.css";
-import "./sidebar-premium.css";
-import "./ui-paket.css";
+import "./design.css";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
@@ -35,7 +31,7 @@ export const metadata: Metadata = {
     images: ["/logo.png"],
   },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#14532d" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0e9f6e" };
 
 // Knop siang-malam: bawaan Terang, pilihan tersimpan per perangkat,
 // diterapkan sebelum paint agar tidak berkedip. Tanpa mode Sistem/warna.

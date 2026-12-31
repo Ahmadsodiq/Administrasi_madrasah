@@ -267,9 +267,6 @@ export default function AnalitikDashboard() {
   return (
     <>
       {/* Baris grid dashboard dibuat sama tinggi supaya tampilan penuh di layar laptop/desktop. */}
-      <style>{`@media (min-width: 951px) and (min-height: 560px) {
-  .view.dash .dashAnalitik > .grid { height: 100%; grid-auto-rows: minmax(0, 1fr); }
-}`}</style>
 
       <section className="panel anPanel tone-teal" aria-label="Kehadiran siswa">
         <div className="panelHead">

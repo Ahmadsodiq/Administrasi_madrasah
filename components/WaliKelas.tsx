@@ -161,20 +161,6 @@ tr{page-break-inside:avoid}
 
   return (
     <section className="studentsPage piket">
-      <style>{`
-@media (max-width:760px){
-.wkTabel table{font-size:13.5px}
-.wkTabel th,.wkTabel td{padding:7px 6px;vertical-align:middle}
-.wkTabel td b{font-size:13.5px;line-height:1.3}
-.wkTabel td small{font-size:11.5px;color:var(--text-muted)}
-.wkTabel .segGroup{display:flex;flex-wrap:nowrap;gap:5px}
-.wkTabel .seg{flex:1 1 auto;white-space:nowrap;padding:7px 9px;font-size:12.5px;border-radius:999px;min-height:36px;box-shadow:none}
-.wkTabel .seg.on.Setor,.wkTabel .seg.on.Hadir{background:#14532d;color:#fff}
-.wkTabel .seg.on.Belum,.wkTabel .seg.on.Alpa{background:#fee2e2;color:#991b1b}
-.wkTabel .seg.on.Izin{background:#dbeafe;color:#1d4ed8}
-.wkTabel .seg.on.Sakit{background:#fef3c7;color:#92400e}
-}
-`}</style>
       <div className="titleRow">
         <div>
           <h2>Wali kelas</h2>

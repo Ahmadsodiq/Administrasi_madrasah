@@ -143,21 +143,6 @@ export default function DashboardPeran({ role, nama, keBagian }: { role: string;
 
   return (
     <div>
-      <style>{`
-.dpHero{background:linear-gradient(135deg,#14532d,#1d7a44 60%,#2f9e5f);color:#fff;border-radius:20px;padding:18px;position:relative;overflow:hidden;margin-bottom:12px}
-.dpHero::after{content:"";position:absolute;right:-46px;top:-46px;width:170px;height:170px;border-radius:50%;background:rgba(250,204,21,.22)}
-.dpHero p{margin:0;font-size:13px;opacity:.92}
-.dpHero .besar{margin:4px 0 2px;font-size:25px;font-weight:800;line-height:1.15}
-.dpKartu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (min-width:900px){.dpKartu{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.dpCard{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:13px;text-align:left;cursor:pointer;color:var(--foreground);box-shadow:0 1px 4px rgba(20,40,25,.08)}
-.dpCard .ikon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:8px}
-.dpCard small{color:var(--text-muted);font-size:12.5px}
-.dpCard .nil{font-size:21px;font-weight:800;margin:3px 0;line-height:1.15}
-.dpCard .sub{color:var(--text-muted);font-size:12px}
-.dpBaris{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);padding:11px 0;cursor:pointer;color:var(--foreground);font-size:14px}
-.dpBaris:last-child{border-bottom:0}
-`}</style>
       <section className="dpHero">
         <p>Assalamu'alaikum, {nama?.split(" ")[0] || sapa}</p>
         <p className="besar">{hero.besar}</p>

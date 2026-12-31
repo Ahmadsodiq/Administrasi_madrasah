@@ -544,22 +544,6 @@ export default function Page() {
 
   return (
     <div className={`${peranMobile ? "shell shellMobile" : "shell"}${lipat ? " shellLipat" : ""}`}>
-      <style>{`
-.amBottom{display:none}
-.amMenuGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.amMenuGrid button{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 6px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 1px 4px rgba(20,40,25,.08);cursor:pointer;color:var(--foreground)}
-@media (max-width:760px){
-.shellMobile .content{padding-bottom:104px}
-.shellMobile .content>header{background:#14532d;color:#fff;border-radius:0 0 18px 18px;padding:14px 16px;margin:-12px -12px 14px}
-.shellMobile .content>header h1{color:#fff;font-size:17px}
-.shellMobile .hamb{display:none}
-.amBottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--border);padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
-.amBottom .tabBawah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:600;color:var(--text-muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0;box-shadow:none}
-.amBottom .tabBawah.on{color:#14532d}
-.amBottom .tengah{flex:1;background:none;border:0;cursor:pointer;font-size:11px;font-weight:700;color:#14532d;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;box-shadow:none}
-.amBottom .tengah span{display:grid;place-items:center;width:56px;height:56px;margin-top:-32px;border-radius:50%;background:#facc15;color:#111827;border:5px solid var(--background);box-shadow:0 8px 18px rgba(0,0,0,.18)}
-}
-`}</style>
       <div className={open ? "scrim open" : "scrim"} onClick={() => setOpen(false)} aria-hidden="true" />
       <aside className={open ? "side open" : "side"} aria-label="Menu utama">
         <div className="sideBrand">
@@ -703,14 +687,6 @@ export default function Page() {
                   </article>
                 ))}
               </section>
-
-              <style>{`
-.dashBawah { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-@media (min-width: 951px) and (min-height: 560px) {
-  .dashBawah { grid-row: 3; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
-  .dashBawah > .dashAnalitik { grid-column: 1 / span 3; min-height: 0; overflow-y: auto; }
-  .dashBawah > .dashKalender { grid-column: 4; min-height: 0; overflow-y: auto; }
-}`}</style>
               <UltahGuru keBagian={setActive} />
               <div className="dashBawah">
                 <div className="dashAnalitik">
