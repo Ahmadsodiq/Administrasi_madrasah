@@ -1111,3 +1111,7 @@ div.studentTable>table{width:max-content;min-width:100%}
 div.studentTable>table th,div.studentTable>table td{white-space:nowrap}
 div.studentTable>table td .studentName{white-space:nowrap}
 @media print{div.studentTable{overflow:visible!important}div.studentTable>table{width:100%}div.studentTable>table th,div.studentTable>table td{white-space:normal}}
+
+/* Rantai lebar tabel geser desktop (2026-12-31): panel tidak ikut melebar */
+.studentsPage,.studentPanel,.view{min-width:0;max-width:100%}
+div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
