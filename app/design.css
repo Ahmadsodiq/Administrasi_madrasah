@@ -1149,3 +1149,8 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 /* Liquid: garis lingkaran polos, tanpa neon (2026-12-31) */
 .amBottom .liquidBola{box-shadow:0 4px 14px rgba(0,0,0,.18),inset 0 0 0 1px var(--line)}
 .amBottom .tabBawah.on{filter:none}
+
+/* Liquid menyatu latar seperti referensi: lingkaran sewarna latar halaman (2026-12-31) */
+.amBottom .liquidBola{background:var(--bg);box-shadow:none}
+.amBottom .liquidBola::before{box-shadow:5px 5px 0 5px var(--surface)}
+.amBottom .liquidBola::after{box-shadow:-5px 5px 0 5px var(--surface)}
