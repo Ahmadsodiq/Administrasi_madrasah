@@ -716,3 +716,24 @@ html[data-theme="dark"] .formGuru textarea:placeholder-shown{background:#2a2110}
 .formGuru .formGrid label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600}
 .formGuru input,.formGuru select,.formGuru textarea{width:100%}
 .statCard em{font-style:normal;font-size:10.5px;color:var(--faint);display:block}
+.recess{position:relative;flex:1 1 160px;min-width:0;display:flex;align-items:center}
+.recess>svg{position:absolute;left:10px;color:var(--faint);pointer-events:none;width:16px;height:16px}
+.recess input{width:100%;padding-left:32px}
+.rombelFilter button span{background:rgba(127,160,140,.22);border-radius:99px;padding:0 7px;font-size:10.5px;font-weight:700}
+.rombelFilter button.active span{background:rgba(255,255,255,.25)}
+.bars.anBars{flex-direction:column;align-items:stretch;height:auto;gap:2px;justify-content:center}
+.anStack{display:flex;height:12px}
+.anStack i{display:block;height:100%}
+.anStack i.tone-teal{background:var(--blue)}
+.anStack i.tone-orange{background:var(--orange)}
+.arc-metric{display:flex;flex-direction:column;gap:2px}
+.arc-icon{display:grid;place-items:center}
+.studentPanel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;box-shadow:var(--shadow)}
+.studentPanel .toolbar{margin:8px 0}
+.rombelFilter .rombel.on{background:var(--brand);border-color:var(--brand);color:#fff}
+@media (max-width:760px){
+  .amSembunyiHP{display:none!important}
+  .studentPanel{padding:10px}
+  .toolbar .recess{flex:1 1 110px}
+  .toolbar select{flex:0 1 126px;min-width:0}
+}
