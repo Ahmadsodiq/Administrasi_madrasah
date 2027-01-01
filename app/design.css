@@ -1168,3 +1168,8 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 .shellLipat .sideBrand{justify-content:center}
 .shellLipat .sideBrand .lipatBtn{margin-left:0}
 @media (max-width:760px){.sideBrand .lipatBtn{display:none}}
+
+/* Sidebar lipat: logo lurus ikon menu, tombol hide geser ke tepi (2027-01-01) */
+.shellLipat .sideBrand{position:relative;flex-direction:column;align-items:center;gap:6px}
+.shellLipat .sideBrand .logo{margin:0 auto}
+.shellLipat .sideBrand .lipatBtn{position:absolute;right:-14px;top:8px;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
