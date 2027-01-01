@@ -1162,3 +1162,9 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 /* Lingkaran liquid diperkecil lagi (2026-12-31) */
 .amBottom .liquidBola{width:32px;height:32px;top:-9px}
 .amBottom .tabBawah.on svg{transform:translateY(-9px)}
+
+/* Tombol lipat sidebar di dekat logo (2026-01-01) */
+.sideBrand .lipatBtn{margin-left:auto;flex:none}
+.shellLipat .sideBrand{justify-content:center}
+.shellLipat .sideBrand .lipatBtn{margin-left:0}
+@media (max-width:760px){.sideBrand .lipatBtn{display:none}}

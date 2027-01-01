@@ -563,6 +563,14 @@ export default function Page() {
             <b>Admin madrasah</b>
             <small>{isBK ? "Modul bimbingan konseling" : "Sistem administrasi"}</small>
           </div>
+          <button
+            className="lipatBtn"
+            onClick={() => setLipat((v) => { try { localStorage.setItem("am-sidebar-lipat", v ? "0" : "1"); } catch {} return !v; })}
+            aria-label={lipat ? "Lebarkan menu samping" : "Lipat menu samping"}
+            title={lipat ? "Lebarkan menu" : "Lipat menu"}
+          >
+            {lipat ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+          </button>
           <button className="mobileX" onClick={() => setOpen(false)} aria-label="Tutup menu">
             <X size={20} strokeWidth={1.75} />
           </button>
@@ -602,14 +610,6 @@ export default function Page() {
             bolehData={["admin", "kepala_madrasah", "tu"].includes(peranEfektif ?? "")}
             keBagian={setActive}
           />
-          <button
-            className="lipatBtn"
-            onClick={() => setLipat((v) => { try { localStorage.setItem("am-sidebar-lipat", v ? "0" : "1"); } catch {} return !v; })}
-            aria-label={lipat ? "Lebarkan menu samping" : "Lipat menu samping"}
-            title={lipat ? "Lebarkan menu" : "Lipat menu"}
-          >
-            {lipat ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-          </button>
           <KnopTema theme={theme} onToggle={gantiTema} />
         </header>
 
