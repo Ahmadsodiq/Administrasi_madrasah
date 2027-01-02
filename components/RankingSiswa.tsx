@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Printer, Trophy, X } from "lucide-react";
+import { Award, Printer, Trophy, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak, esc } from "../lib/cetak";
+import { cetakSertifikat } from "../lib/sertifikat";
 
 const db = supabase();
 
@@ -14,6 +15,8 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
   const [tapel, setTapel] = useState("");
   const [smt, setSmt] = useState("ganjil");
   const [kelasPilih, setKelasPilih] = useState("");
+  // Tanggal yang tertulis di sertifikat; bawaan hari ini (waktu setempat).
+  const [tglSertifikat, setTglSertifikat] = useState(() => new Date().toLocaleDateString("en-CA"));
   const [msg, setMsg] = useState("Memuat nilai leger…");
 
   useEffect(() => {
@@ -78,6 +81,10 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
     bukaCetak(`Ranking 5 Besar ${tapel}`, `<h2 style="text-align:center">RANKING 5 BESAR TIAP KELAS</h2><p style="text-align:center">Tahun Pelajaran ${esc(tapel)} · Semester ${smt === "ganjil" ? "Ganjil" : "Genap"} · berdasarkan nilai leger RDM di Buku Induk</p>${bagian}`);
   };
 
+  // Sertifikat untuk 5 besar tiap kelas: urutan yang sama dengan "Cetak 5 Besar".
+  const penerima = (kelasPilih ? [kelasPilih] : kelasList).flatMap((k) => peringkat(ranking.filter((r) => r.kelas === k)).slice(0, 5));
+  const sertifikat = () => cetakSertifikat(penerima, { tapel, semester: smt, tanggal: tglSertifikat });
+
   return (
     <div className="modalShade" onMouseDown={onClose}>
       <div className="studentModal" style={{ width: "min(760px,100%)" }} onMouseDown={(e) => e.stopPropagation()}>
@@ -98,6 +105,11 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
             {kelasList.map((k) => <option key={k} value={k}>Kelas {k}</option>)}
           </select>
           <button className="secondary" onClick={cetak} disabled={!tampil.length}><Printer size={16} /> Cetak 5 Besar</button>
+          <label className="muted" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            Tanggal sertifikat
+            <input type="date" className="selectInset" value={tglSertifikat} onChange={(e) => setTglSertifikat(e.target.value)} />
+          </label>
+          <button className="primary" onClick={sertifikat} disabled={!penerima.length}><Award size={16} /> Sertifikat ({penerima.length})</button>
         </div>
         {msg && <p className="muted">{msg}</p>}
         {!kelasPilih && juaraTingkat.map((j) => (
