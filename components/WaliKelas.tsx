@@ -119,9 +119,9 @@ export default function WaliKelas() {
     const tpObj: any = Array.isArray((kls as any)?.tahun_pelajaran) ? (kls as any).tahun_pelajaran[0] : (kls as any)?.tahun_pelajaran;
     const namaTapel = tpObj?.nama ?? "";
     const jumlah = (siswa ?? []).length;
-    // F4 tegak satu lembar: anggaran tabel 800px termasuk padding+garis tiap baris
+    // F4 tegak satu lembar: anggaran tabel 750px termasuk padding+garis tiap baris
     // (kop, judul, info, dan tanda tangan bawah sudah dikurangkan dari 330mm).
-    const tinggiBaris = Math.max(13, Math.min(40, Math.floor(800 / Math.max(jumlah, 1)) - 11));
+    const tinggiBaris = Math.max(13, Math.min(40, Math.floor(750 / Math.max(jumlah, 1)) - 11));
     const ukuranFont = jumlah > 28 ? "10pt" : "11pt";
     const baris = (siswa ?? []).map((s: any, i: number) => {
       const ortu = "";
