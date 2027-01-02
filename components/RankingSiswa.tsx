@@ -56,8 +56,15 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
   const juaraTingkat = ["7", "8", "9"].map((t) => ({ tingkat: t, siswa: ranking.filter((r) => r.tingkat === t).slice(0, 3) })).filter((x) => x.siswa.length);
 
   const cetak = () => {
-    const baris = tampil.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.mapel}</td><td>${r.jumlah}</td><td>${r.rata.toFixed(2).replace(".", ",")}</td></tr>`).join("");
-    bukaCetak(`Ranking Siswa ${tapel}`, `<h2 style="text-align:center">RANKING SISWA ${kelasPilih ? "KELAS " + esc(kelasPilih) : "SEMUA KELAS"}</h2><p style="text-align:center">Tahun Pelajaran ${esc(tapel)} · Semester ${smt === "ganjil" ? "Ganjil" : "Genap"} · berdasarkan nilai leger RDM di Buku Induk</p><table border="1" cellspacing="0" cellpadding="5" width="100%"><thead><tr><th>Ranking</th><th>Nama Siswa</th><th>Kelas</th><th>Mapel</th><th>Jumlah</th><th>Rata-rata</th></tr></thead><tbody>${baris}</tbody></table>`);
+    // Cetak hanya 5 besar tiap kelas (2027-01-02).
+    const kelasCetak = kelasPilih ? [kelasPilih] : kelasList;
+    const bagian = kelasCetak.map((k) => {
+      const lima = ranking.filter((r) => r.kelas === k).slice(0, 5);
+      if (!lima.length) return "";
+      const baris = lima.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.nama)}</td><td>${r.mapel}</td><td>${r.jumlah}</td><td>${r.rata.toFixed(2).replace(".", ",")}</td></tr>`).join("");
+      return `<h3 style="margin:16px 0 6px">KELAS ${esc(k)} — 5 BESAR</h3><table border="1" cellspacing="0" cellpadding="5" width="100%"><thead><tr><th>Ranking</th><th>Nama Siswa</th><th>Mapel</th><th>Jumlah</th><th>Rata-rata</th></tr></thead><tbody>${baris}</tbody></table>`;
+    }).join("");
+    bukaCetak(`Ranking 5 Besar ${tapel}`, `<h2 style="text-align:center">RANKING 5 BESAR TIAP KELAS</h2><p style="text-align:center">Tahun Pelajaran ${esc(tapel)} · Semester ${smt === "ganjil" ? "Ganjil" : "Genap"} · berdasarkan nilai leger RDM di Buku Induk</p>${bagian}`);
   };
 
   return (
@@ -79,7 +86,7 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
             <option value="">Semua Kelas (juara umum)</option>
             {kelasList.map((k) => <option key={k} value={k}>Kelas {k}</option>)}
           </select>
-          <button className="secondary" onClick={cetak} disabled={!tampil.length}><Printer size={16} /> Cetak</button>
+          <button className="secondary" onClick={cetak} disabled={!tampil.length}><Printer size={16} /> Cetak 5 Besar</button>
         </div>
         {msg && <p className="muted">{msg}</p>}
         {!kelasPilih && juaraTingkat.map((j) => (
