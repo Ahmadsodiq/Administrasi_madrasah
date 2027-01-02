@@ -1206,3 +1206,9 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
     background:var(--surface);padding:10px 0 4px;margin-top:14px;border-top:1px solid var(--line)}
   .content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+
+/* Tombol aksi panel HP: bungkus ke baris berikut, jangan terpotong kiri (2027-01-02) */
+@media (max-width:760px){
+  .rowActions{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+  .rowActions>button{flex:1 1 auto;justify-content:center}
+}
