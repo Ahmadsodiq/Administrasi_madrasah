@@ -51,17 +51,24 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
       .sort((a, b) => b.rata - a.rata || b.jumlah - a.jumlah);
   }, [semua, tapel, smt]);
 
+  const peringkat = (daftar: Baris[]) => {
+    let rank = 0;
+    return daftar.map((r, i) => {
+      if (i === 0 || r.rata !== daftar[i - 1].rata || r.jumlah !== daftar[i - 1].jumlah) rank = i + 1;
+      return { ...r, rank };
+    });
+  };
   const kelasList = useMemo(() => Array.from(new Set(ranking.map((r) => r.kelas))).sort(), [ranking]);
-  const tampil = kelasPilih ? ranking.filter((r) => r.kelas === kelasPilih) : ranking;
+  const tampil = peringkat(kelasPilih ? ranking.filter((r) => r.kelas === kelasPilih) : ranking);
   const juaraTingkat = ["7", "8", "9"].map((t) => ({ tingkat: t, siswa: ranking.filter((r) => r.tingkat === t).slice(0, 3) })).filter((x) => x.siswa.length);
 
   const cetak = () => {
     // Cetak hanya 5 besar tiap kelas (2027-01-02).
     const kelasCetak = kelasPilih ? [kelasPilih] : kelasList;
     const bagian = kelasCetak.map((k) => {
-      const lima = ranking.filter((r) => r.kelas === k).slice(0, 5);
+      const lima = peringkat(ranking.filter((r) => r.kelas === k)).slice(0, 5);
       if (!lima.length) return "";
-      const baris = lima.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.nama)}</td><td>${r.mapel}</td><td>${r.jumlah}</td><td>${r.rata.toFixed(2).replace(".", ",")}</td></tr>`).join("");
+      const baris = lima.map((r) => `<tr><td>${r.rank}</td><td>${esc(r.nama)}</td><td>${r.mapel}</td><td>${r.jumlah}</td><td>${r.rata.toFixed(2).replace(".", ",")}</td></tr>`).join("");
       return `<h3 style="margin:16px 0 6px">KELAS ${esc(k)} — 5 BESAR</h3><table border="1" cellspacing="0" cellpadding="5" width="100%"><thead><tr><th>Ranking</th><th>Nama Siswa</th><th>Mapel</th><th>Jumlah</th><th>Rata-rata</th></tr></thead><tbody>${baris}</tbody></table>`;
     }).join("");
     bukaCetak(`Ranking 5 Besar ${tapel}`, `<h2 style="text-align:center">RANKING 5 BESAR TIAP KELAS</h2><p style="text-align:center">Tahun Pelajaran ${esc(tapel)} · Semester ${smt === "ganjil" ? "Ganjil" : "Genap"} · berdasarkan nilai leger RDM di Buku Induk</p>${bagian}`);
@@ -103,8 +110,8 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
           <table>
             <thead><tr><th>Ranking</th><th>Nama Siswa</th><th>Kelas</th><th>Mapel</th><th>Jumlah</th><th>Rata-rata</th></tr></thead>
             <tbody>
-              {tampil.map((r, i) => (
-                <tr key={r.id}><td>{i + 1}</td><td><b>{r.nama}</b></td><td>{r.kelas}</td><td>{r.mapel}</td><td>{r.jumlah}</td><td><b>{r.rata.toFixed(2).replace(".", ",")}</b></td></tr>
+              {tampil.map((r) => (
+                <tr key={r.id}><td>{r.rank}</td><td><b>{r.nama}</b></td><td>{r.kelas}</td><td>{r.mapel}</td><td>{r.jumlah}</td><td><b>{r.rata.toFixed(2).replace(".", ",")}</b></td></tr>
               ))}
               {!tampil.length && !msg && <tr><td colSpan={6} className="emptyRow">Belum ada nilai leger untuk tahun ajaran dan semester ini.</td></tr>}
             </tbody>
