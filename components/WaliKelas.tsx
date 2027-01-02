@@ -119,8 +119,9 @@ export default function WaliKelas() {
     const tpObj: any = Array.isArray((kls as any)?.tahun_pelajaran) ? (kls as any).tahun_pelajaran[0] : (kls as any)?.tahun_pelajaran;
     const namaTapel = tpObj?.nama ?? "";
     const jumlah = (siswa ?? []).length;
-    // F4 tegak: ruang tabel sekitar 205mm setelah kop, judul, dan tanda tangan bawah.
-    const tinggiBaris = Math.max(24, Math.min(44, Math.floor(775 / Math.max(jumlah, 1))));
+    // F4 tegak satu lembar: anggaran tabel 800px termasuk padding+garis tiap baris
+    // (kop, judul, info, dan tanda tangan bawah sudah dikurangkan dari 330mm).
+    const tinggiBaris = Math.max(13, Math.min(40, Math.floor(800 / Math.max(jumlah, 1)) - 11));
     const ukuranFont = jumlah > 28 ? "10pt" : "11pt";
     const baris = (siswa ?? []).map((s: any, i: number) => {
       const ortu = "";
@@ -140,11 +141,12 @@ export default function WaliKelas() {
 <div>Jember, ....................<br>Wali Kelas<div class="ruang"></div><b><u>${esc(namaWali || "........................")}</u></b></div>
 </div>`;
     bukaCetak(`Daftar Hadir Pengambilan Rapor ${kelasNama}`, body, `
-@page{size:215mm 330mm;margin:12mm}
+@page{size:215mm 330mm;margin:10mm}
+.kop{margin-bottom:12px}
 .judul{font-size:14pt}
 .info{display:flex;justify-content:space-between;font-size:11pt;margin:4px 0 10px}
 table.hadir{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${ukuranFont}}
-table.hadir th,table.hadir td{border:1px solid #000;padding:5px 7px;vertical-align:middle}
+table.hadir th,table.hadir td{border:1px solid #000;padding:4px 7px;vertical-align:middle;line-height:1.25}
 table.hadir th{text-align:center;background:#f0f0f0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.hadir td.no{text-align:center;width:36px}
 table.hadir td.ttd{height:${tinggiBaris}px;position:relative}
@@ -153,9 +155,9 @@ table.hadir td.ttd span.kiri{left:8px}
 table.hadir td.ttd span.kanan{right:8px;text-align:right}
 thead{display:table-header-group}
 tr{page-break-inside:avoid}
-.ttdBawah{display:flex;justify-content:space-between;margin-top:26px;font-size:11pt;page-break-inside:avoid}
+.ttdBawah{display:flex;justify-content:space-between;margin-top:16px;font-size:11pt;page-break-inside:avoid}
 .ttdBawah div{width:42%;text-align:center}
-.ttdBawah .ruang{height:64px}
+.ttdBawah .ruang{height:48px}
 `);
   }
 
