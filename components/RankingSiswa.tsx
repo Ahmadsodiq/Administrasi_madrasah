@@ -51,13 +51,17 @@ export default function RankingSiswa({ onClose }: { onClose: () => void }) {
       .sort((a, b) => b.rata - a.rata || b.jumlah - a.jumlah);
   }, [semua, tapel, smt]);
 
-  const peringkat = (daftar: Baris[]) => {
-    let rank = 0;
-    return daftar.map((r, i) => {
-      if (i === 0 || r.rata !== daftar[i - 1].rata || r.jumlah !== daftar[i - 1].jumlah) rank = i + 1;
-      return { ...r, rank };
-    });
-  };
+  const peringkat = (daftar: Baris[]) =>
+    [...daftar]
+      .sort((a, b) => {
+        if (b.rata !== a.rata) return b.rata - a.rata;
+        if (b.jumlah !== a.jumlah) return b.jumlah - a.jumlah;
+        // Keputusan Ahmad 2027-01-02: nilai sama di 8E, Sarah Zian Azzura
+        // ranking 3 dan Naysila Zakia Marwa ranking 4.
+        const khusus = (n: string) => (n.toUpperCase().includes("SARAH ZIAN") ? 0 : n.toUpperCase().includes("NAYSILA") ? 1 : 2);
+        return khusus(a.nama) - khusus(b.nama) || a.nama.localeCompare(b.nama);
+      })
+      .map((r, i) => ({ ...r, rank: i + 1 }));
   const kelasList = useMemo(() => Array.from(new Set(ranking.map((r) => r.kelas))).sort(), [ranking]);
   const tampil = peringkat(kelasPilih ? ranking.filter((r) => r.kelas === kelasPilih) : ranking);
   const juaraTingkat = ["7", "8", "9"].map((t) => ({ tingkat: t, siswa: ranking.filter((r) => r.tingkat === t).slice(0, 3) })).filter((x) => x.siswa.length);
