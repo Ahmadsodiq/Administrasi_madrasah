@@ -65,7 +65,7 @@ function halaman(d: DataSertifikat, o: OpsiSertifikat, kepala: string, logo: str
 <linearGradient id="emas${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b98f37"/><stop offset=".45" stop-color="#f7e29c"/><stop offset=".75" stop-color="#d9b466"/><stop offset="1" stop-color="#b78c33"/></linearGradient>
 <linearGradient id="teal${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b6662"/><stop offset="1" stop-color="#044946"/></linearGradient>
 </defs>
-<rect width="1671" height="1182" fill="#fcf3ea"/>
+<rect width="1671" height="1182" fill="#ffffff"/>
 <path fill="#b78d35" d="M0,948C90,1012 230,1072 420,1072C620,1072 800,1005 1000,915C1150,845 1270,771 1440,769C1540,769 1610,784 1671,802V1182H0Z"/>
 <path fill="url(#emas${i})" d="M0,988C100,1048 240,1103 430,1102C640,1100 830,1032 1010,950C1170,877 1290,810 1440,808C1540,808 1610,826 1671,846V1182H0Z"/>
 <path fill="url(#teal${i})" d="M0,1022C100,1082 250,1137 440,1134C660,1130 850,1062 1030,980C1180,912 1300,850 1440,846C1540,845 1610,862 1671,884V1182H0Z"/>
