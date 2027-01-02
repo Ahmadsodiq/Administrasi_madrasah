@@ -1199,3 +1199,10 @@ div.studentTable{width:100%;min-width:0;max-width:100%;display:block}
 .tplKat{display:inline-block;margin-top:8px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surface-3);color:var(--brand-strong)}
 .tplKosong{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;padding:18px}
 @media (max-width:760px){.tplGrid{grid-template-columns:1fr 1fr}}
+
+/* Tombol Simpan form selalu terlihat di atas menu bawah (2027-01-02) */
+@media (max-width:760px){
+  .studentModal .actions,.formInline .actions{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));z-index:20;
+    background:var(--surface);padding:10px 0 4px;margin-top:14px;border-top:1px solid var(--line)}
+  .content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
