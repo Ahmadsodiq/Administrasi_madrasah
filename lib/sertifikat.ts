@@ -66,10 +66,8 @@ function halaman(d: DataSertifikat, o: OpsiSertifikat, kepala: string, logo: str
 <linearGradient id="teal${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b6662"/><stop offset="1" stop-color="#044946"/></linearGradient>
 </defs>
 <rect width="1671" height="1182" fill="#ffffff"/>
-<g fill="none">
-<path stroke="url(#emas${i})" stroke-width="12" d="M0,988C100,1048 240,1103 430,1102C640,1100 830,1032 1010,950C1170,877 1290,810 1440,808C1540,808 1610,826 1671,846"/>
-<path stroke="url(#teal${i})" stroke-width="20" d="M0,1022C100,1082 250,1137 440,1134C660,1130 850,1062 1030,980C1180,912 1300,850 1440,846C1540,845 1610,862 1671,884"/>
-</g>
+<path fill="url(#emas${i})" d="M0,962C100,1024 240,1080 430,1079C640,1077 830,1008 1010,926C1170,853 1290,786 1440,784C1540,784 1610,802 1671,822L1671,1182L0,1182Z"/>
+<path fill="url(#teal${i})" d="M0,1000C100,1062 250,1116 440,1113C660,1109 850,1040 1030,958C1180,890 1300,828 1440,824C1540,823 1610,840 1671,862L1671,1182L0,1182Z"/>
 <rect x="212" y="0" width="158" height="1182" fill="url(#emas${i})"/>
 <rect x="224" y="0" width="133" height="1182" fill="url(#teal${i})"/>
 <g fill="url(#teal${i})" stroke="url(#emas${i})" stroke-width="5" stroke-linejoin="round"><path d="M182,680L143,808L200,801L229,842L282,700Z"/><path d="M398,680L437,808L380,801L351,842L298,700Z"/></g>
@@ -84,8 +82,8 @@ ${t(518, "atas prestasinya sebagai :", skrip)}
 ${t(578, `“RANGKING ${d.rank}”`, `${serif} font-size="46"`)}
 ${t(638, `Pada tahun pelajaran ${angka(o.tapel)} semester ${esc(o.semester)} di kelas ${angka(kelasRomawi(d.kelas))}`, skrip)}
 ${t(686, `MTs “Unggulan” Al-Qodiri ${angka("I")} Jember.`, skrip)}
-<g font-family="Montserrat" fill="#1c1614" text-anchor="middle"><text x="1366" y="956" font-size="25" font-weight="500">${esc(KOTA)}, ${tglIndo(o.tanggal)}</text><text x="1366" y="992" font-size="25" font-weight="500">Kepala Madrasah</text><text x="1366" y="1116" font-size="27" font-weight="700">${esc(kepala)}</text></g>
-<line x1="1196" x2="1536" y1="1134" y2="1134" stroke="#1c1614" stroke-width="3"/>
+<g font-family="Montserrat" fill="#ffffff" text-anchor="middle"><text x="1366" y="956" font-size="25" font-weight="500">${esc(KOTA)}, ${tglIndo(o.tanggal)}</text><text x="1366" y="992" font-size="25" font-weight="500">Kepala Madrasah</text><text x="1366" y="1116" font-size="27" font-weight="700">${esc(kepala)}</text></g>
+<line x1="1196" x2="1536" y1="1134" y2="1134" stroke="#ffffff" stroke-width="3"/>
 </svg>`;
 }
 
