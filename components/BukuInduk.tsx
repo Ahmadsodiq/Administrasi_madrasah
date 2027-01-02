@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, Printer, FileDown, ArrowLeft, Pencil, Save, X, Eye, RefreshCw, Upload } from "lucide-react";
+import { Search, Printer, FileDown, ArrowLeft, Pencil, Save, X, Eye, RefreshCw, Upload, Trophy } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { bukaCetak } from "../lib/cetak";
 import QrToggle from "./QrToggle";
 import ImportNilai from "./ImportNilai";
+import RankingSiswa from "./RankingSiswa";
 import { muatTambahanInduk } from "../lib/nilai";
 import { bukuIndukHtml, BI_CSS, BI_PRINT_CSS } from "../lib/bukuIndukLayout";
 
@@ -66,6 +67,7 @@ export default function BukuInduk() {
   const [filterKelas, setFilterKelas] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
   const [importNilai, setImportNilai] = useState(false);
+  const [ranking, setRanking] = useState(false);
   const [tambahan, setTambahan] = useState<Record<string, any>>({}); // nilai, tapel, prestasi per siswa (dimuat saat dibuka/cetak)
   const [, setQrTick] = useState(0); // paksa pratinjau digambar ulang saat saklar QR berubah
   const [modal, setModal] = useState(false);
@@ -359,6 +361,10 @@ export default function BukuInduk() {
           <p className="muted">Data induk lengkap siswa: identitas, orang tua, dan riwayat pendidikan.</p>
         </div>
         <div className="rowActions">
+          <button className="secondary" onClick={() => setRanking(true)}>
+            <Trophy size={18} />
+            Ranking
+          </button>
           <button className="secondary" onClick={() => setImportNilai(true)}>
             <Upload size={18} />
             Import Nilai
@@ -450,6 +456,7 @@ export default function BukuInduk() {
           </table>
         </div>
       </div>
+      {ranking && <RankingSiswa onClose={() => setRanking(false)} />}
       {importNilai && (
         <ImportNilai
           siswa={rows.map((r) => ({ id: r.id, nama_lengkap: r.nama_lengkap, nis: r.nis, nisn: r.nisn }))}
